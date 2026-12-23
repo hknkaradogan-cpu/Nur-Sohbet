@@ -62,8 +62,8 @@ select t.fails('select public.staff_set_role(''00000000-0000-0000-0000-000000000
 select t.su(:dj);
 select t.fails(format('select public.stream_start(%L,%L)',:'kuran','Yetkisiz kanal'),'YETKI_YOK');
 select t.fails('select public.staff_users()','YETKI_YOK');
-insert into public.radio_tracks(title,path,duration_ms,rights_confirmed,uploaded_by) select 'P'||g, 'p'||g||'.mp3', 60000, true, :dj from generate_series(1,4) g;
-select t.fails('insert into public.radio_tracks(title,path,duration_ms,rights_confirmed,uploaded_by) values (''x'',''x'',60000,false,''00000000-0000-0000-0000-000000000003'')','check constraint');
+insert into public.radio_tracks(title,path,duration_ms,rights_confirmed,uploaded_by) select 'P'||g, :dj||'/p'||g||'.mp3', 60000, true, :dj from generate_series(1,4) g;
+select t.fails('insert into public.radio_tracks(title,path,duration_ms,rights_confirmed,uploaded_by) values (''x'',''00000000-0000-0000-0000-000000000003/x'',60000,false,''00000000-0000-0000-0000-000000000003'')','check constraint');
 select public.stream_start(:'nur','Akşam Yayını','Veli',null,'music') as s \gset
 select public.dj_play(:'s', array(select id from public.radio_tracks where title<>'P4' order by title));
 reset role; update public.radio_streams set queue_at=now()-interval '70 seconds' where id=:'s'; set role authenticated;
@@ -92,5 +92,50 @@ select t.su(:patron); select public.staff_ban(:ali,true,'deneme');
 select t.su(:ali); select t.fails('select public.dua_submit(''deneme duası'',''kendim'',false,true,false)','HESAP_ENGELLI');
 select public.delete_my_account(); reset role;
 select t.ok(not exists(select 1 from auth.users where email='ali@test') and not exists(select 1 from public.dua_requests),'hesap ve duaları tamamen silindi');
+-- ÜYE KANALLARI VE İSTEK RADYOSU
+insert into auth.users(id,email,raw_user_meta_data,email_confirmed_at) values ('00000000-0000-0000-0000-0000000000a1','elif@test','{"display_name":"Elif"}',now()),('00000000-0000-0000-0000-0000000000a2','can@test','{"display_name":"Can"}',now());
+\set elif '''00000000-0000-0000-0000-0000000000a1'''
+\set can '''00000000-0000-0000-0000-0000000000a2'''
+set role authenticated; select t.su(:elif);
+select t.fails('insert into storage.objects(bucket_id,name) values (''radio-library'',''00000000-0000-0000-0000-0000000000a1/a.mp3'')','row-level');
+select t.fails('select public.kanal_kaydet(''NUR FM Resmi'')','AD_YASAK');
+select public.kanal_kaydet('Elif''in Gönül Sohbeti','İlahi ve sohbet') as kn \gset
+select t.ok(public.kanal_kaydet('Elif ile Gönül Sohbeti','İlahi ve sohbet')=:'kn','üye tek kanal kurar, ikinci kayıt düzenler');
+insert into storage.objects(bucket_id,name) values ('radio-library','00000000-0000-0000-0000-0000000000a1/a.mp3');
+select t.fails('insert into storage.objects(bucket_id,name) values (''radio-library'',''00000000-0000-0000-0000-0000000000a2/a.mp3'')','row-level');
+insert into public.radio_tracks(title,path,duration_ms,rights_confirmed,uploaded_by) values ('Elif ilahi','00000000-0000-0000-0000-0000000000a1/a.mp3',60000,true,:elif) returning id as et \gset
+select t.fails('insert into public.radio_tracks(title,path,duration_ms,rights_confirmed,uploaded_by,shared) values (''x'',''00000000-0000-0000-0000-0000000000a1/b.mp3'',60000,true,''00000000-0000-0000-0000-0000000000a1'',true)','row-level');
+select t.fails(format('update public.radio_tracks set shared=true where id=%L',:'et'),'row-level');
+select t.fails(format('select public.stream_start(%L,%L)',:'nur','Korsan'),'YETKI_YOK');
+select t.su(:can); select t.ok(public.kanal_takip(:'kn'),'kanal takip edildi');
+select t.fails(format('select public.stream_start(%L,%L)',:'kn','Korsan'),'YETKI_YOK');
+select t.ok((select count(*)=0 from public.radio_tracks where id=:'et'),'başkasının dosyası görünmez');
+select t.su(:elif); select public.stream_start(:'kn','İlk yayın','Elif',null,'mic') as ks \gset
+select public.push_segment(:'ks',g,4017,0) from generate_series(0,3) g; select t.ok(public.radio_playlist((select slug from public.radio_channels where id=:'kn')) like '#EXTM3U%','üye mikrofonla yayında');
+select public.dj_play(:'ks',array[:'et'::uuid],true); select t.ok((select mode='music' from public.radio_streams where id=:'ks'),'üye kendi MP3 dosyasını çalar');
+select t.su(:can); select t.ok((select count(*)=1 from public.notifications where type='kanal'),'takipçiye yayın bildirimi');
+select t.fails(format('select public.stream_end(%L)',:'ks'),'YETKI_YOK'); select public.radio_send(:'kn','Hayırlı yayınlar') as km \gset
+select public.radio_send(:'nur','Nur mesajı') as nm \gset
+select t.su(:elif); select public.radio_moderate(:km,'delete'); select t.ok((select is_deleted from public.radio_messages where id=:km),'kanal sahibi mesaj siler');
+select t.fails(format('select public.radio_moderate(%s,''delete'')',:'nm'),'YETKI_YOK');
+select t.fails('select public.staff_duas()','YETKI_YOK');
+set role anon; select t.su(''); select t.ok((select public.kanallar()->0->>'name')='Elif ile Gönül Sohbeti' and (public.kanallar()->0->>'live')::boolean,'misafir üye kanalını canlı görür');
+select t.ok(jsonb_array_length(public.radio_now()->'channels')=7 and jsonb_array_length(public.radio_now(:'kn')->'channels')=8,'üye kanalı resmi radyo listesine karışmaz');
+select t.ok(jsonb_array_length(public.kanallar((select code from public.radio_channels where id=:'kn')))=1,'kanal kodu ile bulunur');
+reset role; select id as il from public.radio_channels where slug='ilahi-radyo' \gset
+set role authenticated; select t.su(:patron);
+insert into public.radio_tracks(title,path,duration_ms,rights_confirmed,uploaded_by,category,shared) select 'İ'||g, '00000000-0000-0000-0000-000000000001/i'||g||'.mp3', 60000, true, :patron,'ilahi',true from generate_series(1,20) g;
+select t.ok((select is_auto and jsonb_array_length(queue)=20 from public.radio_streams where channel_id=:'il' and status='live'),'ortak ilahi yüklenince istek radyosu kendiliğinden başlar');
+select t.ok(jsonb_array_length(jsonb_path_query_first(public.radio_now(),'$.channels[*] ? (@.slug=="ilahi-radyo").stream.queue'))=12,'dinleyiciye kısa sıra gider');
+select t.su(:can); select (queue->10->>'id') as w1, (queue->0->>'id') as w0, (queue->15->>'id') as w2 from public.radio_streams where channel_id=:'il' and status='live' \gset
+select t.ok(public.istek_cal(:'il',:'w1')=1,'istek hemen sıradaki olur'); select t.fails(format('select public.istek_cal(%L,%L)',:'il',:'w0'),'SIMDI_CALIYOR'); select t.fails(format('select public.istek_cal(%L,%L)',:'il',:'w1'),'ZATEN_SIRADA');
+select t.ok(public.istek_cal(:'il',:'w2')=2 and (select queue->1->>'by'='Can' and jsonb_array_length(queue)=20 from public.radio_streams where channel_id=:'il' and status='live'),'ikinci istek arkasına girer, parça çoğalmaz');
+select t.fails(format('select public.istek_cal(%L,%L)',:'il',:'et'),'PARCA_YOK');
+select t.su(:patron); select public.stream_start(:'il','DJ yayında',null,null,'music') as dj2 \gset
+select t.su(:can); select t.ok(public.istek_cal(:'il',:'w0')=0,'DJ varken istek DJ masasına düşer'); select t.su(:patron); select public.stream_end(:'dj2');
+select t.ok((select is_auto from public.radio_streams where channel_id=:'il' and status='live'),'DJ bitirince istek radyosu geri gelir');
+delete from public.radio_tracks where id=(select (queue->0->>'id')::uuid from public.radio_streams where channel_id=:'il' and status='live'); select t.ok((select jsonb_array_length(queue)=19 from public.radio_streams where channel_id=:'il' and status='live'),'silinen parça sıradan çıkar');
+select t.su(:can); select public.report_create('channel',:'kn','Uygunsuz içerik'); select t.su(:patron); select public.report_resolve((select max(id) from public.reports),true);
+select t.ok(jsonb_array_length(public.kanallar())=0,'şikâyetle kanal kapanır'); select t.su(:elif); select t.fails(format('select public.stream_start(%L,%L)',:'kn','Tekrar'),'YETKI_YOK'); reset role;
 select t.ok((select count(*)=0 from pg_tables where schemaname='public' and not rowsecurity),'tüm tablolarda RLS açık');
 select count(*) tablo from pg_tables where schemaname='public';
