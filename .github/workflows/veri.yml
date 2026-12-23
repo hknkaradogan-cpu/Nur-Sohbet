@@ -2,17 +2,38 @@ name: Kur'an verisi
 on: { push: { branches: [veri] } }
 permissions: { contents: write }
 jobs:
-  olc:
+  tasi:
     if: "!contains(github.event.head_commit.message, '[veri]')"
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { k: ['mishary-alafasy/r1', 'abdulbasit-abdulsamad/r3', 'mahmoud-husary/r1', 'muhammad-minshawi/r1'] } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node basliklar.mjs
-      - run: pip install -q numpy imageio-ffmpeg && python3 olc.py
-      - if: always()
-        run: |
+      - run: df -h / | tail -1; pip install -q numpy imageio-ffmpeg && python3 kelime1.py '${{ matrix.k }}'
+      - uses: actions/upload-artifact@v4
+        with: { name: 'c1-${{ strategy.job-index }}', path: cikti }
+  hizala:
+    needs: tasi
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: { k: ['abdulrahman-sudais/r1', 'maher-muaiqly/r1', 'saad-ghamdi/r1', 'muhammad-minshawi/r1'] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'c1-*', path: cikti, merge-multiple: true }
+      - run: pip install -q numpy numba imageio-ffmpeg && python3 kelime2.py '${{ matrix.k }}'; mkdir -p sinama; ls -la cikti sinama
+      - run: mkdir -p yeni; for f in cikti/*sudais* cikti/*maher* cikti/*ghamdi* sinama/*; do [ -f "$f" ] && cp "$f" yeni/$(dirname $f)-$(basename $f); done; ls yeni
+      - uses: actions/upload-artifact@v4
+        with: { name: 'c2-${{ strategy.job-index }}', path: yeni }
+  topla:
+    needs: hizala
+    if: always() && needs.tasi.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: gelen }
+      - run: |
+          mkdir -p son; find gelen -name '*.json' | while read f; do gzip -9c "$f" > "son/$(basename $f).gz"; done; ls -la son
           git config user.name "github-actions"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ham; git commit -qm "ölçüm [veri]"; git push -q
+          git add son; git commit -qm "kelime zamanları [veri]"; git push -q
