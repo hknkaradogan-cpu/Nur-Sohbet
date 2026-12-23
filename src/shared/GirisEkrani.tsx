@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Linking, Platform, View } from 'react-native';
 import { db, hata } from './api';
-import { useAuth } from './auth';
+import { saglayicilar, useAuth } from './auth';
 import { IS_ADMIN } from './config';
 import { METIN } from './metinler';
 import { Btn, c, Card, Field, H, Icon, Mut, Row, Screen, Sheet, T, useToast } from './ui';
@@ -20,7 +20,8 @@ export function AuthScreen({ onDone, onGuest, back, reason }: { onDone?: () => v
     if (!ok) return toast('Devam etmek için kuralları kabul etmelisin.', true);
     if ((await a.signUp(name, email, pw)) === 'girdi') onDone?.(); else setSent('Doğrulama e-postası gönderildi.');
   };
-  const google = async () => { if (!(await a.google())) toast('Google ile giriş henüz açılmadı. Şimdilik e-posta ile üye olabilirsin.', true); else onDone?.(); };
+  const [apple, setApple] = useState(false); useEffect(() => { void saglayicilar().then((x) => setApple(!!x.apple)).catch(() => {}); }, []);
+  const google = async () => { if (!(await a.sosyal('google'))) toast('Google ile giriş henüz açılmadı. Şimdilik e-posta ile üye olabilirsin.', true); else onDone?.(); };
   return <Screen back={back}>
     <View style={{ alignItems: 'center', gap: 6, paddingTop: back ? 0 : 26 }}>
       <Image source={IS_ADMIN ? require('../../assets/mark.png') : require('../../assets/splash-user.png')} style={{ width: 150, height: 150 }} resizeMode="contain" />
@@ -33,7 +34,7 @@ export function AuthScreen({ onDone, onGuest, back, reason }: { onDone?: () => v
       {mode !== 'unuttum' ? <Field icon="lock-simple" placeholder="Şifre" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete={mode === 'uye' ? 'new-password' : 'current-password'} onSubmitEditing={() => void submit().catch(() => {})} /> : null}
       {mode === 'uye' ? <Row style={{ minHeight: 44 }}><Btn small kind={ok ? 'gold' : 'line'} title={ok ? 'Kabul edildi' : 'Kabul et'} onPress={() => setOk(!ok)} /><Mut style={{ flex: 1 }}><Mut style={{ textDecorationLine: 'underline', color: c.goldL }} onPress={() => setDoc('kurallar')}>Topluluk kurallarını</Mut>, <Mut style={{ textDecorationLine: 'underline', color: c.goldL }} onPress={() => setDoc('gizlilik')}>gizlilik politikasını</Mut> ve <Mut style={{ textDecorationLine: 'underline', color: c.goldL }} onPress={() => setDoc('kosullar')}>kullanım koşullarını</Mut> kabul ediyorum.</Mut></Row> : null}
       <Btn title={mode === 'uye' ? 'Üye ol' : mode === 'giris' ? 'Giriş yap' : 'Bağlantı gönder'} onPress={submit} />
-      {mode !== 'unuttum' ? <Btn kind="line" title="Google ile devam et" onPress={google} /> : null}
+      {mode !== 'unuttum' ? <><Btn kind="line" title="Google ile devam et" onPress={google} />{apple ? <Btn kind="line" title="Apple ile devam et" onPress={async () => { if (await a.sosyal('apple')) onDone?.(); }} /> : null}</> : null}
       <Btn kind="text" title={mode === 'uye' ? 'Zaten üyeyim, giriş yap' : 'Yeni hesap oluştur'} onPress={() => setMode(mode === 'uye' ? 'giris' : 'uye')} />
       {mode === 'giris' ? <Btn kind="text" title="Şifremi unuttum" onPress={() => setMode('unuttum')} /> : null}
       {onGuest ? <Btn kind="text" title="Misafir olarak devam et" onPress={onGuest} /> : null}

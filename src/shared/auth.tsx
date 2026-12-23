@@ -10,10 +10,13 @@ WebBrowser.maybeCompleteAuthSession();
 export type Profile = { id: string; username: string | null; display_name: string; avatar_url: string | null; bio: string | null };
 const redirect = () => (Platform.OS === 'web' ? window.location.origin + window.location.pathname : `${IS_ADMIN ? 'nursohbetstudyo' : 'nursohbet'}://giris`);
 
+/** Supabase'te hangi hesapla girişler açık? */
+export const saglayicilar = (): Promise<Record<string, boolean>> => fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } }).then((r) => r.json()).then((s) => s?.external ?? {});
+
 type Ctx = {
   ready: boolean; session: Session | null; profile: Profile | null; recovering: boolean;
   signUp(name: string, email: string, password: string): Promise<'onay' | 'girdi'>;
-  signIn(email: string, password: string): Promise<void>; google(): Promise<boolean>;
+  signIn(email: string, password: string): Promise<void>; sosyal(p: 'google' | 'apple'): Promise<boolean>;
   forgot(email: string): Promise<void>; setPassword(p: string): Promise<void>; signOut(): Promise<void>; reload(): Promise<void>;
 };
 const C = createContext<Ctx>(null as unknown as Ctx);
@@ -57,11 +60,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return data.session ? 'girdi' : 'onay';
     },
     async signIn(email, password) { const { error } = await db.auth.signInWithPassword({ email: email.trim(), password }); if (error) throw error; },
-    async google() {
-      const s = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } }).then((r) => r.json());
-      if (!s?.external?.google) return false;
+    async sosyal(provider) {
+      if (!(await saglayicilar())[provider]) return false;
       const web = Platform.OS === 'web';
-      const { data, error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect(), skipBrowserRedirect: !web } });
+      const { data, error } = await db.auth.signInWithOAuth({ provider, options: { redirectTo: redirect(), skipBrowserRedirect: !web } });
       if (error) throw error;
       if (!web && data.url) { const r = await WebBrowser.openAuthSessionAsync(data.url, redirect()); if (r.type === 'success') await open(r.url); }
       return true;

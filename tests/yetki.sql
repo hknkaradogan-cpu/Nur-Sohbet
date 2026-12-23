@@ -65,7 +65,7 @@ select t.fails('select public.staff_users()','YETKI_YOK');
 insert into public.radio_tracks(title,path,duration_ms,rights_confirmed,uploaded_by) select 'P'||g, :dj||'/p'||g||'.mp3', 60000, true, :dj from generate_series(1,4) g;
 select t.fails('insert into public.radio_tracks(title,path,duration_ms,rights_confirmed,uploaded_by) values (''x'',''00000000-0000-0000-0000-000000000003/x'',60000,false,''00000000-0000-0000-0000-000000000003'')','check constraint');
 select public.stream_start(:'nur','Akşam Yayını','Veli',null,'music') as s \gset
-select public.dj_play(:'s', array(select id from public.radio_tracks where title<>'P4' order by title));
+select public.dj_play(:'s', array(select id from public.radio_tracks where title in ('P1','P2','P3') order by title));
 reset role; update public.radio_streams set queue_at=now()-interval '70 seconds' where id=:'s'; set role authenticated;
 select public.dj_add(:'s',(select id from public.radio_tracks where title='P4'),'next');
 select t.ok((select string_agg(x->>'title',',' order by n)='P2,P4,P3' and max(queue_at) between now()-interval '11 seconds' and now()-interval '9 seconds' from public.radio_streams, jsonb_array_elements(queue) with ordinality z(x,n) where id=:'s'),'sıradakine ekle, çalan parça kesilmez');
