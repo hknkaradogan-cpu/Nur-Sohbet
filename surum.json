@@ -1,4 +1,13 @@
 {
-  "user": { "version": "1.0.0", "code": 1, "min": 1, "url": "", "notes": "İlk sürüm." },
-  "admin": { "version": "1.0.0", "code": 1 }
+  "user": {
+    "version": "1.0.0",
+    "code": 1,
+    "min": 1,
+    "url": "https://github.com/hknkaradogan-cpu/Nur-Sohbet/releases/download/v1.0.0/Nur-Sohbet-1.0.0.apk",
+    "notes": "İlk sürüm."
+  },
+  "admin": {
+    "version": "1.0.0",
+    "code": 1
+  }
 }
