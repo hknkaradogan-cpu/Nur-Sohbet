@@ -32,12 +32,19 @@ jobs:
       - run: node --experimental-strip-types scripts/e2e.ts sunucu
       - uses: actions/cache@v4
         with: { path: '~/.gradle/caches', key: 'gradle-sinama-${{ hashFiles(''package-lock.json'') }}', restore-keys: 'gradle-' }
+      - uses: actions/cache/restore@v4
+        id: apk
+        with: { path: '*.apk', key: 'sinama-apk-${{ hashFiles(''src/**'', ''assets/**'', ''package-lock.json'', ''app.config.ts'') }}' }
       - name: Sınama APK'ları
+        if: steps.apk.outputs.cache-hit != 'true'
         env: { TEST_BUILD: '1', EXPO_PUBLIC_SUPABASE_URL: 'http://10.0.2.2:54321' }
         run: |
           export EXPO_PUBLIC_SUPABASE_KEY="$ANON_KEY"
           for v in user admin; do export APP_VARIANT=$v EXPO_PUBLIC_VARIANT=$v; npx expo prebuild --clean --platform android --no-install >/dev/null
             (cd android && ./gradlew assembleRelease --no-daemon -q -PreactNativeArchitectures=x86_64) && cp android/app/build/outputs/apk/release/app-release.apk $v.apk || exit 1; done; rm -rf android; df -h / | tail -1
+      - uses: actions/cache/save@v4
+        if: steps.apk.outputs.cache-hit != 'true'
+        with: { path: '*.apk', key: '${{ steps.apk.outputs.cache-primary-key }}' }
       - run: curl -fsSL https://get.maestro.mobile.dev | bash >/dev/null && echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Telefon
         uses: reactivecircus/android-emulator-runner@v2
