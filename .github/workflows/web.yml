@@ -1,0 +1,30 @@
+name: Web sürümü
+on:
+  push: { branches: [main], paths: ['src/**', 'assets/**', 'app.config.ts', '.github/workflows/web.yml'] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: web, cancel-in-progress: true }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - id: var
+        name: GitHub Pages açık mı?
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh api repos/${{ github.repository }}/pages >/dev/null 2>&1 && echo "acik=1" >> $GITHUB_OUTPUT || echo "Pages kapalı, web yayını atlandı."
+      - if: steps.var.outputs.acik
+        uses: actions/checkout@v4
+      - if: steps.var.outputs.acik
+        uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - if: steps.var.outputs.acik
+        run: |
+          npm ci; R=/${GITHUB_REPOSITORY#*/}
+          APP_VARIANT=user EXPO_PUBLIC_VARIANT=user WEB_BASE=$R npx expo export --platform web --output-dir site
+          APP_VARIANT=admin EXPO_PUBLIC_VARIANT=admin WEB_BASE=$R/studyo npx expo export --platform web --output-dir site/studyo --clear
+          sed -i 's#<head>#<head><meta name="robots" content="noindex,nofollow">#' site/studyo/index.html; touch site/.nojekyll
+      - if: steps.var.outputs.acik
+        uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - if: steps.var.outputs.acik
+        uses: actions/deploy-pages@v4
