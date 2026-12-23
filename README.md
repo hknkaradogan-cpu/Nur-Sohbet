@@ -12,6 +12,9 @@ Kullanıcı paketinde yönetim ekranı ve kodu yoktur. Asıl koruma sunucudadır
 ## Nasıl çalışır?
 - **Canlı mikrofon:** Yönetici uygulaması sesi kesintisiz AAC olarak kaydeder, 4 saniyelik parçalar hâlinde yükler. Dinleyici HLS ile dinler. Gecikme yaklaşık 10-20 saniyedir.
 - **DJ:** Sıra sunucuda tutulur (`radio_streams.queue`). Her telefon, sunucu saatine göre aynı parçayı aynı yerden çalar; DJ uygulamayı kapatsa da yayın sürer.
+- **Üye kanalları:** Her üye bir kanal kurar, mikrofonla ve MP3 ile yayın yapar. Üye başına 50 MB, 40 dosya. Yönetim kanalı durdurabilir.
+- **İstek radyosu:** İlahi Radyo, ortak arşivdeki ilahileri kendi kendine çalar; dinleyicinin seçtiği parça öne alınır.
+- **Kur'an Radyo ve Kur'an Dinle:** mp3quran.net'in açık API'sindeki yayın ve kayıtlar.
 - **YouTube:** Yalnızca YouTube'un gömülü oynatıcısıyla açılır, sesi ayrıştırılmaz.
 - **Dua istekleri:** “İsmimi gizle” seçilirse isim ekibe hiç gönderilmez. “Yayında okunabilir” izni yoksa sunucu “okundu” işlemini reddeder.
 
@@ -34,8 +37,8 @@ Belgelenen sınırlar değişebilir, güncel hâli için supabase.com/pricing sa
 | MP3 128 kbps | yaklaşık 58 MB |
 
 ## Durum
-Çalışan: üyelik, misafir, radyo, DJ masası, yayın sohbeti, ilahi isteği, dua merkezi, Dua Duvarı, namaz vakitleri, Kur'an okuma ve öğrenme, uygulama içi güncelleme, yönetim.
+Çalışan: üyelik, misafir, radyo, yayın masası, üye sohbet kanalları, istek radyosu, Kur'an Dinle, yayın sohbeti, ilahi isteği, dua merkezi, Dua Duvarı, namaz vakitleri, Kur'an okuma ve öğrenme, uygulama içi güncelleme, yönetim.
 Tabloları hazır ama kilitli, henüz yapılmadı: sesli ve görüntülü odalar, sosyal paylaşım, özel mesaj, gruplar, kısa video, Nur Asistan, reklam ve premium, iOS paketi.
 
 ## Kaynaklar
-Kur'an metni: [quran-json](https://github.com/risan/quran-json) (CC BY 4.0, Kur'an Ansiklopedisi) · Tilavet: everyayah.com, Mişari Raşid el-Afâsî · Simgeler: Phosphor (MIT) · Yazı tipleri: Cinzel, Figtree, Amiri Quran (OFL)
+Kur'an metni: [quran-json](https://github.com/risan/quran-json) (CC BY 4.0, Kur'an Ansiklopedisi) · Tilavet: mp3quran.net, everyayah.com · Simgeler: Phosphor (MIT) · Yazı tipleri: Cinzel, Figtree, Amiri Quran (OFL)
