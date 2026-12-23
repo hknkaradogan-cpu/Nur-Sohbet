@@ -20,12 +20,7 @@ jobs:
         with: { version: latest }
       - run: npm ci
       - name: ffmpeg
-        timeout-minutes: 8
-        run: |
-          export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
-          sudo -E timeout 180 apt-get update -q | tail -1
-          sudo -E timeout 280 apt-get install -y -q --no-install-recommends ffmpeg | tail -1
-          ffmpeg -version | head -1; psql --version
+        run: npm i --no-save ffmpeg-static && sudo ln -sf "$(node -p "require('ffmpeg-static')")" /usr/local/bin/ffmpeg && ffmpeg -version | head -1 && psql --version
       - name: Yerel Supabase
         run: |
           echo 'PUBLIC_URL=http://10.0.2.2:54321' > supabase/functions/.env

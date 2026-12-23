@@ -16,6 +16,7 @@ const config: ExpoConfig = {
     versionCode: ver.code,
     adaptiveIcon: { foregroundImage: admin ? './assets/icon-admin.png' : './assets/icon-user.png', backgroundColor: '#0a1530' },
     permissions: ['android.permission.REQUEST_INSTALL_PACKAGES', 'android.permission.POST_NOTIFICATIONS'],
+    blockedPermissions: ['CAMERA', 'SYSTEM_ALERT_WINDOW', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', ...(admin ? [] : ['RECORD_AUDIO'])].map((p) => `android.permission.${p}`),
     allowBackup: false,
   },
   ios: { bundleIdentifier: admin ? 'com.nursohbet.studyo' : 'com.nursohbet.app', supportsTablet: true, buildNumber: String(ver.code) },
