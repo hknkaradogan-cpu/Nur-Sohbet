@@ -102,7 +102,7 @@ declare n text; begin
          nullif(new.raw_user_meta_data->>'name',''), 'Misafir Üye')), 40);
     if char_length(n) < 2 then n := 'Üye'||n; end if;
     insert into public.profiles(id, display_name, username, avatar_url)
-      values (new.id, n, 'nur_'||substr(replace(new.id::text,'-',''),1,10), left(new.raw_user_meta_data->>'avatar_url', 499));
+      values (new.id, n, 'nur_'||substr(md5(new.id::text),1,12), left(new.raw_user_meta_data->>'avatar_url', 499));
     insert into public.user_settings(user_id) values (new.id);
   end if;
   if new.email_confirmed_at is not null and (tg_op = 'INSERT' or old.email_confirmed_at is null)
