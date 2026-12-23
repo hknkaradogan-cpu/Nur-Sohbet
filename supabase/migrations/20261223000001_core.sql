@@ -258,6 +258,7 @@ declare r public.radio_streams; q jsonb; a timestamptz; begin r := private.my_st
   if p_mode = 'youtube' then
     update public.radio_streams set mode='youtube', youtube_id=p_youtube, youtube_at=now(), status='live', paused_at=null where id=p_stream;
   elsif p_mode = 'mic' then
+    delete from public.radio_segments where stream_id=p_stream;
     update public.radio_streams set mode='mic', status='live', paused_at=null, last_segment_at=now() where id=p_stream;
   elsif p_mode = 'music' then
     if r.mode <> 'music' then update public.radio_streams set mode='music', queue_at=now(), status='live', paused_at=null where id=p_stream; end if;
