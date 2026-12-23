@@ -1,6 +1,6 @@
 name: Kur'an kayıt süreleri
 on:
-  push: { branches: [main], paths: ['scripts/kuran-sureler.mjs'] }
+  push: { branches: [kuran-sureleri], paths: ['scripts/kuran-sureler.mjs'] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -11,8 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save --prefix /tmp/f ffprobe-static && sudo ln -sf "$(node -p "require('/tmp/f/node_modules/ffprobe-static').path")" /usr/local/bin/ffprobe && ffprobe -version | head -1
       - run: node scripts/kuran-sureler.mjs
       - run: |
           git config user.name "github-actions"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add supabase/kuran-sureleri.json; git commit -m "Kur'an kayıt süreleri ölçüldü [skip ci]"; git pull --rebase -q; git push
+          git add supabase/kuran-sureleri.json; git commit -m "Kur'an kayıt süreleri ölçüldü [skip ci]"; git push
