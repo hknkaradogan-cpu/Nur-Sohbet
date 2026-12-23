@@ -15,6 +15,8 @@ export const kilit = { yayinda: false };
 export const tekSes = { kuranDur: () => {} };
 let masa: string | null = null; export const setMasa = (id: string | null) => { masa = id; };
 export const resmi = (l: Channel[]) => l.filter((c) => !c.owner_id);
+/** Açık duran kanal ekranı: başka kanala kendiliğinden geçilmez. */
+let bakilan: string | null = null; export const setBakilan = (id: string | null) => { bakilan = id; };
 export type Phase = 'kapali' | 'baglaniyor' | 'caliyor' | 'ara' | 'yayin_yok' | 'video';
 type State = { channels: Channel[]; loaded: boolean; failed: boolean; current: string | null; on: boolean; phase: Phase; volume: number };
 
@@ -31,16 +33,30 @@ export const nowPlaying = (c: Channel | null): Cursor | null => (c?.stream?.mode
 /** Kanal şu an gerçekten ses/görüntü veriyor mu? */
 export const onAir = (c: Channel | null) => !!c && (c.stream ? c.stream.status === 'live' && (c.stream.mode !== 'music' || !!nowPlaying(c)) : !!c.fallback_url);
 
+/** Dinleyiciye önerilecek kanal: önce ekipten birinin yaptığı canlı yayın, sonra çalan herhangi bir resmî radyo. */
+const ekipte = (c: Channel) => !!c.stream && !c.stream.is_auto && onAir(c);
+export const enIyi = (l: Channel[]) => { const r = resmi(l); return r.find(ekipte) ?? r.find(onAir) ?? r[0] ?? null; };
+export const canliRadyolar = (l: Channel[]) => resmi(l).filter(ekipte);
+
+/** Yalnızca yönetici kanallarının ve girilen kanalın haberini alır; yüzlerce üye kanalı açıkken telefon boşuna çalışmaz. */
+let dinle: ReturnType<typeof db.channel> | null = null, dinleKey = '', bekle: ReturnType<typeof setTimeout> | undefined;
+function haberAl() {
+  const ids = [...new Set([...resmi(st.channels).map((c) => c.id), st.current, masa].filter((x): x is string => !!x))].sort().slice(0, 100); const k = ids.join(','); if (!k || k === dinleKey) return; dinleKey = k;
+  if (dinle) void db.removeChannel(dinle);
+  dinle = db.channel('yayinlar-' + Crypto.randomUUID()).on('postgres_changes', { event: '*', schema: 'public', table: 'radio_streams', filter: `channel_id=in.(${k})` }, () => { clearTimeout(bekle); bekle = setTimeout(() => void refresh(), 150); }).subscribe();
+}
 export async function refresh() {
   lastRefresh = Date.now();
   try {
     const t0 = Date.now();
     const r = await rpc<{ now: number; channels: Channel[] }>('radio_now', { p_extra: masa && !resmi(st.channels).some((c) => c.id === masa) ? masa : st.current, p_full: masa });
     offset = r.now - (t0 + Date.now()) / 2;
-    const first = r.channels.find(onAir) ?? r.channels[0];
     const open = st.current && st.on ? channelOf(st.current) : null; // dinlenen kanal kapandıysa söyle
     if (open?.owner_id && !r.channels.some((c) => c.id === open.id) && !masa) r.channels.push({ ...open, stream: null });
-    set({ channels: r.channels, loaded: true, failed: false, current: channelOf(st.current, { ...st, channels: r.channels })?.id ?? first?.id ?? null });
+    const cur = channelOf(st.current, { ...st, channels: r.channels });
+    // Çalmayan bir üye kanalında ya da açılışta kapalı bir radyoda takılı kalma: yayındaki kanala geç.
+    const sabit = st.on || !!masa || (!!cur && cur.id === bakilan); const kal = !!cur && (sabit || (!cur.owner_id && (st.loaded || onAir(cur))));
+    set({ channels: r.channels, loaded: true, failed: false, current: (kal ? cur : enIyi(r.channels))?.id ?? null }); if (started) haberAl();
     apply();
   } catch { set({ failed: true, loaded: true }); }
 }
@@ -91,7 +107,7 @@ out.listen((s) => {
 });
 
 export const radio = {
-  on: () => st.on,
+  on: () => st.on, current: () => st.current,
   async play(id = st.current) {
     if (!id || kilit.yayinda) return;
     tekSes.kuranDur();
@@ -112,8 +128,6 @@ let started = false;
 function start() {
   if (started) return; started = true;
   void AsyncStorage.getItem('kanal').then((id) => { if (id && !st.current) set({ current: id }); }).catch(() => {}).then(refresh);
-  let t: ReturnType<typeof setTimeout> | undefined;
-  db.channel('yayinlar').on('postgres_changes', { event: '*', schema: 'public', table: 'radio_streams' }, () => { clearTimeout(t); t = setTimeout(() => void refresh(), 150); }).subscribe();
   setInterval(() => { if (AppState.currentState === 'active' && Date.now() - lastRefresh > (masa ? 10000 : 30000)) void refresh(); }, 5000);
   AppState.addEventListener('change', (s) => { if (s === 'active' && Date.now() - lastRefresh > 5000) void refresh(); });
 }

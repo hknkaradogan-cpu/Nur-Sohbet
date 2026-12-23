@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 export { sor } from '../shared/sor';
 import { rpc } from '../shared/api';
 import { useAuth } from '../shared/auth';
-import { nowPlaying, onAir, radio, useRadio, type Channel, type Phase } from '../shared/radio';
+import { canliRadyolar, enIyi, nowPlaying, onAir, radio, useRadio, type Channel, type Phase } from '../shared/radio';
 import { Between, Btn, c, Card, Field, Icon, IconBtn, Live, Mut, Pill, Row, Sheet, T, Toggle, useToast, Wave } from '../shared/ui';
 import { KURAN } from './kuranMetni';
 import { kuran, OKUYAN, RADYO, useKuran } from './kuranCalar';
@@ -14,11 +14,18 @@ export const titleOf = (ch: Channel | null) => nowPlaying(ch)?.item.title ?? ch?
 /** Üyelik gerektiren işlem: misafirse kayıt ekranına götürür. */
 export function useMember() { const { session } = useAuth(); const nav = useNav(); return (reason: string, fn: () => void) => { if (session) fn(); else nav.navigate('Giris', { reason }); }; }
 
+/** Ana sayfadaki kart yalnızca yönetici kanallarını gösterir: çalan ya da yayında olan. Üye kanalları Sohbet bölümündedir. */
+export const kartKanali = (r: { on: boolean; channel: Channel | null; channels: Channel[] }) => (r.on && !r.channel?.owner_id && onAir(r.channel) ? r.channel : enIyi(r.channels));
+/** Ekibin yayında olduğu diğer radyolar. */
+export function CanliRadyolar() {
+  const r = useRadio(); const nav = useNav(); const kart = kartKanali(r); const l = canliRadyolar(r.channels).filter((x) => x.id !== kart?.id);
+  return <>{l.map((x) => <Card key={x.id} gold onPress={() => { radio.select(x.id); nav.navigate('Radyo'); }}><Row gap={12}><PlayBtn size={44} id={x.id} /><View style={{ flex: 1 }}><T w={700} numberOfLines={1}>{x.name}</T><Mut numberOfLines={1}>{titleOf(x)}</Mut><Mut s={12}>{x.listeners} dinleyici</Mut></View><Live /></Row></Card>)}</>;
+}
 export function RadioCard() {
-  const r = useRadio(); const nav = useNav(); const ch = r.channel; const live = onAir(ch);
-  return <Card gold onPress={() => (ch?.owner_id ? nav.navigate('Kanal', { id: ch.id }) : nav.navigate('Radyo'))}><Between><View style={{ flex: 1 }}><T w={700} s={17}>{ch?.name ?? 'Radyo'}</T><Mut>{r.failed ? 'Bağlantı kurulamadı' : ch ? `${ch.listeners} dinleyici` : 'Yükleniyor'}</Mut></View>{live ? <Live /> : null}</Between>
-    <Row style={{ marginTop: 8 }}><View style={{ flex: 1 }}><Wave on={r.phase === 'caliyor'} /></View><PlayBtn size={48} /></Row>
-    <Mut style={{ marginTop: 6 }} numberOfLines={1}>{r.on ? (r.phase === 'caliyor' ? titleOf(ch) ?? 'Çalıyor' : PHASE[r.phase]) : live ? titleOf(ch) : 'Şu an yayın yok'}</Mut></Card>;
+  const r = useRadio(); const nav = useNav(); const ch = kartKanali(r); const live = onAir(ch); const bu = r.on && r.current === ch?.id;
+  return <Card gold onPress={() => { if (ch && !r.on) radio.select(ch.id); nav.navigate('Radyo'); }}><Between><View style={{ flex: 1 }}><T w={700} s={17}>{ch?.name ?? 'Radyo'}</T><Mut>{r.failed ? 'Bağlantı kurulamadı' : ch ? `${ch.listeners} dinleyici` : 'Yükleniyor'}</Mut></View>{live ? <Live /> : null}</Between>
+    <Row style={{ marginTop: 8 }}><View style={{ flex: 1 }}><Wave on={bu && r.phase === 'caliyor'} /></View><PlayBtn size={48} id={ch?.id} /></Row>
+    <Mut style={{ marginTop: 6 }} numberOfLines={1}>{bu ? (r.phase === 'caliyor' ? titleOf(ch) ?? 'Çalıyor' : PHASE[r.phase]) : live ? titleOf(ch) : 'Şu an yayın yok'}</Mut></Card>;
 }
 export function PlayBtn({ size = 66, id }: { size?: number; id?: string }) {
   const r = useRadio(); const on = r.on && (!id || r.current === id);

@@ -1,0 +1,17 @@
+appId: com.nursohbet.studyo
+---
+- tapOn: "Kanallar"
+- extendedWaitUntil: { visible: "Kendi kanalını aç", timeout: 20000 }
+- tapOn: "Kendi kanalını aç"
+- tapOn: "Kanal adı"
+- inputText: "Yonetici Kanalim"
+- hideKeyboard
+- tapOn: "Ana sayfada en üstte"
+- takeScreenshot: y-yenikanal
+- tapOn: "Kanalı aç"
+- extendedWaitUntil: { visible: "Yayına başla", timeout: 20000 }
+- takeScreenshot: y-yenikanal2
+- tapOn: "Yayına başla"
+- extendedWaitUntil: { visible: ".*Yonetici Kanalim şu an kapalı", timeout: 20000 }
+- tapOn: "Mikrofonla konuş"
+- extendedWaitUntil: { visible: "Sesin yayında.*", timeout: 60000 }

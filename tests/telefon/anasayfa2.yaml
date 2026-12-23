@@ -1,0 +1,7 @@
+appId: com.nursohbet.app
+---
+- launchApp: { stopApp: false }
+- tapOn: "Ana Sayfa"
+- extendedWaitUntil: { visible: "Yonetici Kanalim", timeout: 40000 }
+- assertVisible: "CANLI"
+- takeScreenshot: anasayfa-yonetici

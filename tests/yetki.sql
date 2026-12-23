@@ -137,5 +137,39 @@ select t.ok((select is_auto from public.radio_streams where channel_id=:'il' and
 delete from public.radio_tracks where id=(select (queue->0->>'id')::uuid from public.radio_streams where channel_id=:'il' and status='live'); select t.ok((select jsonb_array_length(queue)=19 from public.radio_streams where channel_id=:'il' and status='live'),'silinen parça sıradan çıkar');
 select t.su(:can); select public.report_create('channel',:'kn','Uygunsuz içerik'); select t.su(:patron); select public.report_resolve((select max(id) from public.reports),true);
 select t.ok(jsonb_array_length(public.kanallar())=0,'şikâyetle kanal kapanır'); select t.su(:elif); select t.fails(format('select public.stream_start(%L,%L)',:'kn','Tekrar'),'YETKI_YOK'); reset role;
+-- YÖNETİCİ ARAÇLARI
+set role authenticated; select t.su(:patron); select public.staff_kanal(:'kn',true);
+select t.su(:elif); select public.stream_start(:'kn','Yine yayında','Elif',null,'mic') as es \gset
+select t.fails('select public.staff_kanal_listesi()','YETKI_YOK'); select t.fails('select public.staff_uyeler()','YETKI_YOK'); select t.fails(format('select public.staff_uye(%L)',:can),'YETKI_YOK');
+select t.fails(format('select public.staff_hesap_sil(%L)',:can),'YETKI_YOK'); select t.fails(format('select public.staff_mesajlari_sil(%L)',:can),'YETKI_YOK'); select t.fails(format('select public.staff_kanal_sil(%L)',:'kn'),'YETKI_YOK');
+select t.su(:dj); select t.fails(format('select public.staff_hesap_sil(%L)',:can),'YETKI_YOK'); select t.fails('select public.staff_uyeler()','YETKI_YOK');
+select t.su(:patron);
+select t.ok(jsonb_array_length(public.staff_kanal_listesi())=8 and exists(select 1 from jsonb_array_elements(public.staff_kanal_listesi()) x where x->>'owner_name'='Elif' and x->>'title'='Yine yayında'),'yönetici üye kanalını yayında görür');
+select public.stream_end(:'es'); select t.ok((select status='ended' from public.radio_streams where id=:'es'),'yönetici üye yayınını keser');
+select t.ok((public.staff_uyeler()->>'total')::int=4 and jsonb_array_length(public.staff_uyeler('elif')->'rows')=1 and (public.staff_uyeler('','ekip')->>'total')::int=2,'yönetici kayıtlı üyeleri görür');
+select t.ok((public.staff_uye(:can)->>'mesaj_sayisi')::int=1 and public.staff_uye(:can)->'mesajlar'->0->>'body'='Nur mesajı','üye ayrıntısında mesajları görünür');
+select t.ok(public.staff_mesajlari_sil(:can)=1,'mesaj sayısı döner'); select t.ok((select body='' and is_deleted from public.radio_messages where id=:nm),'üyenin bütün mesajları silinir');
+select t.fails(format('select public.staff_hesap_sil(%L)',:patron),'KENDI_HESABIN');
+select t.ok(public.staff_hesap_sil(:elif) ? '00000000-0000-0000-0000-0000000000a1/a.mp3','silinecek ses dosyaları bildirilir');
+reset role; select t.ok(not exists(select 1 from auth.users where id=:elif) and not exists(select 1 from public.profiles where id=:elif) and not exists(select 1 from public.radio_channels where id=:'kn') and not exists(select 1 from public.radio_tracks where id=:'et'),'hesap, kanal ve dosyalar silindi');
+select t.ok(exists(select 1 from public.audit_logs where action='uye_silindi' and actor_id=:patron),'silme kayda geçti');
+set role anon; select t.su(''); select t.fails('select public.staff_uyeler()','permission denied'); reset role;
+-- 150 KANAL AYNI ANDA YAYINDA: herkes yalnızca kendi kanalını duyar
+insert into auth.users(id,email,raw_user_meta_data,email_confirmed_at) select ('10000000-0000-0000-0000-'||lpad(g::text,12,'0'))::uuid,'uye'||g||'@test',jsonb_build_object('display_name','Uye '||g),now() from generate_series(1,150) g;
+create table t.k(g int primary key, uid uuid, ch uuid, st uuid); grant all on t.k to authenticated, anon; insert into t.k select g,('10000000-0000-0000-0000-'||lpad(g::text,12,'0'))::uuid from generate_series(1,150) g;
+set role authenticated;
+do $$ declare r record; c uuid; s uuid; begin for r in select * from t.k order by g loop perform t.su(r.uid::text); c := public.kanal_kaydet('Kanal No '||r.g); s := public.stream_start(c,'Yayin '||r.g,null,null,'mic');
+  for i in 0..9 loop perform public.push_segment(s,i,4000,0); end loop; update t.k set ch=c, st=s where g=r.g; end loop; end $$;
+set role anon; select t.su('');
+select t.ok((select count(*)=150 from t.k join lateral (select public.radio_playlist(('k-'||lower(x.code))) p from (select jsonb_path_query_first(public.radio_now(k.ch),'$.channels[*] ? (@.owner_id != null).code')#>>'{}' code) x) z on true where z.p like '%/'||k.st||'/9.aac%' and (select count(*) from regexp_matches(z.p,'\{BASE\}/([0-9a-f-]{36})/','g') m where m[1]<>k.st::text)=0),'150 kanalın her biri yalnızca kendi sesini verir');
+select t.ok((select bool_and(jsonb_path_query_first(public.radio_now(ch),'$.channels[*] ? (@.owner_id != null).stream.title')#>>'{}'='Yayin '||g) from t.k),'dinleyici yalnızca girdiği kanalı alır');
+select t.ok(jsonb_array_length(public.radio_now()->'channels')=7,'ana sayfaya üye kanalı gelmez');
+select t.ok(jsonb_array_length(public.kanallar())=100 and jsonb_array_length(public.kanallar('',100))=50,'kanal listesi 100 üstünde devam eder');
+reset role; select t.ok((select count(*)=150 from public.radio_streams where status='live' and mode='mic' and title like 'Yayin %'),'150 yayın aynı anda açık');
+update public.radio_segments set created_at=now()-interval '2 minutes' where stream_id=(select st from t.k where g=1); update public.radio_streams set last_segment_at=now()-interval '2 minutes', started_at=now()-interval '1 hour' where id=(select st from t.k where g=1);
+select t.ok((private.live_stream((select ch from t.k where g=1))).id is null and (private.live_stream((select ch from t.k where g=2))).id is not null,'kopan yayın listeden düşer, diğerleri sürer');
+\timing on
+select jsonb_array_length(public.kanallar()) liste_suresi; select length(public.radio_now()::text) radyo_suresi;
+\timing off
 select t.ok((select count(*)=0 from pg_tables where schemaname='public' and not rowsecurity),'tüm tablolarda RLS açık');
 select count(*) tablo from pg_tables where schemaname='public';

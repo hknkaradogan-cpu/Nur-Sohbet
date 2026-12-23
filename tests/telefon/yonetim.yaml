@@ -1,0 +1,33 @@
+appId: com.nursohbet.studyo
+---
+- launchApp: { stopApp: false }
+- extendedWaitUntil: { visible: "Kanallar", timeout: 40000 }
+- tapOn: "Kanallar"
+- extendedWaitUntil: { visible: ".*NUR FM.*", timeout: 25000 }
+- takeScreenshot: y-kanallar
+- tapOn: "Üye kanalları"
+- extendedWaitUntil: { visible: ".*Ali Gonul Kanali.*", timeout: 25000 }
+- tapOn: ".*Ali Gonul Kanali.*"
+- extendedWaitUntil: { visible: "Kanalı durdur", timeout: 20000 }
+- extendedWaitUntil: { visible: ".*Selam herkese.*", timeout: 20000 }
+- takeScreenshot: y-kanal
+- tapOn: "Geri"
+- tapOn: "Hepsi"
+- tapOn: ".*NUR FM.*"
+- extendedWaitUntil: { visible: "Yayın masasını aç", timeout: 20000 }
+- tapOn: "Dinle"
+- extendedWaitUntil: { visible: "Dinliyorsun.*", timeout: 40000 }
+- takeScreenshot: y-dinle
+- tapOn: "Geri"
+- tapOn: "Sohbet"
+- extendedWaitUntil: { visible: ".*Selam herkese.*", timeout: 20000 }
+- takeScreenshot: y-sohbet
+- tapOn: "Üyeler"
+- extendedWaitUntil: { visible: ".*ali@test.dev.*", timeout: 20000 }
+- takeScreenshot: y-uyeler
+- tapOn: ".*ali@test.dev.*"
+- extendedWaitUntil: { visible: "Hesabı sil", timeout: 20000 }
+- takeScreenshot: y-uye
+- tapOn: "Hesabı sil"
+- tapOn: "S[Iİ]L"
+- extendedWaitUntil: { visible: "Hesap silindi.", timeout: 20000 }

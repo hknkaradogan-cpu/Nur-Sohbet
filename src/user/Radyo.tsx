@@ -3,7 +3,7 @@ import { FlatList, Image, ScrollView, View } from 'react-native';
 import { db, hata, q, rpc } from '../shared/api';
 import { useAuth } from '../shared/auth';
 import { KIND, useChat, type Msg } from '../shared/chat';
-import { nowPlaying, onAir, radio, refresh, resmi, useRadio, type Channel } from '../shared/radio';
+import { enIyi, nowPlaying, onAir, radio, refresh, resmi, useRadio, type Channel } from '../shared/radio';
 import { fold } from '../shared/yayin/Ekle';
 import { useLoad, useTick } from '../shared/useLoad';
 import { Between, Btn, c, Card, Empty, Field, H, Icon, IconBtn, Live, Loading, mmss, Mut, Pill, Row, Screen, Sheet, T, useToast, Wave } from '../shared/ui';
@@ -56,7 +56,7 @@ export function Dinle({ ch, ust, baslik, back, right }: { ch: Channel; ust?: Rea
   </Screen>;
 }
 export function RadyoScreen() {
-  const r = useRadio(); const list = resmi(r.channels); const ch = r.channel && !r.channel.owner_id ? r.channel : list.find(onAir) ?? list[0];
+  const r = useRadio(); const list = resmi(r.channels); const ch = r.channel && !r.channel.owner_id ? r.channel : enIyi(r.channels);
   if (!ch) return <Screen title="Radyo">{r.loaded ? <Empty icon="radio" title="Radyoya ulaşılamadı" sub="Bağlantını kontrol et." action={<Btn small title="Tekrar dene" onPress={refresh} />} /> : <Loading />}</Screen>;
   return <Dinle key={ch.id} ch={ch} baslik="Radyo" ust={<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }} style={{ marginHorizontal: -18 }}>{list.map((x) => <Pill key={x.id} title={x.name} on={x.id === ch.id} dot={onAir(x)} onPress={() => radio.select(x.id)} />)}</ScrollView>} />;
 }

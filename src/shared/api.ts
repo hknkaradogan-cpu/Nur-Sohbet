@@ -13,7 +13,7 @@ const MSG: [string, string][] = [
   ['SUSTURULDUN', 'Bu kanalda bir süreliğine mesaj gönderemezsin.'], ['COK_HIZLI', 'Çok hızlı gönderiyorsun. Biraz bekleyip tekrar dene.'],
   ['BOS_MESAJ', 'Önce bir şey yazmalısın.'], ['YAYIN_IZNI_YOK', 'Bu dua için yayında okunma izni verilmemiş.'], ['DUVAR_IZNI_YOK', 'Bu dua yalnızca ekibe gönderilmiş, duvarda paylaşılamaz.'],
   ['SU_AN_CALIYOR', 'Çalan parça sıradan çıkarılamaz. “Sonraki” ile geçebilirsin.'], ['PARCA_YOK', 'Parça arşivde bulunamadı.'], ['SIRA_DOLU', 'Sıra dolu (en fazla 300 parça).'],
-  ['YAYIN_BITTI', 'Bu yayın sona ermiş.'], ['KENDI_HESABIN', 'Kendi yetkini değiştiremezsin.'], ['YETKI_YOK', 'Bu işlem için yetkin yok.'],
+  ['YAYIN_BITTI', 'Bu yayın sona ermiş.'], ['KENDI_HESABIN', 'Kendi yetkini değiştiremezsin.'], ['YETKI_YOK', 'Bu işlem için yetkin yok.'], ['UYE_YOK', 'Bu hesap zaten silinmiş.'],
   ['AD_YASAK', 'Bu ad kullanılamaz. Resmî kanalı çağrıştırmayan bir ad seç.'], ['ISTEK_KAPALI', 'Bu kanalda istek kapalı.'], ['SIMDI_CALIYOR', 'Bu parça şu an çalıyor.'], ['ZATEN_SIRADA', 'Bu parça zaten istek sırasında.'],
   ['mikrofon-izni', 'Yayın için mikrofon izni vermelisin.'],
   ['Invalid login credentials', 'E-posta ya da şifre hatalı.'], ['Email not confirmed', 'E-postanı henüz doğrulamadın. Gelen kutundaki bağlantıya dokun.'],

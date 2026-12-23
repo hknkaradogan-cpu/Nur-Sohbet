@@ -1,13 +1,13 @@
 {
   "user": {
-    "version": "1.1.1",
-    "code": 3,
+    "version": "1.2.0",
+    "code": 4,
     "min": 1,
     "url": "",
-    "notes": "Mesaj kutusu artık telefonun tuşlarının üstünde."
+    "notes": "Yayındaki radyolar ana sayfada. Mesaj kutusu telefon tuşlarının üstünde."
   },
   "admin": {
-    "version": "1.1.1",
-    "code": 3
+    "version": "1.2.0",
+    "code": 4
   }
 }

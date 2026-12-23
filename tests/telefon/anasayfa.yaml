@@ -1,0 +1,8 @@
+appId: com.nursohbet.app
+---
+- tapOn: "Geri"
+- tapOn: "Ana Sayfa"
+- extendedWaitUntil: { visible: "NUR FM", timeout: 25000 }
+- assertVisible: "CANLI"
+- assertNotVisible: "Şu an yayın yok.*"
+- takeScreenshot: anasayfa-canli

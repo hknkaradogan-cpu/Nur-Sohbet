@@ -31,6 +31,11 @@ adb shell monkey -p com.nursohbet.app -c android.intent.category.LAUNCHER 1 >/de
 ak gez
 ak uyekanal; shot 6-uye-yayinda; sleep 22; S=$(sql "select slug from radio_channels where owner_id is not null"); echo "uye kanali: $S"; node --experimental-strip-types scripts/e2e.ts ses "$S" || F=1
 ak kanalmesaj; shot 7-kanal-mesaj
+echo "yayinda: $(sql "select c.name||' '||s.mode from radio_streams s join radio_channels c on c.id=s.channel_id where s.status<>'ended'" | tr '\n' ';')"
+ak anasayfa; shot 8-anasayfa
+ak yonetim; shot 9-yonetim; U=$(sql "select count(*) from auth.users where email='ali@test.dev'"); K=$(sql "select count(*) from radio_channels where owner_id is not null"); echo "silinen uye: $U, kanali: $K"; [ "$U$K" = 00 ] || { echo "KALDI: hesap silme"; F=1; }
+ak kendikanal; shot 10-kendi-kanal; sleep 22; S=$(sql "select slug from radio_channels where name='Yonetici Kanalim'"); node --experimental-strip-types scripts/e2e.ts ses "$S" || F=1
+ak anasayfa2; shot 11-anasayfa-yonetici
 cp ./*.png kanit/ 2>/dev/null; find "$HOME/.maestro/tests" -name '*.png' -exec cp {} kanit/ \; 2>/dev/null
 adb logcat -d | grep -E 'AndroidRuntime|ReactNativeJS|FATAL|ExoPlayer|ANR in' | tail -80 > kanit/logcat.txt
 echo "SONUC: $F"; exit $F
