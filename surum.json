@@ -1,13 +1,13 @@
 {
   "user": {
-    "version": "1.1.0",
-    "code": 2,
+    "version": "1.1.1",
+    "code": 3,
     "min": 1,
     "url": "",
-    "notes": "Sohbet kanalları, istek radyosu, Kur'an Dinle ve daha kolay yayın masası."
+    "notes": "Mesaj kutusu artık telefonun tuşlarının üstünde."
   },
   "admin": {
-    "version": "1.1.0",
-    "code": 2
+    "version": "1.1.1",
+    "code": 3
   }
 }

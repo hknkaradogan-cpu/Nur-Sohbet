@@ -1,0 +1,17 @@
+appId: com.nursohbet.app
+---
+- tapOn: "Yayını bitir"
+- tapOn: "YAYINI B[Iİ]T[Iİ]R"
+- extendedWaitUntil: { visible: ".*şu an kapalı", timeout: 20000 }
+- takeScreenshot: masa-alt
+- tapOn: "Geri"
+- tapOn: "Kanalıma gir"
+- extendedWaitUntil: { visible: "Sohbete katıl", timeout: 20000 }
+- takeScreenshot: kanal-alt
+- tapOn: "Sohbete katıl"
+- inputText: "Selam herkese"
+- takeScreenshot: kanal-klavye
+- tapOn: "Gönder"
+- hideKeyboard
+- extendedWaitUntil: { visible: ".*Selam herkese.*", timeout: 20000 }
+- takeScreenshot: kanal-gonderildi

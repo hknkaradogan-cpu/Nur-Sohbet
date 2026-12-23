@@ -9,6 +9,7 @@ adb shell input keyevent KEYCODE_HOME; sleep 5
 adb install -r user.apk && adb install -r admin.apk || exit 1
 for p in com.nursohbet.app com.nursohbet.studyo; do adb shell pm grant $p android.permission.POST_NOTIFICATIONS; adb shell pm grant $p android.permission.RECORD_AUDIO; done
 ffmpeg -y -loglevel error -f lavfi -i sine=frequency=500:duration=40 -b:a 64k Telefon_Ilahisi.mp3; adb push Telefon_Ilahisi.mp3 /sdcard/Download/ >/dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1; sleep 3
+adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton; sleep 6 # üç tuşlu gezinme: alt boşluklar da sınansın
 adb logcat -c
 sql "insert into radio_tracks(title,artist,category,path,duration_ms,rights_confirmed,shared) select n||'. '||t,'Mişari Raşid el-Afâsî','kuran','https://cdn.mp3quran.net/audio/mishary-alafasy/r1/'||lpad(n::text,3,'0')||'.mp3',ms,true,true from (values (1,'Fâtiha',45000),(112,'İhlâs',21000)) v(n,t,ms) on conflict do nothing" >/dev/null
 ak yonetici; shot 1-yonetici-yayin; sleep 12
@@ -29,6 +30,7 @@ ak kuran; shot 5-kuran-dinle; adb shell input keyevent KEYCODE_HOME; sleep 45; M
 adb shell monkey -p com.nursohbet.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3
 ak gez
 ak uyekanal; shot 6-uye-yayinda; sleep 22; S=$(sql "select slug from radio_channels where owner_id is not null"); echo "uye kanali: $S"; node --experimental-strip-types scripts/e2e.ts ses "$S" || F=1
+ak kanalmesaj; shot 7-kanal-mesaj
 cp ./*.png kanit/ 2>/dev/null; find "$HOME/.maestro/tests" -name '*.png' -exec cp {} kanit/ \; 2>/dev/null
 adb logcat -d | grep -E 'AndroidRuntime|ReactNativeJS|FATAL|ExoPlayer|ANR in' | tail -80 > kanit/logcat.txt
 echo "SONUC: $F"; exit $F

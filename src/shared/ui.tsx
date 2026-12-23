@@ -1,7 +1,8 @@
+import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Animated, Easing, ImageBackground, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, TextInput, View,
+  ActivityIndicator, Animated, Easing, ImageBackground, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -71,12 +72,18 @@ export function Toggle({ title, sub, value, onChange }: { title: string; sub?: s
 }
 export const Live = ({ text = 'CANLI' }: { text?: string }) => <View style={{ backgroundColor: '#b93227', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}><T w={700} s={11} k="#fff">{text}</T></View>;
 
+/** Alt sekme çubuğu olmayan ekranlarda telefonun gezinme tuşları için boşluk. Klavye açıkken gerekmez. */
+function useAltBosluk() {
+  const tab = useContext(BottomTabBarHeightContext); const i = useSafeAreaInsets(); const [kb, setKb] = useState(false);
+  useEffect(() => { const a = Keyboard.addListener('keyboardDidShow', () => setKb(true)), b = Keyboard.addListener('keyboardDidHide', () => setKb(false)); return () => { a.remove(); b.remove(); }; }, []);
+  return tab === undefined && !kb ? i.bottom : 0;
+}
 export function Screen({ children, title, back, right, onRefresh, scroll = true, footer, pad = true }: { children: React.ReactNode; title?: string; back?: () => void; right?: React.ReactNode; onRefresh?: () => Promise<unknown>; scroll?: boolean; footer?: React.ReactNode; pad?: boolean }) {
-  const i = useSafeAreaInsets(); const [r, setR] = useState(false);
+  const i = useSafeAreaInsets(); const alt = useAltBosluk(); const [r, setR] = useState(false);
   const head = title || back ? <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: back ? 6 : 18 }}>
     {back ? <IconBtn n="caret-left" label="Geri" onPress={back} /> : null}<View style={{ flex: 1 }}>{title ? <H>{title}</H> : null}</View>{right}</View> : null;
   return <ImageBackground source={require('../../assets/bg.jpg')} resizeMode="cover" style={{ flex: 1, backgroundColor: c.bg }}>
-    <KeyboardAvoidingView style={{ flex: 1, paddingTop: i.top }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView style={{ flex: 1, paddingTop: i.top, paddingBottom: alt }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={{ flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center' }}>{head}
         {scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad ? 18 : 0, paddingTop: 6, paddingBottom: 28, gap: 13 }}
           refreshControl={onRefresh ? <RefreshControl refreshing={r} tintColor={c.gold} colors={[c.gold]} progressBackgroundColor={c.card} onRefresh={async () => { setR(true); try { await onRefresh(); } finally { setR(false); } }} /> : undefined}>{children}</ScrollView> : <View style={{ flex: 1, paddingHorizontal: pad ? 18 : 0 }}>{children}</View>}
