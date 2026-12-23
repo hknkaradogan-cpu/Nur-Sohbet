@@ -1,30 +1,34 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 export { sor } from '../shared/sor';
 import { rpc } from '../shared/api';
 import { useAuth } from '../shared/auth';
 import { nowPlaying, onAir, radio, useRadio, type Channel, type Phase } from '../shared/radio';
 import { Between, Btn, c, Card, Field, Icon, IconBtn, Live, Mut, Pill, Row, Sheet, T, Toggle, useToast, Wave } from '../shared/ui';
+import { KURAN } from './kuranMetni';
+import { kuran, OKUYAN, RADYO, useKuran } from './kuranCalar';
 import { useNav } from './nav';
 
 export const PHASE: Record<Phase, string> = { kapali: 'Dinlemek için dokun', baglaniyor: 'Bağlanıyor', caliyor: 'Çalıyor', ara: 'Yayına kısa bir ara verildi', yayin_yok: 'Şu an yayın yok, başlayınca kendiliğinden çalar', video: 'Video yayında' };
-export const titleOf = (ch: Channel | null) => nowPlaying(ch)?.item.title ?? ch?.stream?.title ?? null;
+export const titleOf = (ch: Channel | null) => nowPlaying(ch)?.item.title ?? ch?.stream?.title ?? ch?.fallback_title ?? null;
 /** Üyelik gerektiren işlem: misafirse kayıt ekranına götürür. */
 export function useMember() { const { session } = useAuth(); const nav = useNav(); return (reason: string, fn: () => void) => { if (session) fn(); else nav.navigate('Giris', { reason }); }; }
 
 export function RadioCard() {
   const r = useRadio(); const nav = useNav(); const ch = r.channel; const live = onAir(ch);
-  return <Card gold onPress={() => nav.navigate('Radyo')}><Between><View style={{ flex: 1 }}><T w={700} s={17}>{ch?.name ?? 'Radyo'}</T><Mut>{r.failed ? 'Bağlantı kurulamadı' : ch ? `${ch.listeners} dinleyici` : 'Yükleniyor'}</Mut></View>{live ? <Live /> : null}</Between>
+  return <Card gold onPress={() => (ch?.owner_id ? nav.navigate('Kanal', { id: ch.id }) : nav.navigate('Radyo'))}><Between><View style={{ flex: 1 }}><T w={700} s={17}>{ch?.name ?? 'Radyo'}</T><Mut>{r.failed ? 'Bağlantı kurulamadı' : ch ? `${ch.listeners} dinleyici` : 'Yükleniyor'}</Mut></View>{live ? <Live /> : null}</Between>
     <Row style={{ marginTop: 8 }}><View style={{ flex: 1 }}><Wave on={r.phase === 'caliyor'} /></View><PlayBtn size={48} /></Row>
     <Mut style={{ marginTop: 6 }} numberOfLines={1}>{r.on ? (r.phase === 'caliyor' ? titleOf(ch) ?? 'Çalıyor' : PHASE[r.phase]) : live ? titleOf(ch) : 'Şu an yayın yok'}</Mut></Card>;
 }
-export function PlayBtn({ size = 66 }: { size?: number }) {
-  const r = useRadio();
-  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.gold, alignItems: 'center', justifyContent: 'center' }}><IconBtn n={r.on ? 'pause' : 'play'} s={size * 0.42} k={c.ink} label={r.on ? 'Radyoyu durdur' : 'Radyoyu çal'} onPress={radio.toggle} /></View>;
+export function PlayBtn({ size = 66, id }: { size?: number; id?: string }) {
+  const r = useRadio(); const on = r.on && (!id || r.current === id);
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.gold, alignItems: 'center', justifyContent: 'center' }}><IconBtn n={on ? 'pause' : 'play'} s={size * 0.42} k={c.ink} label={on ? 'Radyoyu durdur' : 'Radyoyu çal'} onPress={() => (on ? radio.stop() : void radio.play(id))} /></View>;
 }
 export function MiniPlayer() {
-  const r = useRadio(); const nav = useNav(); if (!r.on) return null;
-  return <Between style={{ backgroundColor: '#16274f', borderTopWidth: 1, borderColor: '#a9853f', paddingLeft: 14, height: 54 }}><View style={{ flex: 1 }}><T w={600} s={14} numberOfLines={1} onPress={() => nav.navigate('Radyo')}>{titleOf(r.channel) ?? r.channel?.name}</T><Mut s={12} numberOfLines={1}>{r.phase === 'caliyor' ? r.channel?.name : PHASE[r.phase]}</Mut></View><IconBtn n="stop" label="Radyoyu kapat" onPress={radio.stop} /></Between>;
+  const r = useRadio(); const k = useKuran(); const nav = useNav();
+  if (k.on) return <Between style={{ backgroundColor: '#16274f', borderTopWidth: 1, borderColor: '#a9853f', paddingLeft: 14, height: 54 }}><Pressable accessibilityRole="button" accessibilityLabel="Kur'an Dinle ekranını aç" style={{ flex: 1 }} onPress={() => nav.navigate("Kur'an")}><T w={600} s={14} numberOfLines={1}>{k.canli ? RADYO.find((x) => x[0] === k.canli)?.[1] : `${KURAN[k.sure! - 1].n} Suresi`}</T><Mut s={12} numberOfLines={1}>{k.canli ? "Kur'an Dinle" : OKUYAN.find((x) => x[0] === k.okuyan)?.[1]}</Mut></Pressable><IconBtn n="pause" label="Kur'an tilavetini durdur" onPress={kuran.dur} /></Between>;
+  if (!r.on) return null; const ch = r.channel;
+  return <Between style={{ backgroundColor: '#16274f', borderTopWidth: 1, borderColor: '#a9853f', paddingLeft: 14, height: 54 }}><Pressable accessibilityRole="button" accessibilityLabel="Dinlediğin kanalı aç" style={{ flex: 1 }} onPress={() => (ch?.owner_id ? nav.navigate('Kanal', { id: ch.id }) : nav.navigate('Radyo'))}><T w={600} s={14} numberOfLines={1}>{titleOf(ch) ?? ch?.name}</T><Mut s={12} numberOfLines={1}>{r.phase === 'caliyor' ? ch?.name : PHASE[r.phase]}</Mut></Pressable><IconBtn n="stop" label="Radyoyu kapat" onPress={radio.stop} /></Between>;
 }
 const CAT = [['kendim', 'Kendim'], ['ailem', 'Ailem'], ['hasta', 'Hasta'], ['vefat', 'Vefat eden yakınım'], ['diger', 'Diğer']] as const;
 export const catName = (k: string) => CAT.find((x) => x[0] === k)?.[1] ?? k;

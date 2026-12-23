@@ -12,5 +12,5 @@ export function YayinScreen() {
   const { list, ch, loaded, failed } = useKanal();
   if (!loaded) return <Screen title="Yayın masası"><Loading /></Screen>;
   if (!ch) return <Screen title="Yayın masası"><Empty icon="broadcast" title={failed ? 'Sunucuya ulaşılamadı' : 'Yayın yetkin olan kanal yok'} sub={failed ? undefined : 'Baş yöneticiden sana kanal atamasını iste.'} /></Screen>;
-  return <Masa key={ch.id} ch={ch} ust={<KanalSec list={list} ch={ch} />} />;
+  return <Masa key={ch.id} ch={ch} staff ust={<KanalSec list={list} ch={ch} />} />;
 }

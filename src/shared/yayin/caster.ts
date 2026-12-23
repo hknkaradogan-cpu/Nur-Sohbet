@@ -1,4 +1,4 @@
-import { AudioModule, requestNotificationPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync, type AudioRecorder } from 'expo-audio';
+import { AudioModule, createAudioPlayer, requestNotificationPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync, type AudioPlayer, type AudioRecorder } from 'expo-audio';
 import { File, type FileHandle } from 'expo-file-system';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { AdtsSegmenter, type Segment } from '../adts';
@@ -13,6 +13,8 @@ const MAX_QUEUE = 6;
 let st: CastState = { on: false, level: 0, sent: 0, pending: 0, weak: false, error: null };
 const subs = new Set<() => void>(); const set = (p: Partial<CastState>) => { st = { ...st, ...p }; subs.forEach((f) => f()); };
 let rec: AudioRecorder | null = null, fh: FileHandle | null = null, file: File | null = null, timer: ReturnType<typeof setInterval> | undefined;
+let saat: AudioPlayer | null = null; // sessiz saat: uygulama arka plandayken de parça göndermeyi sürdürür
+let lastRead = 0;
 let seg = new AdtsSegmenter(), queue: { s: Segment; disc: number }[] = [], stream = '', seq = 0, disc = 0, busy = false, gen = 0;
 
 async function pump(g: number) {
@@ -35,7 +37,7 @@ async function pump(g: number) {
   } finally { busy = false; }
 }
 function read() {
-  if (!rec || !file) return;
+  if (!rec || !file || Date.now() - lastRead < 250) return; lastRead = Date.now();
   try {
     const m = rec.getStatus().metering ?? -160; set({ level: Math.max(0, Math.min(1, (m + 50) / 45)) });
     fh ??= file.exists ? file.open() : null; if (!fh) return;
@@ -56,7 +58,7 @@ async function begin(id: string) {
   if (!(await requestRecordingPermissionsAsync()).granted) throw new Error('mikrofon-izni');
   await requestNotificationPermissionsAsync().catch(() => {});
   kilit.yayinda = true; radio.stop();
-  await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: true, allowsBackgroundRecording: true, interruptionMode: 'doNotMix', shouldRouteThroughEarpiece: false });
+  await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: true, allowsBackgroundRecording: true, interruptionMode: 'mixWithOthers', shouldRouteThroughEarpiece: false });
   await rpc('stream_mode', { p_stream: id, p_mode: 'mic' });
   const { data } = await db.from('radio_streams').select('started_at').eq('id', id).single();
   gen++; stream = id; disc = 0; queue = []; seg = new AdtsSegmenter();
@@ -65,7 +67,9 @@ async function begin(id: string) {
   file = new File(rec.uri!); fh = null;
   await activateKeepAwakeAsync('yayin').catch(() => {});
   set({ on: true, sent: 0, pending: 0, weak: false, error: null, level: 0 });
-  timer = setInterval(read, 400); void sweep(id).catch(() => {});
+  timer = setInterval(read, 400);
+  saat = createAudioPlayer(require('../../../assets/sessiz.mp3'), { updateInterval: 1000 }); saat.loop = true; saat.addListener('playbackStatusUpdate', read); saat.play();
+  void sweep(id).catch(() => {});
 }
 export const caster: Caster = {
   supported: true, state: () => st, subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; },
@@ -77,7 +81,7 @@ export const caster: Caster = {
     if (!st.on) return; clearInterval(timer); set({ on: false, level: 0 }); gen++; kilit.yayinda = false;
     try { await rec?.stop(); } catch { /* kayıt zaten durmuş */ }
     try { fh?.close(); file?.delete(); } catch { /* geçici dosya */ }
-    rec = null; fh = null; file = null; queue = []; deactivateKeepAwake('yayin');
+    saat?.remove(); saat = null; rec = null; fh = null; file = null; queue = []; deactivateKeepAwake('yayin');
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, shouldPlayInBackground: true, allowsBackgroundRecording: false, interruptionMode: 'doNotMix' }).catch(() => {});
   },
 };

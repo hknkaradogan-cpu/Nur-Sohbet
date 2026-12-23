@@ -28,10 +28,10 @@ export async function put(bucket: string, path: string, type: string, f: Picked,
   const body = f.file ?? (await fetch(f.uri).then((x) => x.blob()));
   await new Promise<void>((ok, no) => { const x = new XMLHttpRequest(); x.open('POST', url); for (const [k, v] of Object.entries(headers)) x.setRequestHeader(k, v); x.upload.onprogress = (e) => progress(e.loaded / e.total); x.onload = () => (x.status < 300 ? ok() : no(new Error(x.responseText))); x.onerror = () => no(new Error('Network request failed')); x.send(body); });
 }
-export async function uploadTrack(f: Picked, category: string, uid: string, shared: boolean, progress: (n: number) => void) {
+export async function uploadTrack(f: Picked, category: string, uid: string, shared: boolean, progress: (n: number) => void): Promise<string> {
   const e = ext(f.name); if (!TYPE[e]) throw new Error('mime type'); if (f.size > 52428800) throw new Error('maximum allowed size');
   const ms = Math.round(await duration(f.uri)); const path = `${uid}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${e}`;
   await put('radio-library', path, TYPE[e], f, progress);
-  try { await q(db.from('radio_tracks').insert({ title: trackTitle(f.name), category, path, duration_ms: ms, size_bytes: f.size, rights_confirmed: true, uploaded_by: uid, shared })); }
+  try { return (await q<{ id: string }>(db.from('radio_tracks').insert({ title: trackTitle(f.name), category, path, duration_ms: ms, size_bytes: f.size, rights_confirmed: true, uploaded_by: uid, shared }).select('id').single())).id; }
   catch (x) { await db.storage.from('radio-library').remove([path]); throw x; }
 }

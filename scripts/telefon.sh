@@ -3,23 +3,31 @@
 set -uo pipefail; export PATH="$PATH:$HOME/.maestro/bin"; mkdir -p kanit; F=0
 sql() { psql "$DB_URL" -Atc "$1"; }
 shot() { adb exec-out screencap -p > "kanit/$1.png"; }
+ak() { echo; echo "== $1"; maestro test -e PW="$TEST_PW" "tests/telefon/$1.yaml" || { F=1; echo "KALDI: $1"; shot "HATA-$1"; }; }
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; sleep 45
-adb shell input keyevent KEYCODE_HOME; sleep 5; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+adb shell input keyevent KEYCODE_HOME; sleep 5
 adb install -r user.apk && adb install -r admin.apk || exit 1
-for p in com.nursohbet.app com.nursohbet.studyo; do adb shell pm grant $p android.permission.POST_NOTIFICATIONS; done; adb shell pm grant com.nursohbet.studyo android.permission.RECORD_AUDIO
+for p in com.nursohbet.app com.nursohbet.studyo; do adb shell pm grant $p android.permission.POST_NOTIFICATIONS; adb shell pm grant $p android.permission.RECORD_AUDIO; done
+ffmpeg -y -loglevel error -f lavfi -i sine=frequency=500:duration=40 -b:a 64k Telefon_Ilahisi.mp3; adb push Telefon_Ilahisi.mp3 /sdcard/Download/ >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Telefon_Ilahisi.mp3 >/dev/null
 adb logcat -c
-echo "== yonetici: giris ve mikrofon yayini"
-maestro test -e PW="$TEST_PW" tests/telefon/yonetici.yaml || F=1; shot 1-yonetici-yayin; sleep 22; shot 2-yonetici-yayinda
-echo "parca sayisi: $(sql 'select count(*) from radio_segments')"; node --experimental-strip-types scripts/e2e.ts ses || F=1
-maestro test tests/telefon/bitir.yaml || F=1; sleep 2; echo "yayin durumu: $(sql "select string_agg(status,',') from radio_streams")"; shot 3-yonetici-bitti
-echo "== kullanici: misafir, radyo, arka plan"
-node --experimental-strip-types scripts/e2e.ts muzik || F=1
-maestro test tests/telefon/kullanici.yaml || F=1; shot 4-kullanici-radyo
-S=$(sql "select count(*) from radio_listeners where last_seen > now()-interval '40 seconds'"); echo "dinleyici: $S"; [ "$S" -ge 1 ] || F=1
+sql "insert into radio_tracks(title,artist,category,path,duration_ms,rights_confirmed,shared) select n||'. '||t,'Mişari Raşid el-Afâsî','kuran','https://cdn.mp3quran.net/audio/mishary-alafasy/r1/'||lpad(n::text,3,'0')||'.mp3',ms,true,true from (values (1,'Fâtiha',45000),(112,'İhlâs',21000)) v(n,t,ms) on conflict do nothing" >/dev/null
+ak yonetici; shot 1-yonetici-yayin; sleep 12
+A=$(sql 'select coalesce(max(seq),0) from radio_segments'); adb shell input keyevent KEYCODE_HOME; sleep 40; B=$(sql 'select coalesce(max(seq),0) from radio_segments'); echo "arka planda mikrofon: $A -> $B"; [ $((B-A)) -ge 7 ] || { F=1; echo "KALDI: arka plan mikrofon"; }
+node --experimental-strip-types scripts/e2e.ts ses || F=1
+adb shell monkey -p com.nursohbet.studyo -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3
+ak bitir; echo "yayin durumu: $(sql "select string_agg(status,',') from radio_streams")"
+ak dosya; shot 2-dosya; echo "yuklenen: $(sql "select string_agg(title||' '||duration_ms,',') from radio_tracks where path not like 'https%'")"; echo "sira: $(sql "select mode||' '||jsonb_array_length(queue) from radio_streams where status='live'")"
+ak kuranliste; shot 3-kuranliste; echo "sira: $(sql "select mode||' '||jsonb_array_length(queue)||' '||(queue->0->>'title') from radio_streams where status='live'")"
+adb shell am force-stop com.nursohbet.studyo
+echo; node --experimental-strip-types scripts/e2e.ts muzik || F=1
+ak kullanici; shot 4-kullanici-radyo
 adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_SLEEP; sleep 100
-B=$(sql "select count(*) from radio_listeners where last_seen > now()-interval '45 seconds'"); echo "ekran kapali 100 sn sonra dinleyici: $B"; [ "$B" -ge 1 ] || { echo "ARKA PLAN KALDI"; F=1; }
-adb shell dumpsys media_session | grep -A12 'com.nursohbet.app' | grep -E 'state=|description' | head -4; adb shell dumpsys audio | grep -i 'com.nursohbet\|state:started' | head -5
-adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell monkey -p com.nursohbet.app -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 4; shot 5-kullanici-donus
-maestro test tests/telefon/gez.yaml || F=1; cp ~/.maestro/tests/*/*.png kanit/ 2>/dev/null; cp *.png kanit/ 2>/dev/null
-adb logcat -d | grep -E 'AndroidRuntime|ReactNativeJS|FATAL|ExoPlayer|MediaRecorder|ANR in' | tail -60 > kanit/logcat.txt
-exit $F
+B=$(sql "select count(*) from radio_listeners where last_seen > now()-interval '45 seconds'"); echo "ekran kapali 100 sn sonra dinleyici: $B"; [ "$B" -ge 1 ] || { echo "KALDI: arka plan radyo"; F=1; }
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell monkey -p com.nursohbet.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4
+ak kuran; shot 5-kuran-dinle; adb shell input keyevent KEYCODE_HOME; sleep 45; M=$(adb shell dumpsys media_session | grep -E 'state=PLAYING|description=' | tr '\n' ' '); echo "kuran arka plan: $M" | cut -c1-600; echo "$M" | grep -q 'Suresi' || { echo "KALDI: arka plan Kur'an"; F=1; }
+adb shell monkey -p com.nursohbet.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3
+ak gez
+ak uyekanal; shot 6-uye-yayinda; sleep 22; S=$(sql "select slug from radio_channels where owner_id is not null"); echo "uye kanali: $S"; node --experimental-strip-types scripts/e2e.ts ses "$S" || F=1
+cp ./*.png kanit/ 2>/dev/null; find "$HOME/.maestro/tests" -name '*.png' -exec cp {} kanit/ \; 2>/dev/null
+adb logcat -d | grep -E 'AndroidRuntime|ReactNativeJS|FATAL|ExoPlayer|ANR in' | tail -80 > kanit/logcat.txt
+echo "SONUC: $F"; exit $F

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Linking, Platform, View } from 'react-native';
+import { db, hata } from './api';
 import { useAuth } from './auth';
 import { IS_ADMIN } from './config';
 import { METIN } from './metinler';
@@ -13,7 +14,7 @@ export function AuthScreen({ onDone, onGuest, back, reason }: { onDone?: () => v
   const submit = async () => {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return toast('Geçerli bir e-posta yaz.', true);
     if (mode === 'unuttum') { await a.forgot(email); setSent('Şifre yenileme bağlantısı gönderildi.'); return; }
-    if (mode === 'giris') { await a.signIn(email, pw); onDone?.(); return; }
+    if (mode === 'giris') { try { await a.signIn(email, pw); } catch (e) { if (/not confirmed/i.test((e as Error).message)) { setSent('E-postanı henüz doğrulamadın.'); return; } throw e; } onDone?.(); return; }
     if (name.trim().length < 2) return toast('Adını yaz.', true);
     if (pw.length < 8) return toast('Şifre en az 8 karakter olmalı.', true);
     if (!ok) return toast('Devam etmek için kuralları kabul etmelisin.', true);
@@ -26,7 +27,7 @@ export function AuthScreen({ onDone, onGuest, back, reason }: { onDone?: () => v
       <H s={30}>Nur Sohbet</H>{IS_ADMIN ? <T k={c.mut}>Yönetici</T> : null}
       {reason ? <T style={{ textAlign: 'center', marginTop: 6 }}>{reason}</T> : null}
     </View>
-    {sent ? <Card gold style={{ gap: 10, padding: 18 }}><Row><Icon n="envelope-simple" k={c.gold} /><T w={700}>{sent}</T></Row><Mut>{email.trim()} adresindeki bağlantıya dokun, sonra buraya dönüp giriş yap. Gelmediyse istenmeyen klasörüne de bak.</Mut><Btn title="Giriş yap" onPress={() => { setSent(''); setMode('giris'); }} /></Card> : <View style={{ gap: 11 }}>
+    {sent ? <Card gold style={{ gap: 10, padding: 18 }}><Row><Icon n="envelope-simple" k={c.gold} /><T w={700}>{sent}</T></Row><T>1. Telefonundaki posta uygulamasında {email.trim()} hesabını aç.</T><T>2. Supabase Auth adından gelen maildeki bağlantıya dokun.</T><T>3. Buraya dönüp giriş yap.</T><Mut>Göremiyorsan Spam ya da İstenmeyen klasörüne bak.</Mut>{Platform.OS === 'android' ? <Btn kind="line" icon="envelope-simple" title="Posta uygulamasını aç" onPress={async () => { const I = require('expo-intent-launcher') as typeof import('expo-intent-launcher'); await I.startActivityAsync('android.intent.action.MAIN', { category: 'android.intent.category.APP_EMAIL', flags: 268435456 }).catch(() => Linking.openURL('https://mail.google.com')); }} /> : null}{mode !== 'unuttum' ? <Btn kind="text" title="Maili tekrar gönder" onPress={async () => { const { error } = await db.auth.resend({ type: 'signup', email: email.trim() }); toast(error ? hata(error) : 'Yeni mail gönderildi.', !!error); }} /> : null}<Btn title="Giriş yap" onPress={() => { setSent(''); setMode('giris'); }} /></Card> : <View style={{ gap: 11 }}>
       {mode === 'uye' ? <Field icon="user" placeholder="Adın" value={name} onChangeText={setName} autoComplete="name" maxLength={40} /> : null}
       <Field icon="envelope-simple" placeholder="E-posta" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
       {mode !== 'unuttum' ? <Field icon="lock-simple" placeholder="Şifre" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete={mode === 'uye' ? 'new-password' : 'current-password'} onSubmitEditing={() => void submit().catch(() => {})} /> : null}

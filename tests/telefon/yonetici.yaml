@@ -9,9 +9,6 @@ appId: com.nursohbet.studyo
 - inputText: ${PW}
 - hideKeyboard
 - tapOn: "Giriş yap"
-- extendedWaitUntil: { visible: "Mikrofonla yayına başla", timeout: 40000 }
-- tapOn: "Yayın başlığı"
-- inputText: "Telefon denemesi"
-- hideKeyboard
-- tapOn: "Mikrofonla yayına başla"
+- extendedWaitUntil: { visible: "Mikrofonla konuş", timeout: 40000 }
+- tapOn: "Mikrofonla konuş"
 - extendedWaitUntil: { visible: "Sesin yayında.*", timeout: 60000 }

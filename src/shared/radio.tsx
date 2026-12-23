@@ -91,6 +91,7 @@ out.listen((s) => {
 });
 
 export const radio = {
+  on: () => st.on,
   async play(id = st.current) {
     if (!id || kilit.yayinda) return;
     tekSes.kuranDur();

@@ -1,13 +1,13 @@
 {
   "user": {
-    "version": "1.0.0",
-    "code": 1,
+    "version": "1.1.0",
+    "code": 2,
     "min": 1,
     "url": "",
-    "notes": "İlk sürüm."
+    "notes": "Sohbet kanalları, istek radyosu, Kur'an Dinle ve daha kolay yayın masası."
   },
   "admin": {
-    "version": "1.0.0",
-    "code": 1
+    "version": "1.1.0",
+    "code": 2
   }
 }

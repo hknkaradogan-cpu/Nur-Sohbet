@@ -3,46 +3,62 @@ import { FlatList, Image, ScrollView, View } from 'react-native';
 import { db, hata, q, rpc } from '../shared/api';
 import { useAuth } from '../shared/auth';
 import { KIND, useChat, type Msg } from '../shared/chat';
-import { nowPlaying, onAir, radio, useRadio } from '../shared/radio';
+import { nowPlaying, onAir, radio, refresh, resmi, useRadio, type Channel } from '../shared/radio';
+import { fold } from '../shared/yayin/Ekle';
 import { useLoad, useTick } from '../shared/useLoad';
-import { Between, Btn, c, Card, Empty, Field, H, Icon, IconBtn, Live, mmss, Mut, Pill, Row, Screen, Sheet, T, useToast, Wave } from '../shared/ui';
+import { Between, Btn, c, Card, Empty, Field, H, Icon, IconBtn, Live, Loading, mmss, Mut, Pill, Row, Screen, Sheet, T, useToast, Wave } from '../shared/ui';
 import { YouTube } from '../shared/YouTube';
 import { useNav } from './nav';
 import { DuaForm, PHASE, PlayBtn, ReportSheet, titleOf, useMember } from './parts';
 import { setPref, usePrefs } from './store';
 
-export function RadyoScreen() {
-  const r = useRadio(); const ch = r.channel; const chat = useChat(r.current); const auth = useAuth(); const member = useMember(); const toast = useToast(); const nav = useNav(); const pref = usePrefs();
-  const [text, setText] = useState(''); const [kind, setKind] = useState('mesaj'); const [dua, setDua] = useState(false); const [song, setSong] = useState(false); const [songText, setSongText] = useState('');
-  const [sel, setSel] = useState<Msg | null>(null); const [rep, setRep] = useState<{ type: string; id: string } | null>(null);
-  const np = nowPlaying(ch); useTick(1000, r.phase === 'caliyor' && !!np);
+type Parca = { id: string; title: string; artist: string | null; duration_ms: number };
+/** İstek radyosu: dinleyici arşivden seçer, parça kendiliğinden sıraya girer. */
+function IstekSheet({ ch, open, onClose }: { ch: Channel; open: boolean; onClose: () => void }) {
+  const toast = useToast(); const [s, setS] = useState(''); const l = useLoad(async () => (open ? await q<Parca[]>(db.from('radio_tracks').select('id,title,artist,duration_ms').eq('shared', true).eq('category', ch.auto_category!).order('title').limit(1000)) : null), [open, ch.id]);
+  const list = (l.data ?? []).filter((t) => !s || fold(`${t.title} ${t.artist ?? ''}`).includes(fold(s)));
+  return <Sheet open={open} onClose={onClose} title="İlahini seç">{!l.data ? (l.error ? <Mut>{l.error}</Mut> : <Loading />) : !l.data.length ? <Empty icon="music-notes" title="Listeye henüz ilahi eklenmedi" sub="Aşağıdan ilahinin adını yazıp isteyebilirsin." /> : <><Field icon="magnifying-glass" placeholder="İlahi ara" value={s} onChangeText={setS} />
+    {list.slice(0, 120).map((t) => <Between key={t.id} style={{ borderBottomWidth: 1, borderColor: '#22325c', paddingBottom: 6 }}><View style={{ flex: 1 }}><T w={600}>{t.title}</T><Mut>{[t.artist, mmss(t.duration_ms)].filter(Boolean).join(' · ')}</Mut></View><Btn small icon="plus" title="İste" onPress={async () => { const n = await rpc<number>('istek_cal', { p_channel: ch.id, p_track: t.id }); toast(n === 0 ? 'İsteğin DJ\'ye iletildi.' : n === 1 ? 'Sıradaki ilahi seninki.' : `Sıraya alındı, önünde ${n - 1} istek var.`); onClose(); await refresh(); }} /></Between>)}</>}<YazIste ch={ch} done={onClose} /></Sheet>;
+}
+function YazIste({ ch, done }: { ch: Channel; done: () => void }) { const toast = useToast(); const [t, setT] = useState(''); return <><Mut>Listede yoksa adını yaz, yayın masasına iletelim.</Mut><Field placeholder="İlahi ya da sure adı" value={t} onChangeText={setT} maxLength={200} /><Btn kind="line" title="İsteği gönder" onPress={async () => { if (t.trim().length < 2) return; await rpc('song_request', { p_channel: ch.id, p_body: t }); setT(''); done(); toast('İsteğin yayın masasına ulaştı.'); }} /></>; }
+
+/** Bir kanalı dinleme ekranı: oynatıcı, istek, sohbet. Resmî radyo ve üye kanalları aynı ekranı kullanır. */
+export function Dinle({ ch, ust, baslik, back, right }: { ch: Channel; ust?: React.ReactNode; baslik: string; back?: () => void; right?: React.ReactNode }) {
+  const r = useRadio(); const mine = r.current === ch.id; const on = mine && r.on; const phase = mine ? r.phase : 'kapali'; const chat = useChat(ch.id); const auth = useAuth(); const uid = auth.session?.user.id; const member = useMember(); const toast = useToast(); const nav = useNav(); const pref = usePrefs(); const sahip = !!uid && ch.owner_id === uid;
+  const [text, setText] = useState(''); const [kind, setKind] = useState('mesaj'); const [dua, setDua] = useState(false); const [song, setSong] = useState(false); const [sel, setSel] = useState<Msg | null>(null); const [rep, setRep] = useState<{ type: string; id: string } | null>(null);
+  const np = nowPlaying(ch); useTick(1000, phase === 'caliyor' && !!np); const next = np ? ch.stream!.queue.slice(np.index + 1).filter((x) => x.by).slice(0, 3) : [];
   const msgs = chat.msgs.filter((m) => !m.user_id || !pref.blocked.includes(m.user_id));
-  const send = () => member('Yayın sohbetine yazmak için üye ol.', () => { const b = text; if (!b.trim() || !ch) return; setText(''); rpc('radio_send', { p_channel: ch.id, p_body: b, p_kind: kind }).then(() => setKind('mesaj')).catch((e) => { setText(b); toast(hata(e), true); }); });
-  const head = <View style={{ gap: 13, paddingBottom: 10 }}>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }} style={{ marginHorizontal: -18 }}>{r.channels.map((x) => <Pill key={x.id} title={x.name} on={x.id === r.current} dot={onAir(x)} onPress={() => radio.select(x.id)} />)}</ScrollView>
-    {ch?.stream?.mode === 'youtube' && ch.stream.youtube_id && ch.stream.status === 'live' ? <YouTube id={ch.stream.youtube_id} at={ch.stream.youtube_at} /> :
-      <View style={{ height: 190, alignItems: 'center', justifyContent: 'center' }}><View style={{ position: 'absolute', left: -18, right: -18 }}><Wave on={r.phase === 'caliyor'} n={44} /></View>
-        <View style={{ width: 176, height: 176, borderRadius: 88, borderWidth: 4, borderColor: c.gold, backgroundColor: '#122450', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><Image source={ch?.logo_url ? { uri: ch.logo_url } : require('../../assets/mark.png')} style={ch?.logo_url ? { width: 176, height: 176 } : { width: 112, height: 112 }} /></View></View>}
-    <View style={{ alignItems: 'center', gap: 3 }}><Row>{onAir(ch) ? <Live /> : null}<T w={700} s={18} style={{ textAlign: 'center', flexShrink: 1 }}>{titleOf(ch) ?? ch?.name ?? 'Radyo'}</T></Row>
-      <Mut>{[np?.item.artist ?? ch?.stream?.host, ch ? `${ch.listeners} dinleyici` : null].filter(Boolean).join(' · ')}</Mut>
-      <Mut>{r.failed ? 'Sunucuya ulaşılamadı. Tekrar deneniyor.' : r.phase === 'caliyor' && np ? `${mmss(np.offsetMs)} / ${mmss(np.item.ms)}` : r.on ? PHASE[r.phase] : onAir(ch) ? PHASE.kapali : 'Şu an yayın yok'}</Mut></View>
-    <Row style={{ justifyContent: 'center' }} gap={26}><IconBtn n="skip-back" s={27} label="Önceki kanal" onPress={() => radio.step(-1)} /><PlayBtn /><IconBtn n="skip-forward" s={27} label="Sonraki kanal" onPress={() => radio.step(1)} /></Row>
-    <Row gap={8}><Btn small kind="line" icon="music-notes" title="İlahi iste" style={{ flex: 1 }} onPress={() => member('İlahi istemek için üye ol.', () => setSong(true))} /><Btn small kind="line" icon="hands-praying" title="Dua iste" style={{ flex: 1 }} onPress={() => member('Dua isteği göndermek için üye ol.', () => setDua(true))} /></Row>
-    <Between><T w={700} k={c.goldL}>Yayın sohbeti</T><Row gap={0}><IconBtn n={r.volume > 0 ? 'speaker-simple-high' : 'speaker-simple-slash'} label={r.volume > 0 ? 'Sesi kapat' : 'Sesi aç'} s={20} onPress={() => radio.volume(r.volume > 0 ? 0 : 1)} /><IconBtn n="calendar-dots" label="Yayın akışı" s={20} onPress={() => nav.navigate('Akis')} /></Row></Between>
+  const send = () => member('Sohbete yazmak için üye ol.', () => { const b = text; if (!b.trim()) return; setText(''); rpc('radio_send', { p_channel: ch.id, p_body: b, p_kind: kind }).then(() => setKind('mesaj')).catch((e) => { setText(b); toast(hata(e), true); }); });
+  const mod = (a: string, t: string, m?: number) => async () => { const x = sel!; setSel(null); await rpc('radio_moderate', { p_message: x.id, p_action: a, ...(m ? { p_minutes: m } : {}) }); toast(t); };
+  const head = <View style={{ gap: 13, paddingBottom: 10 }}>{ust}
+    {ch.stream?.mode === 'youtube' && ch.stream.youtube_id && ch.stream.status === 'live' ? <YouTube id={ch.stream.youtube_id} at={ch.stream.youtube_at} /> :
+      <View style={{ height: 184, alignItems: 'center', justifyContent: 'center' }}><View style={{ position: 'absolute', left: -18, right: -18 }}><Wave on={phase === 'caliyor'} n={44} /></View>
+        <View style={{ width: 170, height: 170, borderRadius: 85, borderWidth: 4, borderColor: c.gold, backgroundColor: '#122450', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><Image source={ch.logo_url ? { uri: ch.logo_url } : require('../../assets/mark.png')} style={ch.logo_url ? { width: 170, height: 170 } : { width: 108, height: 108 }} /></View></View>}
+    <View style={{ alignItems: 'center', gap: 3 }}><Row>{onAir(ch) ? <Live /> : null}<T w={700} s={18} style={{ textAlign: 'center', flexShrink: 1 }}>{titleOf(ch) ?? ch.name}</T></Row>
+      <Mut>{[np?.item.by ? `${np.item.by} istedi` : np?.item.artist ?? ch.stream?.host, `${ch.listeners} dinleyici`].filter(Boolean).join(' · ')}</Mut>
+      <Mut>{r.failed ? 'Sunucuya ulaşılamadı. Tekrar deneniyor.' : phase === 'caliyor' && np ? `${mmss(np.offsetMs)} / ${mmss(np.item.ms)}` : on ? PHASE[phase] : onAir(ch) ? PHASE.kapali : 'Şu an yayın yok'}</Mut></View>
+    <Row style={{ justifyContent: 'center' }} gap={26}>{ch.owner_id ? null : <IconBtn n="skip-back" s={27} label="Önceki kanal" onPress={() => radio.step(-1)} />}<PlayBtn id={ch.id} />{ch.owner_id ? null : <IconBtn n="skip-forward" s={27} label="Sonraki kanal" onPress={() => radio.step(1)} />}</Row>
+    {next.length ? <Card style={{ gap: 4 }}><T w={700} s={13} k={c.goldL}>Sıradaki istekler</T>{next.map((x) => <T key={x.k} s={14} numberOfLines={1}>{x.title}, {x.by}</T>)}</Card> : null}
+    <Row gap={8}><Btn small kind={ch.auto_category ? 'gold' : 'line'} icon="music-notes" title={ch.auto_category ? 'İlahini seç' : 'İlahi iste'} style={{ flex: 1 }} onPress={() => member('İlahi istemek için üye ol.', () => setSong(true))} />{ch.owner_id ? null : <Btn small kind="line" icon="hands-praying" title="Dua iste" style={{ flex: 1 }} onPress={() => member('Dua isteği göndermek için üye ol.', () => setDua(true))} />}</Row>
+    <Between><T w={700} k={c.goldL}>Sohbet</T><Row gap={0}><IconBtn n={r.volume > 0 ? 'speaker-simple-high' : 'speaker-simple-slash'} label={r.volume > 0 ? 'Sesi kapat' : 'Sesi aç'} s={20} onPress={() => radio.volume(r.volume > 0 ? 0 : 1)} />{ch.owner_id ? <IconBtn n="flag" label="Kanalı şikâyet et" s={19} k="#8390ab" onPress={() => member('Şikâyet göndermek için üye ol.', () => setRep({ type: 'channel', id: ch.id }))} /> : <IconBtn n="calendar-dots" label="Yayın akışı" s={20} onPress={() => nav.navigate('Akis')} />}</Row></Between>
   </View>;
-  return <Screen title="Radyo" scroll={false}>
+  return <Screen title={baslik} back={back} right={right} scroll={false}>
     <FlatList data={msgs} keyExtractor={(m) => String(m.id)} ListHeaderComponent={head} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 10 }}
       ListEmptyComponent={<Empty icon="chats-circle" title={chat.error ? 'Sohbet yüklenemedi' : 'Henüz mesaj yok'} sub={chat.error ? 'Bağlantını kontrol et.' : 'İlk selamı sen ver.'} />}
-      renderItem={({ item: m }) => <View style={{ flexDirection: 'row', gap: 6, paddingVertical: 5 }}><T style={{ flex: 1 }} onLongPress={() => m.user_id !== auth.session?.user.id && setSel(m)}><T w={700} k={c.goldL}>{m.author_name} </T>{KIND[m.kind] ? <T k="#8fd0e0" s={13}>{KIND[m.kind]}: </T> : null}{m.body}</T>{m.on_air ? <Icon n="broadcast" k={c.gold} s={18} /> : null}
-        {m.user_id !== auth.session?.user.id ? <IconBtn n="dots-three-vertical" s={17} k="#6f7d9c" label="Mesaj seçenekleri" onPress={() => setSel(m)} /> : null}</View>} />
+      renderItem={({ item: m }) => <View style={{ flexDirection: 'row', gap: 6, paddingVertical: 5 }}><T style={{ flex: 1 }} onLongPress={() => m.user_id !== uid && setSel(m)}><T w={700} k={m.user_id === ch.owner_id && ch.owner_id ? '#8fe0ae' : c.goldL}>{m.author_name} </T>{KIND[m.kind] ? <T k="#8fd0e0" s={13}>{KIND[m.kind]}: </T> : null}{m.body}</T>{m.on_air ? <Icon n="broadcast" k={c.gold} s={18} /> : null}
+        {m.user_id !== uid ? <IconBtn n="dots-three-vertical" s={17} k="#6f7d9c" label="Mesaj seçenekleri" onPress={() => setSel(m)} /> : null}</View>} />
     <View style={{ gap: 8, paddingVertical: 8 }}><Row gap={6}>{(['mesaj', 'selam', 'soru', 'konu'] as const).map((k) => <Pill key={k} title={k === 'mesaj' ? 'Mesaj' : KIND[k]} on={kind === k} onPress={() => setKind(k)} />)}</Row>
       <Row gap={4}><Field style={{ flex: 1 }} placeholder="Sohbete katıl" value={text} onChangeText={setText} maxLength={500} onSubmitEditing={send} returnKeyType="send" /><IconBtn n="paper-plane-right" label="Gönder" onPress={send} /></Row></View>
-    <DuaForm open={dua} onClose={() => setDua(false)} />
-    <Sheet open={song} onClose={() => setSong(false)} title="İlahi iste"><Field placeholder="İlahi ya da sure adı" value={songText} onChangeText={setSongText} maxLength={200} /><Btn title="İsteği gönder" onPress={async () => { if (songText.trim().length < 2 || !ch) return; await rpc('song_request', { p_channel: ch.id, p_body: songText }); setSongText(''); setSong(false); toast('İsteğin yayın masasına ulaştı.'); }} /></Sheet>
-    <Sheet open={!!sel} onClose={() => setSel(null)} title="Mesaj"><T>{sel?.author_name}: {sel?.body}</T><Btn kind="line" icon="flag" title="Şikâyet et" onPress={() => member('Şikâyet göndermek için üye ol.', () => { const s = sel!; setSel(null); setRep({ type: 'radio_message', id: String(s.id) }); })} />
-      <Btn kind="line" icon="prohibit" title="Bu kişiyi engelle" onPress={() => member('Birini engellemek için üye ol.', () => { const u = sel!.user_id; setSel(null); if (!u) return; setPref({ blocked: [...pref.blocked, u] }); void db.from('blocked_users').insert({ blocker_id: auth.session!.user.id, blocked_id: u }).then(() => toast('Bu kişinin mesajlarını artık görmeyeceksin.')); })} /></Sheet>
+    <DuaForm open={dua} onClose={() => setDua(false)} />{ch.auto_category ? <IstekSheet ch={ch} open={song} onClose={() => setSong(false)} /> : <Sheet open={song} onClose={() => setSong(false)} title="İlahi iste"><YazIste ch={ch} done={() => setSong(false)} /></Sheet>}
+    <Sheet open={!!sel} onClose={() => setSel(null)} title="Mesaj"><T>{sel?.author_name}: {sel?.body}</T>{sahip ? <><Btn kind="line" icon="trash" title="Mesajı sil" onPress={mod('delete', 'Mesaj silindi.')} /><Btn kind="line" icon="speaker-simple-slash" title="1 saat sustur" onPress={mod('mute', 'Bir saat susturuldu.', 60)} /><Btn kind="line" icon="speaker-simple-slash" title="1 hafta sustur" onPress={mod('mute', 'Bir hafta susturuldu.', 10080)} /></> : null}<Btn kind="line" icon="flag" title="Şikâyet et" onPress={() => member('Şikâyet göndermek için üye ol.', () => { const x = sel!; setSel(null); setRep({ type: 'radio_message', id: String(x.id) }); })} />
+      <Btn kind="line" icon="prohibit" title="Bu kişiyi engelle" onPress={() => member('Birini engellemek için üye ol.', () => { const u = sel!.user_id; setSel(null); if (!u) return; setPref({ blocked: [...pref.blocked, u] }); void db.from('blocked_users').insert({ blocker_id: uid!, blocked_id: u }).then(() => toast('Bu kişinin mesajlarını artık görmeyeceksin.')); })} /></Sheet>
     <ReportSheet target={rep} onClose={() => setRep(null)} />
   </Screen>;
+}
+export function RadyoScreen() {
+  const r = useRadio(); const list = resmi(r.channels); const ch = r.channel && !r.channel.owner_id ? r.channel : list.find(onAir) ?? list[0];
+  if (!ch) return <Screen title="Radyo">{r.loaded ? <Empty icon="radio" title="Radyoya ulaşılamadı" sub="Bağlantını kontrol et." action={<Btn small title="Tekrar dene" onPress={refresh} />} /> : <Loading />}</Screen>;
+  return <Dinle key={ch.id} ch={ch} baslik="Radyo" ust={<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }} style={{ marginHorizontal: -18 }}>{list.map((x) => <Pill key={x.id} title={x.name} on={x.id === ch.id} dot={onAir(x)} onPress={() => radio.select(x.id)} />)}</ScrollView>} />;
 }
 const GUN = ['', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export type Program = { id: string; channel_id: string; title: string; host: string | null; description: string | null; days: number[]; start_time: string; end_time: string };

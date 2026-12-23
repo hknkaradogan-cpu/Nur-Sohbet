@@ -11,6 +11,8 @@ import { UpdateGate } from '../shared/update';
 import { c } from '../shared/ui';
 import { AnaSayfa } from './AnaSayfa';
 import { DuaScreen, DualarimScreen, DualarScreen } from './Dualar';
+import { DosyalarimScreen, KanalScreen, MasaScreen, SohbetScreen } from './Kanallar';
+import { KuranDinleScreen } from './KuranDinle';
 import type { Routes } from './nav';
 import { DersScreen, OgrenScreen, SurelerScreen, SureScreen } from './Ogren';
 import { MiniPlayer } from './parts';
@@ -27,8 +29,8 @@ function Intro({ onEnd, lite }: { onEnd: () => void; lite: boolean }) {
     <View style={{ position: 'absolute', left: (w - W) / 2, top: (h - H) / 2, width: W, height: H }}>{parts.map(([t, b], i) => <Animated.View key={i} style={{ position: 'absolute', top: t * H, width: W, height: (b - t) * H, overflow: 'hidden', opacity: a[i] }}><Image source={require('../../assets/splash-full.jpg')} style={{ width: W, height: H, marginTop: -t * H }} /></Animated.View>)}</View></Pressable></Animated.View>;
 }
 const Tab = createBottomTabNavigator(); const Stack = createNativeStackNavigator<Routes>();
-const Bar = tabBar({ 'Ana Sayfa': 'house', Radyo: 'radio', Dualar: 'hands-praying', Öğren: 'graduation-cap', Profil: 'user' }, <MiniPlayer />);
-const Tabs = () => <Tab.Navigator tabBar={(p) => <Bar {...p} />} screenOptions={{ headerShown: false }}><Tab.Screen name="Ana Sayfa" component={AnaSayfa} /><Tab.Screen name="Radyo" component={RadyoScreen} /><Tab.Screen name="Dualar" component={DualarScreen} /><Tab.Screen name="Öğren" component={OgrenScreen} /><Tab.Screen name="Profil" component={ProfilScreen} /></Tab.Navigator>;
+const Bar = tabBar({ 'Ana Sayfa': 'house', Radyo: 'radio', Sohbet: 'chats-circle', "Kur'an": 'headphones', Öğren: 'graduation-cap', Profil: 'user' }, <MiniPlayer />);
+const Tabs = () => <Tab.Navigator tabBar={(p) => <Bar {...p} />} screenOptions={{ headerShown: false }}><Tab.Screen name="Ana Sayfa" component={AnaSayfa} /><Tab.Screen name="Radyo" component={RadyoScreen} /><Tab.Screen name="Sohbet" component={SohbetScreen} /><Tab.Screen name="Kur'an" component={KuranDinleScreen} /><Tab.Screen name="Öğren" component={OgrenScreen} /><Tab.Screen name="Profil" component={ProfilScreen} /></Tab.Navigator>;
 function Giris() { const nav = useNavigation(); const r = useRoute<RouteProp<Routes, 'Giris'>>(); const { session } = useAuth(); useEffect(() => { if (session && nav.canGoBack()) nav.goBack(); }, [session, nav]); return <AuthScreen back={nav.goBack} reason={r.params?.reason} />; }
 function Main() {
   const a = useAuth(); const p = usePrefs(); const [intro, setIntro] = useState(true); const uid = a.session?.user.id;
@@ -37,7 +39,7 @@ function Main() {
   if (!p.ready || !a.ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return <>{a.recovering ? <NewPassword /> : !a.session && !p.seen ? <AuthScreen onGuest={() => setPref({ seen: true })} /> :
     <Stack.Navigator screenOptions={{ headerShown: false, animation: p.lite ? 'none' : 'default', contentStyle: { backgroundColor: c.bg } }}>
-      <Stack.Screen name="Sekmeler" component={Tabs} /><Stack.Screen name="Giris" component={Giris} options={{ presentation: 'modal' }} /><Stack.Screen name="Namaz" component={NamazScreen} /><Stack.Screen name="Tesbih" component={TesbihScreen} /><Stack.Screen name="Ders" component={DersScreen} /><Stack.Screen name="Sureler" component={SurelerScreen} /><Stack.Screen name="Sure" component={SureScreen} /><Stack.Screen name="Akis" component={AkisScreen} /><Stack.Screen name="Dualarim" component={DualarimScreen} /><Stack.Screen name="Dua" component={DuaScreen} /><Stack.Screen name="Hesap" component={HesapScreen} /><Stack.Screen name="Metin" component={MetinScreen} /><Stack.Screen name="Bildirimler" component={BildirimlerScreen} />
+      <Stack.Screen name="Sekmeler" component={Tabs} /><Stack.Screen name="Giris" component={Giris} options={{ presentation: 'modal' }} /><Stack.Screen name="Namaz" component={NamazScreen} /><Stack.Screen name="Tesbih" component={TesbihScreen} /><Stack.Screen name="Ders" component={DersScreen} /><Stack.Screen name="Sureler" component={SurelerScreen} /><Stack.Screen name="Sure" component={SureScreen} /><Stack.Screen name="Akis" component={AkisScreen} /><Stack.Screen name="Dualarim" component={DualarimScreen} /><Stack.Screen name="Dua" component={DuaScreen} /><Stack.Screen name="Hesap" component={HesapScreen} /><Stack.Screen name="Metin" component={MetinScreen} /><Stack.Screen name="Bildirimler" component={BildirimlerScreen} /><Stack.Screen name="Dualar" component={DualarScreen} /><Stack.Screen name="Kanal" component={KanalScreen} /><Stack.Screen name="Masa" component={MasaScreen} /><Stack.Screen name="Dosyalarim" component={DosyalarimScreen} />
     </Stack.Navigator>}{intro ? <Intro lite={p.lite} onEnd={() => setIntro(false)} /> : null}</>;
 }
 export default function App() { return <Root><UpdateGate><Main /></UpdateGate></Root>; }

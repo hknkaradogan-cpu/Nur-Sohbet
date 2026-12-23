@@ -1,0 +1,6 @@
+appId: com.nursohbet.app
+---
+- tapOn: "Kur'an"
+- extendedWaitUntil: { visible: "Tilaveti çal", timeout: 20000 }
+- tapOn: "Tilaveti çal"
+- extendedWaitUntil: { visible: "0:(0[4-9]|[1-4][0-9])", timeout: 60000 }

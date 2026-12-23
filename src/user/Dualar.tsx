@@ -18,7 +18,7 @@ export function DualarScreen() {
   const p = useLoad(() => q<Post[]>(db.from('dua_wall_posts').select('id,author_name,category,body,amin_count,comment_count,created_at').order('created_at', { ascending: false }).limit(60))); const am = useAmen(session?.user.id);
   const { reload } = p; useEffect(() => { const ch = db.channel('duvar').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dua_wall_posts' }, () => void reload()).subscribe(); return () => { void db.removeChannel(ch); }; }, [reload]);
   const amen = (x: Post) => member('Amin demek için üye ol.', () => { am.toggle(x.id).then((n) => p.setData((o) => (o ?? []).map((y) => (y.id === x.id ? { ...y, amin_count: n } : y)))).catch((e) => toast(hata(e), true)); });
-  return <Screen title="Dua Duvarı" onRefresh={p.reload} right={session ? <Btn small kind="text" title="Dualarım" onPress={() => nav.navigate('Dualarim')} /> : undefined}>
+  return <Screen title="Dua Duvarı" back={nav.goBack} onRefresh={p.reload} right={session ? <Btn small kind="text" title="Dualarım" onPress={() => nav.navigate('Dualarim')} /> : undefined}>
     <Btn icon="hands-praying" title="Dua iste" onPress={() => member('Dua isteği göndermek için üye ol.', () => setForm(true))} />
     {p.loading ? <Loading /> : !p.data?.length ? <Empty icon="hands-praying" title={p.error ?? 'Duvarda henüz dua yok'} sub={p.error ? 'Aşağı çekerek yenile.' : 'Paylaşılan dualar onaydan sonra burada görünür.'} /> : p.data.map((x) => <Card key={x.id} onPress={() => nav.navigate('Dua', { id: x.id })}>
       <Between><T w={700}>{x.author_name}</T><Mut>{catName(x.category)} · {ago(x.created_at)}</Mut></Between><T style={{ marginVertical: 8 }}>{x.body}</T>

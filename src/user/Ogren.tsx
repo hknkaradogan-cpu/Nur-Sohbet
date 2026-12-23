@@ -8,11 +8,12 @@ import { useAuth } from '../shared/auth';
 import { radio, useRadio } from '../shared/radio';
 import { Ar, Between, Btn, c, Card, Empty, Field, H, Icon, IconBtn, Mut, Row, Screen, Sheet, T, trUp, useToast } from '../shared/ui';
 import { DERSLER, KISA_SURELER, sekiller, sinav, type Harf } from './dersler';
+import { KURAN } from './kuranMetni';
+import { kuran } from './kuranCalar';
 import { useNav, type Routes } from './nav';
 import { Note } from './parts';
 import { saveScore, setPref, usePrefs } from './store';
 
-export const KURAN = require('../../assets/kuran.json') as { n: string; a: string; m: boolean; v: string[] }[];
 /** Harf ve hece seslendirmesi: telefonun kendi Arapça sesi. */
 function useOku() { const toast = useToast(); return async (t: string) => { const v = await Speech.getAvailableVoicesAsync().catch(() => []); if (!v.some((x) => x.language.toLowerCase().startsWith('ar'))) { toast('Telefonunda Arapça ses yüklü değil. Ayarlar, Metin okuma bölümünden Arapça sesi indirebilirsin.', true); return; } await Speech.stop(); Speech.speak(t, { language: 'ar', rate: 0.7 }); }; }
 const Bar = ({ p }: { p: number }) => <View style={{ height: 6, borderRadius: 3, backgroundColor: '#26365c', overflow: 'hidden' }}><View style={{ height: 6, width: `${p}%`, backgroundColor: c.gold }} /></View>;
@@ -20,7 +21,6 @@ export function OgrenScreen() {
   const nav = useNav(); const p = usePrefs(); const done = DERSLER.filter((d) => (p.progress[d.key] ?? 0) >= 70).length;
   return <Screen title="Kur'an Öğren">
     <Card gold style={{ gap: 8 }}><Between><T w={700}>İlerlemen</T><T w={700} k={c.goldL}>{done} / {DERSLER.length} ders</T></Between><Bar p={(done / DERSLER.length) * 100} /><Mut>Bir dersi tamamlamak için sınavından en az 70 al.</Mut></Card>
-    <Card onPress={() => (p.last ? nav.navigate('Sure', { n: p.last.s }) : nav.navigate('Sureler'))}><Row><Icon n="book-open-text" k={c.gold} s={28} /><View style={{ flex: 1 }}><T w={700}>Kur'an-ı Kerim</T><Mut>{p.last ? `Kaldığın yer: ${KURAN[p.last.s - 1].n} ${p.last.a}` : '114 sure, ayet ayet dinleme'}</Mut></View><Btn small kind="text" title="Sureler" onPress={() => nav.navigate('Sureler')} /></Row></Card>
     <H s={17}>Dersler</H>{DERSLER.map((d, i) => { const s = p.progress[d.key]; return <Card key={d.key} onPress={() => nav.navigate('Ders', { key: d.key })}><Row gap={13}><View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: (s ?? 0) >= 70 ? c.gold : '#1d2f5a' }}>{(s ?? 0) >= 70 ? <Icon n="check-circle" k={c.ink} /> : <T w={700}>{i + 1}</T>}</View><View style={{ flex: 1 }}><T w={700}>{d.baslik}</T><Mut>{d.ozet}</Mut></View>{s !== undefined ? <T w={700} k={c.goldL}>{s}</T> : null}</Row></Card>; })}
     <H s={17}>Kısa sureler</H><Row style={{ flexWrap: 'wrap' }} gap={8}>{KISA_SURELER.map((n) => <Btn key={n} small kind="line" title={KURAN[n - 1].n} onPress={() => nav.navigate('Sure', { n })} />)}</Row>
     <Note>Harflerin mahreçleri en doğru şekilde bir hocadan öğrenilir. Bu bölüm başlangıç ve tekrar içindir.</Note></Screen>;
@@ -50,7 +50,7 @@ const pad = (n: number) => String(n).padStart(3, '0');
 export function SureScreen() {
   const nav = useNav(); const { n } = useRoute<RouteProp<Routes, 'Sure'>>().params; const s = KURAN[n - 1]; const p = usePrefs(); const r = useRadio(); const toast = useToast();
   const pl = useRef<AudioPlayer | null>(null); const [on, setOn] = useState<number | null>(null); const list = useRef<FlatList>(null); const onRef = useRef<number | null>(null);
-  const play = (a: number | null) => { onRef.current = a; setOn(a); if (a === null) { pl.current?.pause(); return; } if (r.on) radio.stop();
+  const play = (a: number | null) => { onRef.current = a; setOn(a); if (a === null) { pl.current?.pause(); return; } if (r.on) radio.stop(); kuran.dur();
     if (!pl.current) { pl.current = createAudioPlayer(null, { updateInterval: 500 }); pl.current.addListener('playbackStatusUpdate', (x) => { if (x.error) { toast('Tilavet yüklenemedi. Bağlantını kontrol et.', true); play(null); } else if (x.didJustFinish && onRef.current !== null) play(onRef.current < s.v.length ? onRef.current + 1 : null); }); }
     pl.current.replace({ uri: `https://everyayah.com/data/Alafasy_128kbps/${pad(n)}${pad(a)}.mp3` }); pl.current.play(); setPref({ last: { s: n, a } }); list.current?.scrollToIndex({ index: a - 1, viewPosition: 0.3, animated: true }); };
   useEffect(() => () => { onRef.current = null; pl.current?.remove(); }, []);

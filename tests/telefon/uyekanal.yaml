@@ -1,0 +1,23 @@
+appId: com.nursohbet.app
+---
+- scrollUntilVisible: { element: "Zaten üyeyim, giriş yap" }
+- tapOn: "Zaten üyeyim, giriş yap"
+- tapOn: "E-posta"
+- inputText: "ali@test.dev"
+- tapOn: "Şifre"
+- inputText: ${PW}
+- hideKeyboard
+- tapOn: "Giriş yap"
+- extendedWaitUntil: { visible: "Kanalımı kur", timeout: 40000 }
+- tapOn: "Kanalımı kur"
+- tapOn: "Kanal adı"
+- inputText: "Ali Gonul Kanali"
+- hideKeyboard
+- scrollUntilVisible: { element: "Kanalı kur" }
+- tapOn: "Kanalı kur"
+- extendedWaitUntil: { visible: "Yayın yap", timeout: 30000 }
+- takeScreenshot: kanalim
+- tapOn: "Yayın yap"
+- extendedWaitUntil: { visible: "Mikrofonla konuş", timeout: 20000 }
+- tapOn: "Mikrofonla konuş"
+- extendedWaitUntil: { visible: "Sesin yayında.*", timeout: 60000 }
