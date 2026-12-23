@@ -1,5 +1,5 @@
 appId: com.nursohbet.studyo
 ---
 - tapOn: "Yayını bitir"
-- tapOn: { text: "(?i)yayını bitir", index: 1 }
+- tapOn: "YAYINI B[Iİ]T[Iİ]R"
 - extendedWaitUntil: { visible: "NUR FM şu an kapalı", timeout: 20000 }

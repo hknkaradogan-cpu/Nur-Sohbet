@@ -68,7 +68,7 @@ out.listen((s) => {
   if (s.ended) { key = ''; apply(); return; }
   if (s.playing) {
     waitingSince = 0;
-    if (!st.on) { set({ on: true }); void refresh(); }        // kilit ekranından devam ettirildi
+    if (!st.on) { set({ on: true }); out.resume(); void refresh(); }        // kilit ekranından devam ettirildi
     if (st.phase !== 'caliyor') { set({ phase: 'caliyor' }); if (Date.now() - lastPing > 5000) void ping(); }
   } else if (s.buffering) { if (!waitingSince) waitingSince = Date.now(); if (st.on && st.phase === 'caliyor') set({ phase: 'baglaniyor' }); }
   else if (s.idle && st.on && st.phase === 'caliyor') { set({ on: false, phase: 'kapali' }); void ping(true); } // kilit ekranı / kulaklık duraklattı
