@@ -8,7 +8,7 @@ adb shell settings put global hide_error_dialogs 1; adb shell settings put secur
 adb shell input keyevent KEYCODE_HOME; sleep 5
 adb install -r user.apk && adb install -r admin.apk || exit 1
 for p in com.nursohbet.app com.nursohbet.studyo; do adb shell pm grant $p android.permission.POST_NOTIFICATIONS; adb shell pm grant $p android.permission.RECORD_AUDIO; done
-ffmpeg -y -loglevel error -f lavfi -i sine=frequency=500:duration=40 -b:a 64k Telefon_Ilahisi.mp3; adb push Telefon_Ilahisi.mp3 /sdcard/Download/ >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Telefon_Ilahisi.mp3 >/dev/null
+ffmpeg -y -loglevel error -f lavfi -i sine=frequency=500:duration=40 -b:a 64k Telefon_Ilahisi.mp3; adb push Telefon_Ilahisi.mp3 /sdcard/Download/ >/dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1; sleep 3
 adb logcat -c
 sql "insert into radio_tracks(title,artist,category,path,duration_ms,rights_confirmed,shared) select n||'. '||t,'Mişari Raşid el-Afâsî','kuran','https://cdn.mp3quran.net/audio/mishary-alafasy/r1/'||lpad(n::text,3,'0')||'.mp3',ms,true,true from (values (1,'Fâtiha',45000),(112,'İhlâs',21000)) v(n,t,ms) on conflict do nothing" >/dev/null
 ak yonetici; shot 1-yonetici-yayin; sleep 12
@@ -17,6 +17,7 @@ node --experimental-strip-types scripts/e2e.ts ses || F=1
 adb shell monkey -p com.nursohbet.studyo -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3
 ak bitir; echo "yayin durumu: $(sql "select string_agg(status,',') from radio_streams")"
 ak dosya; shot 2-dosya; echo "yuklenen: $(sql "select string_agg(title||' '||duration_ms,',') from radio_tracks where path not like 'https%'")"; echo "sira: $(sql "select mode||' '||jsonb_array_length(queue) from radio_streams where status='live'")"
+for i in 1 2 3; do adb shell dumpsys activity activities | grep -m1 -i topResumed | grep -qi documentsui && adb shell input keyevent KEYCODE_BACK && sleep 1; done
 ak kuranliste; shot 3-kuranliste; echo "sira: $(sql "select mode||' '||jsonb_array_length(queue)||' '||(queue->0->>'title') from radio_streams where status='live'")"
 adb shell am force-stop com.nursohbet.studyo
 echo; node --experimental-strip-types scripts/e2e.ts muzik || F=1

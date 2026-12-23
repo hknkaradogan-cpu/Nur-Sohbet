@@ -2,6 +2,12 @@ appId: com.nursohbet.studyo
 ---
 - tapOn: "Telefondan ilahi çal"
 - tapOn: "Dosyaları seç"
+- extendedWaitUntil: { visible: "Show roots", timeout: 20000 }
+- runFlow:
+    when: { notVisible: "Telefon_Ilahisi.*" }
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "Downloads"
 - extendedWaitUntil: { visible: "Telefon_Ilahisi.*", timeout: 20000 }
 - takeScreenshot: secici
 - tapOn: "Telefon_Ilahisi.*"
