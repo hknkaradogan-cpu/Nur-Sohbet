@@ -1,0 +1,23 @@
+name: Kur'an verisi
+on: { push: { branches: [veri] } }
+permissions: { contents: write }
+jobs:
+  topla:
+    if: "!contains(github.event.head_commit.message, '[veri]')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node topla.mjs
+      - name: Kelime zamanları (quran-align, CC BY 4.0)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh api repos/cpfair/quran-align/releases --jq '.[]|[.tag_name,(.assets|map(.name+" "+(.size|tostring))|join(", "))]|@tsv' | tee ham/surumler.txt
+          mkdir -p /tmp/k && cd /tmp/k && (gh release download -R cpfair/quran-align --pattern '*.zip' || gh release download -R cpfair/quran-align || true)
+          ls -la /tmp/k; for z in /tmp/k/*.zip; do [ -f "$z" ] && unzip -qo "$z" -d /tmp/k/ac; done; find /tmp/k -name '*.json' | head -40
+          for f in $(find /tmp/k -name '*.json' | grep -E 'Abdul_Basit_Murattal|Alafasy_128|Husary_64|Minshawy_Murattal|Sudais_192'); do gzip -9c "$f" > "$GITHUB_WORKSPACE/ham/kelime-$(basename "$f").gz"; done; ls -la "$GITHUB_WORKSPACE/ham"
+      - run: |
+          git config user.name "github-actions"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ham; git commit -qm "veri [veri]"; git push -q
