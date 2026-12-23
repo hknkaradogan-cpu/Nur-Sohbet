@@ -1,10 +1,10 @@
-export type QueueItem = { k: string; id: string; title: string; artist: string | null; path: string; ms: number };
+export type QueueItem = { k: string; id: string; title: string; artist: string | null; path: string; ms: number; by?: string };
 export type Stream = {
   id: string; channel_id: string; mode: 'mic' | 'music' | 'youtube'; status: 'live' | 'paused' | 'ended';
   title: string; host: string | null; description: string | null;
   queue: QueueItem[]; queue_at: string | null; queue_loop: boolean;
   youtube_id: string | null; youtube_at: string | null; paused_at: string | null;
-  started_at: string; ended_at: string | null; peak_listeners: number;
+  started_at: string; ended_at: string | null; peak_listeners: number; is_auto?: boolean;
 };
 export type Cursor = { index: number; item: QueueItem; offsetMs: number; startsAt: number };
 

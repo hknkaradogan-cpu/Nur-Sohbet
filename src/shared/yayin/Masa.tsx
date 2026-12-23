@@ -1,41 +1,36 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { ScrollView, View } from 'react-native';
-import { db, hata, q, rpc } from '../shared/api';
-import { nowPlaying, refresh, serverNow, useRadio, type Channel } from '../shared/radio';
-import { youtubeId } from '../shared/queue';
-import { useLoad, useTick } from '../shared/useLoad';
-import { ago, Between, Btn, c, Card, Empty, Field, H, Icon, IconBtn, Live, Loading, mmss, Mut, Pill, Row, Screen, Sheet, T, Toggle, useToast } from '../shared/ui';
-import { sor } from '../shared/sor';
+import { View } from 'react-native';
+import { db, hata, q, rpc } from '../api';
+import { nowPlaying, refresh, serverNow, setMasa, type Channel } from '../radio';
+import { youtubeId } from '../queue';
+import { useLoad, useTick } from '../useLoad';
+import { ago, Between, Btn, c, Card, Empty, Field, H, Icon, IconBtn, Live, Loading, mmss, Mut, Pill, Row, Screen, Sheet, T, Toggle, useToast } from '../ui';
+import { sor } from '../sor';
 import { caster } from './caster';
-import { useMe } from './ctx';
 import { KAT, type Track } from './Arsiv';
 
-let pick: string | null = null; const ps = new Set<() => void>(); // seçili kanal bütün sekmelerde ortak
-export const setKanal = (id: string) => { pick = id; ps.forEach((f) => f()); };
-export function useKanal() { const id = useSyncExternalStore((f) => { ps.add(f); return () => ps.delete(f); }, () => pick, () => pick); const r = useRadio(); const { me } = useMe(); const list = r.channels.filter((x) => me?.channels.includes(x.id)); return { list, ch: list.find((x) => x.id === id) ?? list[0] ?? null, loaded: r.loaded, failed: r.failed }; }
 export const useCaster = () => useSyncExternalStore(caster.subscribe, caster.state, caster.state);
-export const KanalSec = ({ list, ch }: { list: Channel[]; ch: Channel | null }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>{list.map((x) => <Pill key={x.id} title={x.name} on={x.id === ch?.id} dot={!!x.stream} onPress={() => setKanal(x.id)} />)}</ScrollView>;
 const VU = ({ v }: { v: number }) => <Row gap={3}>{Array.from({ length: 28 }, (_, i) => <View key={i} style={{ flex: 1, height: 22, borderRadius: 2, backgroundColor: i / 28 < v ? (i < 19 ? c.green : i < 25 ? '#e6c25f' : c.red) : '#26365c' }} />)}</Row>;
 type Istek = { id: number; author_name: string; body: string; created_at: string };
 
-export function YayinScreen() {
-  const { list, ch, loaded, failed } = useKanal(); const s = ch?.stream ?? null; const toast = useToast(); const cast = useCaster(); useTick(1000, !!s);
+/** Bir kanalın yayın masası: mikrofon, MP3 sırası, istekler, YouTube. `ust` kanal seçici gibi ek alandır. */
+export function Masa({ ch, ust, back, arsivAc }: { ch: Channel; ust?: React.ReactNode; back?: () => void; arsivAc?: () => void }) {
+  useEffect(() => { setMasa(ch.id); void refresh(); return () => setMasa(null); }, [ch.id]);
+  const s = ch.stream && !ch.stream.is_auto ? ch.stream : null; const toast = useToast(); const cast = useCaster(); useTick(1000, !!s);
   const [title, setTitle] = useState(''); const [host, setHost] = useState(''); const [add, setAdd] = useState(false); const [yt, setYt] = useState(''); const [ytOpen, setYtOpen] = useState(false);
   const tracks = useLoad(() => q<Track[]>(db.from('radio_tracks').select('*').order('created_at', { ascending: false }).limit(1000)));
-  const istek = useLoad(async () => (ch ? await q<Istek[]>(db.from('radio_requests').select('id,author_name,body,created_at').eq('channel_id', ch.id).eq('status', 'new').order('id', { ascending: false }).limit(30)) : []), [ch?.id]);
-  const { reload } = istek; const id = ch?.id;
-  useEffect(() => { if (!id) return; const x = db.channel('istek-' + id).on('postgres_changes', { event: '*', schema: 'public', table: 'radio_requests', filter: `channel_id=eq.${id}` }, () => void reload()).subscribe(); return () => { void db.removeChannel(x); }; }, [id, reload]);
+  const istek = useLoad(async () => (await q<Istek[]>(db.from('radio_requests').select('id,author_name,body,created_at').eq('channel_id', ch.id).eq('status', 'new').order('id', { ascending: false }).limit(30))), [ch.id]);
+  const { reload } = istek; const id = ch.id;
+  useEffect(() => { const x = db.channel('istek-' + id + Math.random()).on('postgres_changes', { event: '*', schema: 'public', table: 'radio_requests', filter: `channel_id=eq.${id}` }, () => void reload()).subscribe(); return () => { void db.removeChannel(x); }; }, [id, reload]);
   const act = async (f: () => Promise<unknown>) => { await f(); await refresh(); };
   const micOff = async () => { if (cast.on) await caster.stop(); };
   const mic = async (sid: string) => { try { await caster.start(sid); } catch (e) { if ((e as Error).message === 'mikrofon-izni') throw Object.assign(new Error(), { message: 'mikrofon-izni' }); throw e; } };
-  const start = async (mode: 'mic' | 'music') => { if (!ch) return; if (title.trim().length < 2) return toast('Yayına bir başlık yaz.', true); const sid = await rpc<string>('stream_start', { p_channel: ch.id, p_title: title, p_host: host, p_mode: mode }); try { if (mode === 'mic') await mic(sid); else setAdd(true); } catch (e) { await rpc('stream_end', { p_stream: sid }); throw e; } finally { await refresh(); } };
-  if (!loaded) return <Screen title="Yayın masası"><Loading /></Screen>;
-  if (!ch) return <Screen title="Yayın masası"><Empty icon="broadcast" title={failed ? 'Sunucuya ulaşılamadı' : 'Yayın yetkin olan kanal yok'} sub={failed ? undefined : 'Baş yöneticiden sana kanal atamasını iste.'} /></Screen>;
+  const start = async (mode: 'mic' | 'music') => { if (title.trim().length < 2) return toast('Yayına bir başlık yaz.', true); const sid = await rpc<string>('stream_start', { p_channel: ch.id, p_title: title, p_host: host, p_mode: mode }); try { if (mode === 'mic') await mic(sid); else setAdd(true); } catch (e) { await rpc('stream_end', { p_stream: sid }); throw e; } finally { await refresh(); } };
   const np = nowPlaying(ch); const nq = np && s ? [...s.queue.slice(np.index), ...(s.queue_loop ? s.queue.slice(0, np.index) : [])] : s?.queue ?? []; const live = !!s && s.status === 'live';
   const micHere = cast.on && s?.mode === 'mic';
-  return <Screen title="Yayın masası" onRefresh={() => Promise.all([refresh(), tracks.reload(), istek.reload()])} right={s ? <Live text={s.status === 'paused' ? 'ARA' : 'YAYINDA'} /> : undefined}>
-    <KanalSec list={list} ch={ch} />
-    {!s ? <Card gold style={{ gap: 11 }}><T w={700} s={17}>{ch.name} şu an kapalı</T><Field placeholder="Yayın başlığı" value={title} onChangeText={setTitle} maxLength={100} /><Field placeholder="Sunan (isteğe bağlı)" value={host} onChangeText={setHost} maxLength={60} />
+  return <Screen title="Yayın masası" back={back} onRefresh={() => Promise.all([refresh(), tracks.reload(), istek.reload()])} right={s ? <Live text={s.status === 'paused' ? 'ARA' : 'YAYINDA'} /> : undefined}>
+    {ust}{arsivAc ? <Btn kind="line" icon="upload-simple" title="MP3 yükle ve dosyalarım" onPress={arsivAc} /> : null}
+    {!s ? <Card gold style={{ gap: 11 }}><T w={700} s={17}>{ch.name} şu an kapalı</T>{ch.stream?.is_auto ? <Mut>İstek radyosu kendi kendine çalıyor. Sen başlayınca durur, bitirince geri gelir.</Mut> : null}<Field placeholder="Yayın başlığı" value={title} onChangeText={setTitle} maxLength={100} /><Field placeholder="Sunan (isteğe bağlı)" value={host} onChangeText={setHost} maxLength={60} />
       {caster.supported ? <Btn icon="microphone" title="Mikrofonla yayına başla" onPress={() => start('mic').catch((e) => { toast((e as Error).message === 'mikrofon-izni' ? 'Yayın için mikrofon izni vermelisin.' : hata(e), true); })} /> : null}<Btn kind={caster.supported ? 'line' : 'gold'} icon="music-notes" title="DJ olarak başla" onPress={() => start('music')} /></Card> : <>
       <Card gold style={{ gap: 12 }}><Between><View style={{ flex: 1 }}><T w={700} s={17}>{s.title}</T><Mut>{ch.listeners} kişi dinliyor{s.host ? ` · ${s.host}` : ''}</Mut></View><T w={700} s={19}>{mmss(serverNow() - Date.parse(s.started_at))}</T></Between>
         {s.mode === 'mic' ? <><VU v={micHere ? cast.level : 0} /><Mut>{micHere ? (cast.error ?? (cast.weak ? `İnternet zayıf, ${cast.pending} parça bekliyor` : cast.sent > 1 ? 'Sesin yayında. Dinleyiciye 10-20 saniye gecikmeyle ulaşır.' : 'Yayın hazırlanıyor')) : 'Mikrofon bu telefonda kapalı.'}</Mut></> :
@@ -64,5 +59,5 @@ function AddSheet({ open, onClose, tracks, stream, playing, done, beforeNow }: {
   const add = async (t: Track, a: 'now' | 'next' | 'add') => { if (!stream) return; if (a === 'now') await beforeNow(); await rpc('dj_add', { p_stream: stream, p_track: t.id, p_action: a }); await done(sReq); sReq = null; toast(a === 'now' ? 'Çalıyor.' : a === 'next' ? 'Sıradaki parça oldu.' : 'Sıraya eklendi.'); };
   return <Sheet open={open} onClose={onClose} title="Arşivden ekle"><Field icon="magnifying-glass" placeholder="Parça ara" value={s} onChangeText={setS} /><Row style={{ flexWrap: 'wrap' }} gap={7}><Pill title="Hepsi" on={!k} onPress={() => setK(null)} />{KAT.map(([a, b]) => <Pill key={a} title={b} on={k === a} onPress={() => setK(a)} />)}</Row>
     {list.length > 1 ? <Btn kind="line" icon="play" title={`Listeyi çal (${Math.min(list.length, 300)} parça)`} onPress={async () => { if (!stream) return; await beforeNow(); await rpc('dj_play', { p_stream: stream, p_tracks: list.slice(0, 300).map((t) => t.id), p_loop: true }); await done(null); onClose(); }} /> : null}
-    {!list.length ? <Empty icon="music-notes" title={tracks.length ? 'Eşleşen parça yok' : 'Arşiv boş'} sub={tracks.length ? undefined : 'Önce Arşiv sekmesinden MP3 yükle.'} /> : list.slice(0, 80).map((t) => <View key={t.id} style={{ borderBottomWidth: 1, borderColor: '#22325c', paddingBottom: 8, gap: 6 }}><Between><T w={600} style={{ flex: 1 }} numberOfLines={2}>{t.title}</T><Mut>{mmss(t.duration_ms)}</Mut></Between><Row gap={7}><Btn small icon="play" title="Çal" onPress={() => add(t, 'now')} />{playing ? <Btn small kind="line" title="Sıradaki" onPress={() => add(t, 'next')} /> : null}<Btn small kind="line" icon="plus" title="Sona ekle" onPress={() => add(t, 'add')} /></Row></View>)}</Sheet>;
+    {!list.length ? <Empty icon="music-notes" title={tracks.length ? 'Eşleşen parça yok' : 'Arşiv boş'} sub={tracks.length ? undefined : 'Önce MP3 yükle.'} /> : list.slice(0, 80).map((t) => <View key={t.id} style={{ borderBottomWidth: 1, borderColor: '#22325c', paddingBottom: 8, gap: 6 }}><Between><T w={600} style={{ flex: 1 }} numberOfLines={2}>{t.title}</T><Mut>{mmss(t.duration_ms)}</Mut></Between><Row gap={7}><Btn small icon="play" title="Çal" onPress={() => add(t, 'now')} />{playing ? <Btn small kind="line" title="Sıradaki" onPress={() => add(t, 'next')} /> : null}<Btn small kind="line" icon="plus" title="Sona ekle" onPress={() => add(t, 'add')} /></Row></View>)}</Sheet>;
 }

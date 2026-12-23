@@ -7,7 +7,14 @@ import { fileUrl, hlsUrl } from './config';
 import { out } from './out';
 import { cursor, type Cursor, type Stream } from './queue';
 
-export type Channel = { id: string; slug: string; name: string; description: string | null; logo_url: string | null; listeners: number; stream: Stream | null };
+export type Channel = { id: string; slug: string; name: string; description: string | null; logo_url: string | null; listeners: number; stream: Stream | null;
+  owner_id: string | null; owner_name: string | null; code: string | null; fallback_url: string | null; fallback_title: string | null; auto_category: string | null; followed: boolean };
+/** Bu telefon mikrofonla yayındaysa radyo çalmaz (ses geri beslemesi olmasın). */
+export const kilit = { yayinda: false };
+/** Aynı anda tek ses: Kur'an çalar ile radyo birbirini susturur. */
+export const tekSes = { kuranDur: () => {} };
+let masa: string | null = null; export const setMasa = (id: string | null) => { masa = id; };
+export const resmi = (l: Channel[]) => l.filter((c) => !c.owner_id);
 export type Phase = 'kapali' | 'baglaniyor' | 'caliyor' | 'ara' | 'yayin_yok' | 'video';
 type State = { channels: Channel[]; loaded: boolean; failed: boolean; current: string | null; on: boolean; phase: Phase; volume: number };
 
@@ -22,15 +29,17 @@ let key = '', keyStart = 0, retry = false, lastRefresh = 0, lastPing = 0, waitin
 export const channelOf = (id: string | null, s = st) => s.channels.find((c) => c.id === id) ?? null;
 export const nowPlaying = (c: Channel | null): Cursor | null => (c?.stream?.mode === 'music' ? cursor(c.stream, serverNow()) : null);
 /** Kanal şu an gerçekten ses/görüntü veriyor mu? */
-export const onAir = (c: Channel | null) => !!c?.stream && c.stream.status === 'live' && (c.stream.mode !== 'music' || !!nowPlaying(c));
+export const onAir = (c: Channel | null) => !!c && (c.stream ? c.stream.status === 'live' && (c.stream.mode !== 'music' || !!nowPlaying(c)) : !!c.fallback_url);
 
 export async function refresh() {
   lastRefresh = Date.now();
   try {
     const t0 = Date.now();
-    const r = await rpc<{ now: number; channels: Channel[] }>('radio_now');
+    const r = await rpc<{ now: number; channels: Channel[] }>('radio_now', { p_extra: masa && !resmi(st.channels).some((c) => c.id === masa) ? masa : st.current, p_full: masa });
     offset = r.now - (t0 + Date.now()) / 2;
     const first = r.channels.find(onAir) ?? r.channels[0];
+    const open = st.current && st.on ? channelOf(st.current) : null; // dinlenen kanal kapandıysa söyle
+    if (open?.owner_id && !r.channels.some((c) => c.id === open.id) && !masa) r.channels.push({ ...open, stream: null });
     set({ channels: r.channels, loaded: true, failed: false, current: channelOf(st.current, { ...st, channels: r.channels })?.id ?? first?.id ?? null });
     apply();
   } catch { set({ failed: true, loaded: true }); }
@@ -41,12 +50,13 @@ async function ping(leave = false) {
   const n = await rpc<number>('radio_ping', { p_channel: id, p_session: session, p_leave: leave }).catch(() => null);
   if (n !== null) set({ channels: st.channels.map((c) => (c.id === id ? { ...c, listeners: n } : c)) });
 }
-const metaOf = (c: Channel) => { const n = nowPlaying(c); return { title: n ? n.item.title : c.stream?.title ?? c.name, artist: n?.item.artist ? `${n.item.artist} · ${c.name}` : c.name }; };
+const metaOf = (c: Channel) => { const n = nowPlaying(c); return { title: n ? n.item.title : c.stream?.title ?? c.fallback_title ?? c.name, artist: n?.item.artist ? `${n.item.artist} · ${c.name}` : c.name }; };
 
 function apply(force = false) {
   const c = channelOf(st.current);
   if (!st.on || !c) return;
   const s = c.stream;
+  if (!s && c.fallback_url) { const k = 'yedek:' + c.id; if (k !== key || force) { key = k; waitingSince = Date.now(); out.load(c.fallback_url, false, 0); out.meta(metaOf(c)); set({ phase: 'baglaniyor' }); } return; }
   if (!s || s.status !== 'live') { key = ''; out.pause(); set({ phase: s?.status === 'paused' ? 'ara' : 'yayin_yok' }); return; }
   if (s.mode === 'youtube') { key = ''; out.pause(); set({ phase: 'video' }); return; }
   if (s.mode === 'mic') {
@@ -82,7 +92,8 @@ out.listen((s) => {
 
 export const radio = {
   async play(id = st.current) {
-    if (!id) return;
+    if (!id || kilit.yayinda) return;
+    tekSes.kuranDur();
     if (st.current !== id && st.on) await ping(true);
     key = ''; set({ current: id, on: true, phase: 'baglaniyor' });
     void AsyncStorage.setItem('kanal', id).catch(() => {});
@@ -102,7 +113,7 @@ function start() {
   void AsyncStorage.getItem('kanal').then((id) => { if (id && !st.current) set({ current: id }); }).catch(() => {}).then(refresh);
   let t: ReturnType<typeof setTimeout> | undefined;
   db.channel('yayinlar').on('postgres_changes', { event: '*', schema: 'public', table: 'radio_streams' }, () => { clearTimeout(t); t = setTimeout(() => void refresh(), 150); }).subscribe();
-  setInterval(() => { if (AppState.currentState === 'active' && Date.now() - lastRefresh > 30000) void refresh(); }, 10000);
+  setInterval(() => { if (AppState.currentState === 'active' && Date.now() - lastRefresh > (masa ? 10000 : 30000)) void refresh(); }, 5000);
   AppState.addEventListener('change', (s) => { if (s === 'active' && Date.now() - lastRefresh > 5000) void refresh(); });
 }
 export function useRadio() {

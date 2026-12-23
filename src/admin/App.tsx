@@ -8,7 +8,7 @@ import { Root } from '../shared/Root';
 import { tabBar } from '../shared/TabBar';
 import { UpdateGate } from '../shared/update';
 import { Btn, c, Card, Field, Icon, Loading, Mut, Screen, T, useToast } from '../shared/ui';
-import { ArsivScreen } from './Arsiv';
+import { ArsivScreen } from '../shared/yayin/Arsiv';
 import { MeProvider, useMe } from './ctx';
 import { DuaYonetim, SohbetYonetim } from './Moderasyon';
 import { YayinScreen } from './Yayin';
@@ -25,6 +25,6 @@ function Main() {
   if (!a.ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />; if (a.recovering) return <NewPassword />; if (!a.session) return <AuthScreen />;
   if (!me) return <Screen title="Nur Sohbet">{error ? <><T>{error}</T><Btn title="Tekrar dene" onPress={reload} /><Btn kind="text" title="Çıkış yap" onPress={a.signOut} /></> : <Loading />}</Screen>;
   if (me.rank < 1) return <Bekle />;
-  return <Tab.Navigator tabBar={(p) => <Bar {...p} />} screenOptions={{ headerShown: false }}>{me.rank >= 2 ? <><Tab.Screen name="Yayın" component={YayinScreen} /><Tab.Screen name="Arşiv" component={ArsivScreen} /></> : null}<Tab.Screen name="Dualar" component={DuaYonetim} /><Tab.Screen name="Sohbet" component={SohbetYonetim} /><Tab.Screen name="Yönetim" component={DahaScreen} /></Tab.Navigator>;
+  return <Tab.Navigator tabBar={(p) => <Bar {...p} />} screenOptions={{ headerShown: false }}>{me.rank >= 2 ? <><Tab.Screen name="Yayın" component={YayinScreen} /><Tab.Screen name="Arşiv">{() => <ArsivScreen rank={me.rank} />}</Tab.Screen></> : null}<Tab.Screen name="Dualar" component={DuaYonetim} /><Tab.Screen name="Sohbet" component={SohbetYonetim} /><Tab.Screen name="Yönetim" component={DahaScreen} /></Tab.Navigator>;
 }
 export default function App() { return <Root><MeProvider><UpdateGate><Main /></UpdateGate></MeProvider></Root>; }

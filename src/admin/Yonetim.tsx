@@ -11,7 +11,7 @@ import { useLoad } from '../shared/useLoad';
 import { ago, Between, Btn, c, Card, Empty, Field, H, Icon, Loading, Mut, Pill, Row, Screen, Sheet, T, Toggle, useToast } from '../shared/ui';
 import { ROL, useMe } from './ctx';
 import { Sikayetler } from './Moderasyon';
-import { put } from './yukle';
+import { put } from '../shared/yayin/yukle';
 import * as DocumentPicker from 'expo-document-picker';
 
 type Page = 'uyeler' | 'kanallar' | 'program' | 'icerik' | 'anasayfa' | 'sikayet' | 'kayit' | 'surum';

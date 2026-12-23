@@ -1,8 +1,9 @@
 import { AudioModule, requestNotificationPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync, type AudioRecorder } from 'expo-audio';
 import { File, type FileHandle } from 'expo-file-system';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { AdtsSegmenter, type Segment } from '../shared/adts';
-import { db, rpc } from '../shared/api';
+import { AdtsSegmenter, type Segment } from '../adts';
+import { db, rpc } from '../api';
+import { kilit, radio } from '../radio';
 import type { Caster, CastState } from './caster.types';
 
 // Mikrofonu tek ve kesintisiz bir AAC dosyasına kaydeder; büyüyen dosyayı 4 saniyelik parçalar hâlinde sunucuya iletir.
@@ -51,25 +52,29 @@ async function sweep(keep: string) {
   for (const d of data ?? []) if (d.name !== keep) { const { data: s } = await db.from('radio_streams').select('status').eq('id', d.name).maybeSingle(); if (s && s.status !== 'ended') continue;
     const { data: f } = await db.storage.from('radio-live').list(d.name, { limit: 1000 }); if (f?.length) await db.storage.from('radio-live').remove(f.map((x) => `${d.name}/${x.name}`)); }
 }
+async function begin(id: string) {
+  if (!(await requestRecordingPermissionsAsync()).granted) throw new Error('mikrofon-izni');
+  await requestNotificationPermissionsAsync().catch(() => {});
+  kilit.yayinda = true; radio.stop();
+  await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: true, allowsBackgroundRecording: true, interruptionMode: 'doNotMix', shouldRouteThroughEarpiece: false });
+  await rpc('stream_mode', { p_stream: id, p_mode: 'mic' });
+  const { data } = await db.from('radio_streams').select('started_at').eq('id', id).single();
+  gen++; stream = id; disc = 0; queue = []; seg = new AdtsSegmenter();
+  seq = Math.max(seq + 1, Math.floor((Date.now() - Date.parse(data!.started_at)) / 1000) + 5); // aynı yayında dosya adları hiç çakışmaz
+  rec = new AudioModule.AudioRecorder(REC); await rec.prepareToRecordAsync(REC); rec.record();
+  file = new File(rec.uri!); fh = null;
+  await activateKeepAwakeAsync('yayin').catch(() => {});
+  set({ on: true, sent: 0, pending: 0, weak: false, error: null, level: 0 });
+  timer = setInterval(read, 400); void sweep(id).catch(() => {});
+}
 export const caster: Caster = {
   supported: true, state: () => st, subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; },
   async start(id) {
     if (st.on) return;
-    if (!(await requestRecordingPermissionsAsync()).granted) throw new Error('mikrofon-izni');
-    await requestNotificationPermissionsAsync().catch(() => {});
-    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: true, allowsBackgroundRecording: true, interruptionMode: 'doNotMix', shouldRouteThroughEarpiece: false });
-    await rpc('stream_mode', { p_stream: id, p_mode: 'mic' });
-    const { data } = await db.from('radio_streams').select('started_at').eq('id', id).single();
-    gen++; stream = id; disc = 0; queue = []; seg = new AdtsSegmenter();
-    seq = Math.max(seq + 1, Math.floor((Date.now() - Date.parse(data!.started_at)) / 1000) + 5); // aynı yayında dosya adları hiç çakışmaz
-    rec = new AudioModule.AudioRecorder(REC); await rec.prepareToRecordAsync(REC); rec.record();
-    file = new File(rec.uri!); fh = null;
-    await activateKeepAwakeAsync('yayin').catch(() => {});
-    set({ on: true, sent: 0, pending: 0, weak: false, error: null, level: 0 });
-    timer = setInterval(read, 400); void sweep(id).catch(() => {});
+    try { await begin(id); } catch (e) { kilit.yayinda = false; throw e; }
   },
   async stop() {
-    if (!st.on) return; clearInterval(timer); set({ on: false, level: 0 }); gen++;
+    if (!st.on) return; clearInterval(timer); set({ on: false, level: 0 }); gen++; kilit.yayinda = false;
     try { await rec?.stop(); } catch { /* kayıt zaten durmuş */ }
     try { fh?.close(); file?.delete(); } catch { /* geçici dosya */ }
     rec = null; fh = null; file = null; queue = []; deactivateKeepAwake('yayin');

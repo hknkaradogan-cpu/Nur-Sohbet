@@ -14,6 +14,8 @@ const MSG: [string, string][] = [
   ['BOS_MESAJ', 'Önce bir şey yazmalısın.'], ['YAYIN_IZNI_YOK', 'Bu dua için yayında okunma izni verilmemiş.'], ['DUVAR_IZNI_YOK', 'Bu dua yalnızca ekibe gönderilmiş, duvarda paylaşılamaz.'],
   ['SU_AN_CALIYOR', 'Çalan parça sıradan çıkarılamaz. “Sonraki” ile geçebilirsin.'], ['PARCA_YOK', 'Parça arşivde bulunamadı.'], ['SIRA_DOLU', 'Sıra dolu (en fazla 300 parça).'],
   ['YAYIN_BITTI', 'Bu yayın sona ermiş.'], ['KENDI_HESABIN', 'Kendi yetkini değiştiremezsin.'], ['YETKI_YOK', 'Bu işlem için yetkin yok.'],
+  ['AD_YASAK', 'Bu ad kullanılamaz. Resmî kanalı çağrıştırmayan bir ad seç.'], ['ISTEK_KAPALI', 'Bu kanalda istek kapalı.'], ['SIMDI_CALIYOR', 'Bu parça şu an çalıyor.'], ['ZATEN_SIRADA', 'Bu parça zaten istek sırasında.'],
+  ['mikrofon-izni', 'Yayın için mikrofon izni vermelisin.'],
   ['Invalid login credentials', 'E-posta ya da şifre hatalı.'], ['Email not confirmed', 'E-postanı henüz doğrulamadın. Gelen kutundaki bağlantıya dokun.'],
   ['already registered', 'Bu e-posta zaten kayıtlı. Giriş yapmayı dene.'], ['Password should', 'Şifre en az 8 karakter olmalı.'], ['weak', 'Daha güçlü bir şifre seç.'],
   ['not authorized', 'Doğrulama e-postası bu adrese gönderilemedi. E-posta gönderimi henüz kurulmamış olabilir.'], ['sending confirmation', 'Doğrulama e-postası gönderilemedi. Daha sonra tekrar dene.'],
