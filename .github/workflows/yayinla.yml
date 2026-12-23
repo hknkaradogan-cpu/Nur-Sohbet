@@ -1,0 +1,37 @@
+name: Sürüm yayınla
+# Elle çalıştırılır. İmza anahtarı deponun gizli değişkenlerinde (KEYSTORE_B64, KEYSTORE_SIFRE) durur.
+on:
+  workflow_dispatch:
+    inputs:
+      surum: { description: 'Yeni sürüm, örneğin 1.0.1', required: true }
+      notlar: { description: 'Yenilikler', required: true, default: 'Hata düzeltmeleri ve iyileştirmeler.' }
+permissions: { contents: write }
+concurrency: { group: yayinla }
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: { APP_VARIANT: user, EXPO_PUBLIC_VARIANT: user, GH_TOKEN: '${{ github.token }}', V: '${{ inputs.surum }}', N: '${{ inputs.notlar }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - env: { K: '${{ secrets.KEYSTORE_B64 }}', P: '${{ secrets.KEYSTORE_SIFRE }}' }
+        run: |
+          [ -n "$K" ] && [ -n "$P" ] || { echo "::error::KEYSTORE_B64 ve KEYSTORE_SIFRE gizli değişkenlerini ekleyin."; exit 1; }
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Sürüm 1.0.1 biçiminde olmalı."; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci && npx tsc --noEmit && npm test
+      - name: Sürüm numarası
+        run: |
+          node -e "const f=require('fs'),j=JSON.parse(f.readFileSync('surum.json'));j.user={...j.user,version:process.env.V,code:j.user.code+1,notes:process.env.N,url:'https://github.com/${{ github.repository }}/releases/download/v'+process.env.V+'/Nur-Sohbet-'+process.env.V+'.apk'};f.writeFileSync('surum.json',JSON.stringify(j,null,2)+'\n')"
+      - run: npx expo prebuild --platform android --no-install && cd android && ./gradlew assembleRelease --no-daemon -q -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - name: İmzala ve yayınla
+        env: { K: '${{ secrets.KEYSTORE_B64 }}', P: '${{ secrets.KEYSTORE_SIFRE }}' }
+        run: |
+          set -euo pipefail; echo "$K" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/k.jks"; S=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1); O="Nur-Sohbet-$V.apk"
+          "$S" sign --ks "$RUNNER_TEMP/k.jks" --ks-key-alias nursohbet --ks-pass env:P --out "$O" android/app/build/outputs/apk/release/app-release.apk; rm "$RUNNER_TEMP/k.jks"
+          "$S" verify --print-certs "$O" | grep -q eacf676076dff7ee2df89fafd124b1e3e8e77423fb00536dd7e3b1458570660e || { echo "::error::Yanlış imza anahtarı."; exit 1; }
+          gh release create "v$V" "$O" --title "Nur Sohbet $V" --notes "$N"
+          git config user.name "github-actions"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"; git add surum.json; git commit -m "Sürüm $V [skip ci]"; git push
