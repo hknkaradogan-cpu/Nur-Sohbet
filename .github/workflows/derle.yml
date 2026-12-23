@@ -1,0 +1,40 @@
+name: APK derle
+on:
+  push: { branches: [main], paths-ignore: ['**.md', 'surum.json'] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: derle, cancel-in-progress: true }
+jobs:
+  hazirla:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release create "derleme-${{ github.run_number }}" --draft --title "Derleme ${{ github.run_number }}" --notes "Test derlemesi" -R ${{ github.repository }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+  apk:
+    needs: hazirla
+    strategy: { fail-fast: false, matrix: { variant: [user, admin] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      APP_VARIANT: ${{ matrix.variant }}
+      EXPO_PUBLIC_VARIANT: ${{ matrix.variant }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with: { path: '~/.gradle/caches', key: 'gradle-${{ matrix.variant }}-${{ hashFiles(''package-lock.json'') }}', restore-keys: 'gradle-' }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npx expo prebuild --platform android --no-install
+      - name: APK
+        run: |
+          set -o pipefail
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ matrix.variant == 'admin' && 'arm64-v8a' || 'arm64-v8a,armeabi-v7a' }} 2>&1 | tee ../derleme-${{ matrix.variant }}.log
+          cp app/build/outputs/apk/release/app-release.apk ../nur-sohbet-${{ matrix.variant }}.apk && ls -la ..
+      - if: always()
+        run: gh release upload "derleme-${{ github.run_number }}" derleme-*.log nur-sohbet-*.apk --clobber -R ${{ github.repository }} || true
