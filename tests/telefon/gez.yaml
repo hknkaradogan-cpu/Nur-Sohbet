@@ -1,0 +1,13 @@
+appId: com.nursohbet.app
+---
+- tapOn: "Öğren"
+- extendedWaitUntil: { visible: "Harfler 1", timeout: 15000 }
+- takeScreenshot: ogren
+- tapOn: "Harfler 1"
+- extendedWaitUntil: { visible: "Elif", timeout: 15000 }
+- takeScreenshot: ders
+- back
+- tapOn: "Dualar"
+- tapOn: "Dua iste"
+- extendedWaitUntil: { visible: "Dua isteği göndermek için üye ol.", timeout: 15000 }
+- takeScreenshot: uyelik

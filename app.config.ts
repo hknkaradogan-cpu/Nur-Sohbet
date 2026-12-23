@@ -26,7 +26,7 @@ const config: ExpoConfig = {
       microphonePermission: admin ? 'Canlı yayında sesini iletmek için mikrofon kullanılır.' : false }],
     ['expo-splash-screen', { image: admin ? './assets/mark.png' : './assets/splash-user.png', imageWidth: 190, backgroundColor: '#0a1530' }],
     ['expo-notifications', { icon: './assets/notif.png', color: '#dcb35a' }],
-    ['expo-build-properties', { android: { enableMinifyInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true } }],
+    ['expo-build-properties', { android: { enableMinifyInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true, usesCleartextTraffic: !!process.env.TEST_BUILD } }],
     'expo-font', 'expo-asset', 'expo-web-browser', 'expo-background-task',
   ],
 };

@@ -1,0 +1,35 @@
+export const METIN = {
+  gizlilik: ['Gizlilik politikası', `Bu metin taslaktır; yayın öncesinde bir hukukçu tarafından gözden geçirilmelidir.
+
+Topladığımız bilgiler: Üye olursan e-posta adresin, adın ve istersen eklediğin profil fotoğrafı. Uygulamada paylaştığın mesajlar, istekler ve dua istekleri. Misafir olarak kullandığında senden kişisel bilgi istemeyiz.
+
+Dua istekleri: İçinde sağlık ve inançla ilgili hassas bilgiler olabilir. Yalnızca seçtiğin izinlere göre kullanılır. “İsmimi gizle” dersen adın yayın ekibine de gösterilmez. “Yayında okunabilir” iznini vermezsen yayında okunmaz. İzinlerini istediğin zaman değiştirebilir, isteğini silebilirsin.
+
+Konum: Konum bilgisi toplamayız. Namaz vakitleri, seçtiğin şehre göre telefonunda hesaplanır.
+
+Saklama: Verilerin Avrupa Birliği içinde (Frankfurt) barındırılan Supabase altyapısında tutulur. Yayın sohbeti mesajları 30 gün sonra silinir. Verilerini satmayız, reklam için kullanmayız.
+
+Üçüncü taraflar: Kur'an tilaveti everyayah.com üzerinden, YouTube videoları YouTube'un kendi oynatıcısında açılır. Güncellemeler GitHub üzerinden indirilir. Bu hizmetler IP adresini görebilir.
+
+Hakların: Verilerine erişme, düzeltme ve silme hakkın var. Profil bölümündeki “Hesabımı sil” ile hesabını ve sana ait tüm verileri kalıcı olarak silebilirsin.`],
+  kosullar: ['Kullanım koşulları', `Bu metin taslaktır; yayın öncesinde bir hukukçu tarafından gözden geçirilmelidir.
+
+Nur Sohbet; dini radyo, sohbet ve öğrenme uygulamasıdır. Paylaştığın içerikten sen sorumlusun.
+
+Uygulamadaki dini içerik bilgi amaçlıdır, fetva yerine geçmez. Dini konularda ehil bir hocaya ya da Diyanet İşleri Başkanlığı'na danış.
+
+Namaz vakitleri hesaplama ile bulunur ve resmî takvimden birkaç dakika farklı olabilir.
+
+Kuralları çiğneyen mesajlar silinebilir, hesaplar kısıtlanabilir.
+
+Yayınlanan ses kayıtlarının hakları sahiplerine aittir. Hakkının ihlal edildiğini düşünüyorsan ilgili yayını şikâyet et.`],
+  kurallar: ['Topluluk kuralları', `Selamlaş, saygılı konuş.
+
+Hakaret, nefret söylemi, mezhep ve siyaset kavgası yapma.
+
+Reklam, bağış toplama ve kişisel bilgi paylaşımı yasaktır.
+
+Emin olmadığın dini bilgiyi kesinmiş gibi yazma.
+
+Seni rahatsız eden mesajı şikâyet et ya da kişiyi engelle.`],
+} as const;

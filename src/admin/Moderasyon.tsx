@@ -1,0 +1,34 @@
+import React, { useEffect, useState } from 'react';
+import { FlatList, View } from 'react-native';
+import { db, hata, q, rpc } from '../shared/api';
+import { KIND, useChat, type Msg } from '../shared/chat';
+import { useRadio } from '../shared/radio';
+import { useLoad } from '../shared/useLoad';
+import { ago, Between, Btn, c, Card, Empty, Icon, IconBtn, Loading, Mut, Pill, Row, Screen, Sheet, T, useToast } from '../shared/ui';
+import { useMe } from './ctx';
+import { KanalSec, useKanal } from './Yayin';
+type Dua = { id: string; category: string; body: string; author_name: string; admins_only: boolean; allow_on_air: boolean; status: string; on_wall: boolean; created_at: string };
+const KATE: Record<string, string> = { kendim: 'Kendisi için', ailem: 'Ailesi için', hasta: 'Hasta için', vefat: 'Vefat eden için', diger: 'Diğer' };
+export function DuaYonetim() {
+  const [s, setS] = useState('new'); const { ch } = useKanal(); const { me } = useMe(); const toast = useToast(); const l = useLoad(() => rpc<Dua[]>('staff_duas', { p_status: s }), [s]);
+  const { reload } = l; useEffect(() => { const t = setInterval(() => void reload(), 20000); return () => clearInterval(t); }, [reload]);
+  const act = async (d: Dua, a: string, m: string) => { await rpc('staff_dua_action', { p_id: d.id, p_action: a, p_channel: ch?.name ?? null }); await l.reload(); toast(m); };
+  return <Screen title="Dua istekleri" onRefresh={l.reload}><Row style={{ flexWrap: 'wrap' }} gap={7}>{[['new', 'Bekleyen'], ['read', 'Okunan'], ['archived', 'Arşiv'], ['rejected', 'Reddedilen']].map(([a, b]) => <Pill key={a} title={b} on={s === a} onPress={() => { l.setData(null); setS(a); }} />)}</Row>
+    {l.loading ? <Loading /> : !l.data?.length ? <Empty icon="hands-praying" title={l.error ?? 'Burada dua isteği yok'} /> : l.data.map((d) => <Card key={d.id} gold={d.allow_on_air && s === 'new'}><Between><T w={700}>{d.author_name}</T><Mut>{KATE[d.category]} · {ago(d.created_at)}</Mut></Between><T s={17} style={{ marginVertical: 9 }}>{d.body}</T>
+      <Mut>{d.allow_on_air ? 'Yayında okunabilir' : 'Yayında okunmasın'} · {d.admins_only ? 'Yalnızca ekip görsün' : d.on_wall ? "Dua Duvarı'nda" : "Dua Duvarı'nda paylaşılabilir"}</Mut>
+      <Row style={{ flexWrap: 'wrap', marginTop: 10 }} gap={7}>{s === 'new' ? <>{d.allow_on_air && (me?.rank ?? 0) >= 2 ? <Btn small icon="broadcast" title="Yayında okudum" onPress={() => act(d, 'read', 'Okundu. İsteyen kişiye bildirim gitti.')} /> : null}{!d.admins_only && !d.on_wall ? <Btn small kind="line" title="Duvarda yayımla" onPress={() => act(d, 'wall', "Dua Duvarı'nda yayımlandı.")} /> : null}<Btn small kind="line" title="Arşivle" onPress={() => act(d, 'archive', 'Arşivlendi.')} /><Btn small kind="text" title="Reddet" onPress={() => act(d, 'reject', 'Reddedildi.')} /></> : <Btn small kind="line" title="Bekleyene al" onPress={() => act(d, 'restore', 'Bekleyenlere alındı.')} />}{d.on_wall ? <Btn small kind="line" title="Duvardan kaldır" onPress={() => act(d, 'unwall', 'Duvardan kaldırıldı.')} /> : null}</Row></Card>)}</Screen>;
+}
+export function SohbetYonetim() {
+  const { list, ch } = useKanal(); const r = useRadio(); const { me } = useMe(); const chans = (me?.rank ?? 0) >= 3 ? r.channels : list.length ? list : r.channels; const cur = ch ?? chans[0] ?? null; const chat = useChat(cur?.id ?? null); const toast = useToast(); const [m, setM] = useState<Msg | null>(null);
+  const act = async (a: string, t: string, mins?: number) => { const x = m!; await rpc('radio_moderate', { p_message: x.id, p_action: a, ...(mins ? { p_minutes: mins } : {}) }); setM(null); toast(t); };
+  return <Screen title="Yayın sohbeti" scroll={false}><View style={{ paddingBottom: 8 }}><KanalSec list={chans} ch={cur} /></View>
+    <FlatList data={chat.msgs} keyExtractor={(x) => String(x.id)} contentContainerStyle={{ paddingBottom: 20 }} ListEmptyComponent={<Empty icon="chats-circle" title={chat.error ? 'Sohbet yüklenemedi' : 'Henüz mesaj yok'} />} renderItem={({ item: x }) => <Row style={{ minHeight: 54, borderBottomWidth: 1, borderColor: '#1f2e55', backgroundColor: x.kind === 'soru' ? '#17305a' : 'transparent', paddingHorizontal: 6, borderRadius: 8 }}><View style={{ flex: 1, paddingVertical: 6 }}><T><T w={700} k={c.goldL}>{x.author_name} </T>{KIND[x.kind] ? <T k="#8fd0e0" s={13}>{KIND[x.kind]}: </T> : null}{x.body}</T><Mut s={12}>{ago(x.created_at)}</Mut></View>{x.on_air ? <Icon n="broadcast" s={18} k={c.gold} /> : null}<IconBtn n="dots-three-vertical" s={19} label="İşlemler" onPress={() => setM(x)} /></Row>} />
+    <Sheet open={!!m} onClose={() => setM(null)} title={m?.author_name ?? ''}><T s={17}>{m?.body}</T><Btn icon="broadcast" title="Yayında okundu işaretle" onPress={() => act('on_air', 'Mesaj işaretlendi.')} /><Btn kind="line" icon="trash" title="Mesajı sil" onPress={() => act('delete', 'Mesaj silindi.')} /><Btn kind="line" icon="speaker-simple-slash" title="1 saat sustur" onPress={() => act('mute', 'Bir saat susturuldu.', 60)} /><Btn kind="line" icon="speaker-simple-slash" title="1 hafta sustur" onPress={() => act('mute', 'Bir hafta susturuldu.', 10080)} /></Sheet></Screen>;
+}
+type Rap = { id: number; target_type: string; excerpt: string | null; reason: string; status: string; created_at: string };
+const TUR: Record<string, string> = { radio_message: 'Sohbet mesajı', dua_post: 'Dua', dua_comment: 'Destek mesajı', profile: 'Profil' };
+export function Sikayetler({ back }: { back: () => void }) {
+  const toast = useToast(); const l = useLoad(() => q<Rap[]>(db.from('reports').select('*').eq('status', 'open').order('id', { ascending: false }).limit(100)));
+  const f = (id: number, rm: boolean) => rpc('report_resolve', { p_id: id, p_remove: rm }).then(l.reload).then(() => toast(rm ? 'İçerik kaldırıldı.' : 'Şikâyet kapatıldı.')).catch((e) => toast(hata(e), true));
+  return <Screen title="Şikâyetler" back={back} onRefresh={l.reload}>{l.loading ? <Loading /> : !l.data?.length ? <Empty icon="flag" title={l.error ?? 'Açık şikâyet yok'} /> : l.data.map((x) => <Card key={x.id}><Between><T w={700}>{x.reason}</T><Mut>{TUR[x.target_type]} · {ago(x.created_at)}</Mut></Between><T style={{ marginVertical: 8 }}>{x.excerpt ?? 'İçerik artık yok'}</T><Row gap={8}><Btn small kind="red" title="İçeriği kaldır" onPress={() => f(x.id, true)} /><Btn small kind="line" title="Sorun yok" onPress={() => f(x.id, false)} /></Row></Card>)}</Screen>;
+}

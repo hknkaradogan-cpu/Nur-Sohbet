@@ -1,2 +1,43 @@
-import { Text, View } from 'react-native';
-export default function App() { return <View><Text>user</Text></View>; }
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useAuth } from '../shared/auth';
+import { AuthScreen, NewPassword } from '../shared/GirisEkrani';
+import { Root } from '../shared/Root';
+import { tabBar } from '../shared/TabBar';
+import { UpdateGate } from '../shared/update';
+import { c } from '../shared/ui';
+import { AnaSayfa } from './AnaSayfa';
+import { DuaScreen, DualarimScreen, DualarScreen } from './Dualar';
+import type { Routes } from './nav';
+import { DersScreen, OgrenScreen, SurelerScreen, SureScreen } from './Ogren';
+import { MiniPlayer } from './parts';
+import { BildirimlerScreen, HesapScreen, MetinScreen, NamazScreen, ProfilScreen, TesbihScreen } from './Profil';
+import { AkisScreen, RadyoScreen } from './Radyo';
+import { loadPrefs, setPref, syncProgress, usePrefs } from './store';
+
+/** Açılış: hilal, cami, ardından isim. */
+function Intro({ onEnd, lite }: { onEnd: () => void; lite: boolean }) {
+  const { width: w, height: h } = useWindowDimensions(); const a = useRef([0, 1, 2].map(() => new Animated.Value(lite ? 1 : 0))).current; const out = useRef(new Animated.Value(1)).current;
+  useEffect(() => { Animated.sequence([Animated.stagger(550, a.map((v) => Animated.timing(v, { toValue: 1, duration: lite ? 1 : 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }))), Animated.delay(lite ? 500 : 700), Animated.timing(out, { toValue: 0, duration: 350, useNativeDriver: true })]).start(onEnd); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const s = Math.max(w / 756, h / 1344), W = 756 * s, H = 1344 * s; const parts = [[0, 0.355], [0.355, 0.73], [0.73, 0.86]];
+  return <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, opacity: out }]}><Pressable accessibilityLabel="Geç" onPress={onEnd} style={{ flex: 1 }}>
+    <View style={{ position: 'absolute', left: (w - W) / 2, top: (h - H) / 2, width: W, height: H }}>{parts.map(([t, b], i) => <Animated.View key={i} style={{ position: 'absolute', top: t * H, width: W, height: (b - t) * H, overflow: 'hidden', opacity: a[i] }}><Image source={require('../../assets/splash-full.jpg')} style={{ width: W, height: H, marginTop: -t * H }} /></Animated.View>)}</View></Pressable></Animated.View>;
+}
+const Tab = createBottomTabNavigator(); const Stack = createNativeStackNavigator<Routes>();
+const Bar = tabBar({ 'Ana Sayfa': 'house', Radyo: 'radio', Dualar: 'hands-praying', Öğren: 'graduation-cap', Profil: 'user' }, <MiniPlayer />);
+const Tabs = () => <Tab.Navigator tabBar={(p) => <Bar {...p} />} screenOptions={{ headerShown: false }}><Tab.Screen name="Ana Sayfa" component={AnaSayfa} /><Tab.Screen name="Radyo" component={RadyoScreen} /><Tab.Screen name="Dualar" component={DualarScreen} /><Tab.Screen name="Öğren" component={OgrenScreen} /><Tab.Screen name="Profil" component={ProfilScreen} /></Tab.Navigator>;
+function Giris() { const nav = useNavigation(); const r = useRoute<RouteProp<Routes, 'Giris'>>(); const { session } = useAuth(); useEffect(() => { if (session && nav.canGoBack()) nav.goBack(); }, [session, nav]); return <AuthScreen back={nav.goBack} reason={r.params?.reason} />; }
+function Main() {
+  const a = useAuth(); const p = usePrefs(); const [intro, setIntro] = useState(true); const uid = a.session?.user.id;
+  useEffect(() => { void loadPrefs(); }, []);
+  useEffect(() => { if (uid && p.ready) { setPref({ seen: true }); void syncProgress(uid).catch(() => {}); } }, [uid, p.ready]);
+  if (!p.ready || !a.ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  return <>{a.recovering ? <NewPassword /> : !a.session && !p.seen ? <AuthScreen onGuest={() => setPref({ seen: true })} /> :
+    <Stack.Navigator screenOptions={{ headerShown: false, animation: p.lite ? 'none' : 'default', contentStyle: { backgroundColor: c.bg } }}>
+      <Stack.Screen name="Sekmeler" component={Tabs} /><Stack.Screen name="Giris" component={Giris} options={{ presentation: 'modal' }} /><Stack.Screen name="Namaz" component={NamazScreen} /><Stack.Screen name="Tesbih" component={TesbihScreen} /><Stack.Screen name="Ders" component={DersScreen} /><Stack.Screen name="Sureler" component={SurelerScreen} /><Stack.Screen name="Sure" component={SureScreen} /><Stack.Screen name="Akis" component={AkisScreen} /><Stack.Screen name="Dualarim" component={DualarimScreen} /><Stack.Screen name="Dua" component={DuaScreen} /><Stack.Screen name="Hesap" component={HesapScreen} /><Stack.Screen name="Metin" component={MetinScreen} /><Stack.Screen name="Bildirimler" component={BildirimlerScreen} />
+    </Stack.Navigator>}{intro ? <Intro lite={p.lite} onEnd={() => setIntro(false)} /> : null}</>;
+}
+export default function App() { return <Root><UpdateGate><Main /></UpdateGate></Root>; }

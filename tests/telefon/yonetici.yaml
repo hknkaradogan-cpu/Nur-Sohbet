@@ -1,0 +1,17 @@
+appId: com.nursohbet.studyo
+---
+- launchApp: { clearState: true, permissions: { all: allow } }
+- extendedWaitUntil: { visible: "Zaten üyeyim, giriş yap", timeout: 60000 }
+- tapOn: "Zaten üyeyim, giriş yap"
+- tapOn: "E-posta"
+- inputText: "patron@test.dev"
+- tapOn: "Şifre"
+- inputText: ${PW}
+- hideKeyboard
+- tapOn: "Giriş yap"
+- extendedWaitUntil: { visible: "Mikrofonla yayına başla", timeout: 40000 }
+- tapOn: "Yayın başlığı"
+- inputText: "Telefon denemesi"
+- hideKeyboard
+- tapOn: "Mikrofonla yayına başla"
+- extendedWaitUntil: { visible: "Sesin yayında.*", timeout: 60000 }
