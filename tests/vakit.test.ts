@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { dakikalar, kibleAcisi, uzaklik, yaz, type VakitK } from '../src/user/ezan/hesap.ts';
+const J = (f: string) => JSON.parse(readFileSync(f, 'utf8')); const dk = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3)); const SIRA: VakitK[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+test('Nur Vakti motoruyla birebir aynı', () => { const g = J('tests/vakit/nurvakti.json') as { name: string; lat: number; lng: number; tz: number; date: string; method: string; asr: string; highLat: string; times: Record<VakitK, string> }[]; assert.ok(g.length > 20); for (const x of g) { const [y, m, d] = x.date.split('-').map(Number); const r = dakikalar(y, m, d, x.lat, x.lng, x.tz, { yontem: x.method, asr: x.asr, yuksek: x.highLat }); for (const k of SIRA) assert.equal(yaz(r[k]), x.times[k], `${x.name} ${x.date} ${x.method} ${k}`); } console.log('karşılaştırılan gün', g.length); });
+test('Diyanet takvimiyle en çok 1 dakika fark', () => { const d = J('tests/vakit/diyanet.json') as { tz: number; cases: [string, number, number, string, string][] }; let n = 0; for (const [ad, lat, lon, gun, v] of d.cases) { const [y, m, g] = gun.split('-').map(Number); const r = dakikalar(y, m, g, lat, lon, d.tz, { yontem: 'DIYANET' }); v.split(' ').forEach((s, i) => { n++; assert.ok(Math.abs(Math.round(r[SIRA[i]]) - dk(s)) <= 1, `${ad} ${gun} ${SIRA[i]} hesap ${yaz(r[SIRA[i]])} takvim ${s}`); }); } console.log('karşılaştırılan vakit', n); });
+test('kıble ve uzaklık', () => { assert.ok(Math.abs(kibleAcisi(41.0082, 28.9784) - 151.6) < 0.5); assert.ok(Math.abs(uzaklik(41.0082, 28.9784) - 2400) < 60); });

@@ -1,0 +1,21 @@
+name: Hızlı derleme denemesi
+on: { push: { branches: [dene] } }
+permissions: { contents: read }
+concurrency: { group: dene, cancel-in-progress: true }
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env: { APP_VARIANT: user, EXPO_PUBLIC_VARIANT: user }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with: { path: '~/.gradle/caches', key: 'gradle-user-${{ hashFiles(''package-lock.json'') }}', restore-keys: 'gradle-' }
+      - run: npm ci && npx tsc --noEmit && npm test 2>&1 | grep -E '^# (pass|fail)|not ok'
+      - run: npx expo prebuild --platform android --no-install
+      - run: npx expo-modules-autolinking resolve -p android | grep -A6 -i ezan || true
+      - run: cd android && ./gradlew :nur-ezan:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a 2>&1 | grep -vE '^> Task|^$' | tail -60; test ${PIPESTATUS[0]} -eq 0

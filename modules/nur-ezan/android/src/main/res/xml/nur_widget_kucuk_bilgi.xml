@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="110dp" android:minHeight="50dp" android:targetCellWidth="2" android:targetCellHeight="1"
+    android:minResizeWidth="110dp" android:minResizeHeight="35dp" android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/nur_widget_kucuk" android:previewLayout="@layout/nur_widget_kucuk" android:description="@string/nur_widget_kucuk_aciklama" android:widgetCategory="home_screen" />

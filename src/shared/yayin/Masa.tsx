@@ -16,7 +16,7 @@ const Buyuk = ({ n, t, s, on }: { n: IconName; t: string; s: string; on: () => v
 type Istek = { id: number; author_name: string; body: string; created_at: string };
 
 /** Bir kanalın yayın masası: telefondan çal, hazır Kur'an, mikrofon, YouTube, istekler. */
-export function Masa({ ch, ust, back, staff, arsivAc }: { ch: Channel; ust?: React.ReactNode; back?: () => void; staff: boolean; arsivAc?: () => void }) {
+export function Masa({ ch, ust, back, staff, arsivAc, sag }: { ch: Channel; ust?: React.ReactNode; back?: () => void; staff: boolean; arsivAc?: () => void; sag?: React.ReactNode }) {
   useEffect(() => { setMasa(ch.id); void refresh(); return () => setMasa(null); }, [ch.id]);
   const s = ch.stream && !ch.stream.is_auto ? ch.stream : null; const toast = useToast(); const cast = useCaster(); useTick(1000, !!s);
   const [title, setTitle] = useState(`${ch.name} yayını`); const [sheet, setSheet] = useState<'tel' | 'kuran' | 'arsiv' | 'yt' | null>(null); const [yt, setYt] = useState(''); const [req, setReq] = useState<{ id: number; body: string } | null>(null);
@@ -35,7 +35,7 @@ export function Masa({ ch, ust, back, staff, arsivAc }: { ch: Channel; ust?: Rea
   const mic = async () => { const yeni = !son.current; const id = await ensure('mic'); try { await caster.start(id); } catch (e) { if (yeni) await rpc('stream_end', { p_stream: id }); throw e; } finally { await refresh(); } };
   const np = nowPlaying(ch.stream?.is_auto ? null : ch); const nq = np && s ? [...s.queue.slice(np.index), ...(s.queue_loop ? s.queue.slice(0, np.index) : [])] : s?.queue ?? []; const live = !!s && s.status === 'live'; const micHere = cast.on && s?.mode === 'mic';
   const secenek = <View style={{ gap: 10 }}><Buyuk n="music-notes" t={Platform.OS === 'web' ? 'Bilgisayardan ilahi çal' : 'Telefondan ilahi çal'} s={Platform.OS === 'web' ? 'Birden fazla dosya seçebilirsin' : 'Dosya ya da bütün klasörü seç'} on={() => setSheet('tel')} /><Buyuk n="book-open-text" t="Hazır Kur'an listesi" s="114 sure, yükleme gerekmez" on={() => setSheet('kuran')} />{caster.supported && !micHere ? <Buyuk n="microphone" t="Mikrofonla konuş" s={s ? 'Müzik durur, sen konuşursun' : 'Sesin canlı yayınlanır'} on={() => run(mic)} /> : null}</View>;
-  return <Screen title="Yayın masası" back={back} onRefresh={() => Promise.all([refresh(), istek.reload()])} right={s ? <Live text={s.status === 'paused' ? 'ARA' : 'YAYINDA'} /> : undefined}>
+  return <Screen title="Yayın masası" back={back} onRefresh={() => Promise.all([refresh(), istek.reload()])} right={<Row gap={2}>{s ? <Live text={s.status === 'paused' ? 'ARA' : 'YAYINDA'} /> : null}{sag}</Row>}>
     {ust}
     {!s ? <><Card gold style={{ gap: 9 }}><T w={700} s={17}>{ch.stream?.is_auto || ch.fallback_url ? `${ch.name} kendi kendine çalıyor` : `${ch.name} şu an kapalı`}</T><Mut>{ch.stream?.is_auto ? 'Dinleyicilerin istediği ilahiler çalıyor. Sen başlayınca durur, bitirince geri gelir.' : ch.fallback_url ? 'Dinleyiciler kesintisiz tilavet duyuyor. Sen başlayınca senin yayınına geçerler.' : 'Aşağıdakilerden birine dokun, yayın hemen başlar.'}</Mut><Field placeholder="Yayının adı" value={title} onChangeText={setTitle} maxLength={100} /></Card>{secenek}</> : <>
       <Card gold style={{ gap: 12 }}><Between><View style={{ flex: 1 }}><T w={700} s={17}>{s.title}</T><Mut>{ch.listeners} kişi dinliyor{s.host ? ` · ${s.host}` : ''}</Mut></View><T w={700} s={19}>{mmss(serverNow() - Date.parse(s.started_at))}</T></Between>

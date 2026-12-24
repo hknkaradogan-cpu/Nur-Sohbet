@@ -21,7 +21,7 @@ export const H = ({ children, s = 21, style }: { children: string; s?: number; s
   <RNText accessibilityRole="header" accessibilityLabel={children} style={[{ fontFamily: 'Cinzel_700Bold', fontSize: s, lineHeight: Math.round(s * 1.3), color: c.gold }, style]}>{trUp(children)}</RNText>
 );
 export const Ar = ({ children, s = 26, style }: { children: string; s?: number; style?: StyleProp<TextStyle> }) => (
-  <RNText style={[{ fontFamily: 'AmiriQuran_400Regular', fontSize: s, lineHeight: Math.round(s * 2.1), color: c.text, writingDirection: 'rtl', textAlign: 'right' }, style]}>{children}</RNText>
+  <RNText style={[{ fontFamily: 'AmiriQuran_400Regular', fontSize: s, lineHeight: Math.round(s * 2.35), paddingTop: Math.round(s * 0.06), paddingBottom: Math.round(s * 0.45), marginBottom: -Math.round(s * 0.18), color: c.text, writingDirection: 'rtl', textAlign: 'right' }, style]}>{children}</RNText>
 );
 export const Icon = ({ n, s = 22, k = c.text }: { n: IconName; s?: number; k?: string }) => <Svg width={s} height={s} viewBox="0 0 256 256"><Path d={ICONS[n]} fill={k} /></Svg>;
 

@@ -1,6 +1,6 @@
 name: APK derle
 on:
-  push: { branches: [main], paths: ['src/**', 'assets/**', 'app.config.ts', 'index.ts', 'package.json', 'package-lock.json', '.github/workflows/derle.yml'] }
+  push: { branches: [main], paths: ['src/**', 'assets/**', 'modules/**', 'app.config.ts', 'index.ts', 'package.json', 'package-lock.json', '.github/workflows/derle.yml'] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: derle, cancel-in-progress: true }
@@ -30,6 +30,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm test
+      - run: '[ "$APP_VARIANT" = user ] || mv modules "$RUNNER_TEMP/"' # ezan modülü yalnızca kullanıcı uygulamasında
       - run: npx expo prebuild --platform android --no-install
       - name: APK
         run: |

@@ -16,7 +16,7 @@ const config: ExpoConfig = {
     versionCode: ver.code,
     adaptiveIcon: { foregroundImage: admin ? './assets/icon-admin.png' : './assets/icon-user.png', backgroundColor: '#0a1530' },
     permissions: ['android.permission.REQUEST_INSTALL_PACKAGES', 'android.permission.POST_NOTIFICATIONS'],
-    blockedPermissions: ['CAMERA', 'SYSTEM_ALERT_WINDOW', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE'].map((p) => `android.permission.${p}`),
+    blockedPermissions: ['CAMERA', 'SYSTEM_ALERT_WINDOW', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', ...(admin ? ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION'] : [])].map((p) => `android.permission.${p}`),
     allowBackup: false,
   },
   ios: { bundleIdentifier: admin ? 'com.nursohbet.studyo' : 'com.nursohbet.app', supportsTablet: true, buildNumber: String(ver.code) },
@@ -28,6 +28,7 @@ const config: ExpoConfig = {
     ['expo-splash-screen', { image: admin ? './assets/mark.png' : './assets/splash-user.png', imageWidth: 190, backgroundColor: '#0a1530' }],
     ['expo-notifications', { icon: './assets/notif.png', color: '#dcb35a' }],
     ['expo-build-properties', { android: { enableMinifyInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true, usesCleartextTraffic: !!process.env.TEST_BUILD } }],
+    ...(admin ? [] : [['expo-location', { locationWhenInUsePermission: 'Ezan vakitleri ve kıble, bulunduğun yere göre hesaplanır.' }] as [string, object]]),
     'expo-font', 'expo-asset', 'expo-web-browser', 'expo-background-task',
   ],
 };

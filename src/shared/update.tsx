@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { db, q } from './api';
+import { goster, kanallariKur, yeniHaberler } from './bildirim';
 import { IS_ADMIN, UPDATE_URL } from './config';
 import { Btn, c, Mut, Sheet, T } from './ui';
 
@@ -38,22 +39,21 @@ TaskManager.defineTask(TASK, async () => {
       await Notifications.scheduleNotificationAsync({ content: { title: 'Yeni güncelleme var', body: `Nur Sohbet ${u.version} hazır. Dokunup güncelleyebilirsin.` }, trigger: null });
       await AsyncStorage.setItem('guncelleme-bildirildi', String(u.code));
     }
-    if (!IS_ADMIN && (await db.auth.getSession()).data.session) {
-      const last = Number((await AsyncStorage.getItem('son-bildirim')) ?? 0);
-      const rows = await q<{ id: number; title: string; body: string | null }[]>(db.from('notifications').select('id,title,body').is('read_at', null).gt('id', last).order('id').limit(5));
-      for (const n of rows) await Notifications.scheduleNotificationAsync({ content: { title: n.title, body: n.body ?? '' }, trigger: null });
-      if (rows.length) await AsyncStorage.setItem('son-bildirim', String(rows[rows.length - 1].id));
-    }
+    if ((await db.auth.getSession()).data.session) await goster(await yeniHaberler());
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch { return BackgroundTask.BackgroundTaskResult.Failed; }
 });
-if (Platform.OS !== 'web') Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }) });
+if (Platform.OS !== 'web') Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
 
-export async function enableNotifications(): Promise<boolean> {
+const ARALIK = 15; // dakika: uygulama tamamen kapalıyken haberlere bakma sıklığı (Android'in izin verdiği en kısa süre)
+export async function enableNotifications(sor = true): Promise<boolean> {
   if (Platform.OS === 'web') return false;
-  if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('default', { name: 'Nur Sohbet', importance: Notifications.AndroidImportance.DEFAULT });
-  const p = await Notifications.requestPermissionsAsync();
-  if (p.granted) await BackgroundTask.registerTaskAsync(TASK, { minimumInterval: 60 * 3 }).catch(() => {});
+  await kanallariKur().catch(() => {});
+  const p = sor ? await Notifications.requestPermissionsAsync() : await Notifications.getPermissionsAsync();
+  if (p.granted) try {
+    if (await TaskManager.isTaskRegisteredAsync(TASK) && (await AsyncStorage.getItem('haber-aralik')) !== String(ARALIK)) await BackgroundTask.unregisterTaskAsync(TASK);
+    await BackgroundTask.registerTaskAsync(TASK, { minimumInterval: ARALIK }); await AsyncStorage.setItem('haber-aralik', String(ARALIK));
+  } catch { /* arka plan denetimi olmasa da uygulama açıkken haber gelir */ }
   return p.granted;
 }
 

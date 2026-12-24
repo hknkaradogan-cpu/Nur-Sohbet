@@ -1,15 +1,12 @@
 import type { RouteProp } from '@react-navigation/native';
 import { useRoute } from '@react-navigation/native';
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import * as Speech from 'expo-speech';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { useAuth } from '../shared/auth';
-import { radio, useRadio } from '../shared/radio';
-import { Ar, Between, Btn, c, Card, Empty, Field, H, Icon, IconBtn, Mut, Row, Screen, Sheet, T, trUp, useToast } from '../shared/ui';
+import { Ar, Between, Btn, c, Card, Empty, Field, H, Icon, Mut, Row, Screen, Sheet, T, trUp, useToast } from '../shared/ui';
 import { DERSLER, KISA_SURELER, sekiller, sinav, type Harf } from './dersler';
 import { KURAN } from './kuranMetni';
-import { kuran } from './kuranCalar';
 import { useNav, type Routes } from './nav';
 import { Note } from './parts';
 import { saveScore, setPref, usePrefs } from './store';
@@ -45,18 +42,4 @@ export function SurelerScreen() {
   const nav = useNav(); const [s, setS] = useState(''); const n = (x: string) => trUp(x).normalize('NFD').replace(/[\u0300-\u036f']/g, ''); const list = useMemo(() => KURAN.map((x, i) => ({ ...x, i: i + 1 })).filter((x) => !s || n(x.n).includes(n(s.trim())) || String(x.i) === s.trim()), [s]);
   return <Screen title="Kur'an-ı Kerim" back={nav.goBack} scroll={false}><Field icon="magnifying-glass" placeholder="Sure ara" value={s} onChangeText={setS} style={{ marginBottom: 10 }} />
     <FlatList data={list} keyExtractor={(x) => String(x.i)} initialNumToRender={14} keyboardShouldPersistTaps="handled" ListEmptyComponent={<Empty icon="magnifying-glass" title="Sure bulunamadı" />} renderItem={({ item: x }) => <Pressable accessibilityRole="button" onPress={() => nav.navigate('Sure', { n: x.i })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, borderBottomWidth: 1, borderColor: '#1f2e55' }}><T w={700} k={c.goldL} style={{ width: 34 }}>{x.i}</T><View style={{ flex: 1 }}><T w={600} s={16}>{x.n}</T><Mut>{x.m ? 'Mekke' : 'Medine'} · {x.v.length} ayet</Mut></View><Ar s={20}>{x.a}</Ar></Pressable>} /></Screen>;
-}
-const pad = (n: number) => String(n).padStart(3, '0');
-export function SureScreen() {
-  const nav = useNav(); const { n } = useRoute<RouteProp<Routes, 'Sure'>>().params; const s = KURAN[n - 1]; const p = usePrefs(); const r = useRadio(); const toast = useToast();
-  const pl = useRef<AudioPlayer | null>(null); const [on, setOn] = useState<number | null>(null); const list = useRef<FlatList>(null); const onRef = useRef<number | null>(null);
-  const play = (a: number | null) => { onRef.current = a; setOn(a); if (a === null) { pl.current?.pause(); return; } if (r.on) radio.stop(); kuran.dur();
-    if (!pl.current) { pl.current = createAudioPlayer(null, { updateInterval: 500 }); pl.current.addListener('playbackStatusUpdate', (x) => { if (x.error) { toast('Tilavet yüklenemedi. Bağlantını kontrol et.', true); play(null); } else if (x.didJustFinish && onRef.current !== null) play(onRef.current < s.v.length ? onRef.current + 1 : null); }); }
-    pl.current.replace({ uri: `https://everyayah.com/data/Alafasy_128kbps/${pad(n)}${pad(a)}.mp3` }); pl.current.play(); setPref({ last: { s: n, a } }); list.current?.scrollToIndex({ index: a - 1, viewPosition: 0.3, animated: true }); };
-  useEffect(() => () => { onRef.current = null; pl.current?.remove(); }, []);
-  const init = p.last?.s === n ? p.last.a - 1 : 0;
-  return <Screen title={s.n} back={nav.goBack} scroll={false} right={<IconBtn n={on ? 'pause' : 'play'} label={on ? 'Durdur' : 'Sureyi dinle'} onPress={() => play(on ? null : init + 1)} />}>
-    <FlatList ref={list} data={s.v} keyExtractor={(_, i) => String(i)} initialNumToRender={Math.min(s.v.length, 12)} onScrollToIndexFailed={(e) => { list.current?.scrollToOffset({ offset: e.averageItemLength * e.index, animated: false }); setTimeout(() => list.current?.scrollToIndex({ index: e.index, viewPosition: 0.3 }), 120); }} onLayout={() => { if (init > 0 && on === null) list.current?.scrollToIndex({ index: init, viewPosition: 0.2, animated: false }); }}
-      ListHeaderComponent={n !== 1 && n !== 9 ? <Ar s={25} style={{ textAlign: 'center' }}>{KURAN[0].v[0]}</Ar> : undefined} contentContainerStyle={{ paddingBottom: 30 }}
-      renderItem={({ item, index }) => <Pressable accessibilityRole="button" accessibilityLabel={`${index + 1}. ayet, dinle`} onPress={() => play(on === index + 1 ? null : index + 1)} onLongPress={() => { setPref({ last: { s: n, a: index + 1 } }); toast(`Yer imi: ${s.n} ${index + 1}`); }} style={{ paddingVertical: 10, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: '#1f2e55', backgroundColor: on === index + 1 ? '#22366a' : 'transparent', borderRadius: 10 }}><Ar s={27}>{item}</Ar><Row style={{ justifyContent: 'space-between' }}><T w={700} k={c.goldL} s={13}>{index + 1}</T><Icon n={on === index + 1 ? 'pause' : 'play'} s={16} k={p.last?.s === n && p.last.a === index + 1 ? c.gold : '#5a6a90'} /></Row></Pressable>} /></Screen>;
 }

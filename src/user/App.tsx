@@ -1,22 +1,26 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import * as Notifications from 'expo-notifications';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useAuth } from '../shared/auth';
 import { AuthScreen, NewPassword } from '../shared/GirisEkrani';
 import { Root } from '../shared/Root';
 import { tabBar } from '../shared/TabBar';
-import { UpdateGate } from '../shared/update';
+import { bildirimDinle } from '../shared/bildirim';
+import { enableNotifications, UpdateGate } from '../shared/update';
 import { c } from '../shared/ui';
 import { AnaSayfa } from './AnaSayfa';
 import { DuaScreen, DualarimScreen, DualarScreen } from './Dualar';
 import { DosyalarimScreen, KanalScreen, MasaScreen, SohbetScreen } from './Kanallar';
 import { KuranDinleScreen } from './KuranDinle';
+import { AylikScreen, DuaKitabiScreen, EsmaScreen, EzanScreen, GunlerScreen, KibleScreen, RehberScreen, YerScreen } from './Ezan';
 import type { Routes } from './nav';
-import { DersScreen, OgrenScreen, SurelerScreen, SureScreen } from './Ogren';
+import { DersScreen, OgrenScreen, SurelerScreen } from './Ogren';
+import { SureScreen } from './Sure';
 import { MiniPlayer } from './parts';
-import { BildirimlerScreen, HesapScreen, MetinScreen, NamazScreen, ProfilScreen, TesbihScreen } from './Profil';
+import { BildirimlerScreen, HesapScreen, MetinScreen, ProfilScreen, TesbihScreen } from './Profil';
 import { AkisScreen, RadyoScreen } from './Radyo';
 import { loadPrefs, setPref, syncProgress, usePrefs } from './store';
 
@@ -36,10 +40,14 @@ function Main() {
   const a = useAuth(); const p = usePrefs(); const [intro, setIntro] = useState(true); const uid = a.session?.user.id;
   useEffect(() => { void loadPrefs(); }, []);
   useEffect(() => { if (uid && p.ready) { setPref({ seen: true }); void syncProgress(uid).catch(() => {}); } }, [uid, p.ready]);
+  useEffect(() => { void enableNotifications(false); return uid ? bildirimDinle(uid) : undefined; }, [uid]);
+  // Telefona düşen habere dokununca ilgili kanal açılır
+  const son = Platform.OS === 'web' ? null : Notifications.useLastNotificationResponse(); const nav = useNavigation<{ navigate: (n: string, x?: object) => void }>(); const acilan = useRef<string | null>(null);
+  useEffect(() => { const i = son?.notification.request; const d = i?.content.data as { bid?: number; kanal?: string } | undefined; if (!uid || !p.ready || !i || !d?.bid || acilan.current === i.identifier) return; acilan.current = i.identifier; if (d.kanal) nav.navigate('Kanal', { id: d.kanal }); else nav.navigate('Bildirimler'); }, [son, uid, p.ready, nav]);
   if (!p.ready || !a.ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return <>{a.recovering ? <NewPassword /> : !a.session && !p.seen ? <AuthScreen onGuest={() => setPref({ seen: true })} /> :
     <Stack.Navigator screenOptions={{ headerShown: false, animation: p.lite ? 'none' : 'default', contentStyle: { backgroundColor: c.bg } }}>
-      <Stack.Screen name="Sekmeler" component={Tabs} /><Stack.Screen name="Giris" component={Giris} options={{ presentation: 'modal' }} /><Stack.Screen name="Namaz" component={NamazScreen} /><Stack.Screen name="Tesbih" component={TesbihScreen} /><Stack.Screen name="Ders" component={DersScreen} /><Stack.Screen name="Sureler" component={SurelerScreen} /><Stack.Screen name="Sure" component={SureScreen} /><Stack.Screen name="Akis" component={AkisScreen} /><Stack.Screen name="Dualarim" component={DualarimScreen} /><Stack.Screen name="Dua" component={DuaScreen} /><Stack.Screen name="Hesap" component={HesapScreen} /><Stack.Screen name="Metin" component={MetinScreen} /><Stack.Screen name="Bildirimler" component={BildirimlerScreen} /><Stack.Screen name="Dualar" component={DualarScreen} /><Stack.Screen name="Kanal" component={KanalScreen} /><Stack.Screen name="Masa" component={MasaScreen} /><Stack.Screen name="Dosyalarim" component={DosyalarimScreen} />
+      <Stack.Screen name="Sekmeler" component={Tabs} /><Stack.Screen name="Giris" component={Giris} options={{ presentation: 'modal' }} /><Stack.Screen name="Namaz" component={EzanScreen} /><Stack.Screen name="Yer" component={YerScreen} /><Stack.Screen name="Aylik" component={AylikScreen} /><Stack.Screen name="Kible" component={KibleScreen} /><Stack.Screen name="Gunler" component={GunlerScreen} /><Stack.Screen name="DuaKitabi" component={DuaKitabiScreen} /><Stack.Screen name="Esma" component={EsmaScreen} /><Stack.Screen name="Rehber" component={RehberScreen} /><Stack.Screen name="Tesbih" component={TesbihScreen} /><Stack.Screen name="Ders" component={DersScreen} /><Stack.Screen name="Sureler" component={SurelerScreen} /><Stack.Screen name="Sure" component={SureScreen} /><Stack.Screen name="Akis" component={AkisScreen} /><Stack.Screen name="Dualarim" component={DualarimScreen} /><Stack.Screen name="Dua" component={DuaScreen} /><Stack.Screen name="Hesap" component={HesapScreen} /><Stack.Screen name="Metin" component={MetinScreen} /><Stack.Screen name="Bildirimler" component={BildirimlerScreen} /><Stack.Screen name="Dualar" component={DualarScreen} /><Stack.Screen name="Kanal" component={KanalScreen} /><Stack.Screen name="Masa" component={MasaScreen} /><Stack.Screen name="Dosyalarim" component={DosyalarimScreen} />
     </Stack.Navigator>}{intro ? <Intro lite={p.lite} onEnd={() => setIntro(false)} /> : null}</>;
 }
 export default function App() { return <Root><UpdateGate><Main /></UpdateGate></Root>; }

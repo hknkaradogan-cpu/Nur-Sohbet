@@ -7,6 +7,7 @@ import { radio, refresh, useRadio } from '../shared/radio';
 import { sor } from '../shared/sor';
 import { useLoad } from '../shared/useLoad';
 import { ago, Between, Btn, c, Card, Empty, Field, Live, Loading, Mut, Pill, Row, Screen, T, useToast } from '../shared/ui';
+import { Zil } from './Bildirimler';
 import { useMe } from './ctx';
 import { KanalForm } from './KanalForm';
 import { Mesajlar } from './Moderasyon';
@@ -16,22 +17,33 @@ import { setKanal } from './Yayin';
 export type KL = { id: string; slug: string; name: string; code: string | null; description: string | null; logo_url: string | null; is_active: boolean; owner_id: string | null; owner_name: string | null; listeners: number; stream_id: string | null; title: string | null; mode: string | null; status: string | null; is_auto: boolean | null; started_at: string | null; yedek: boolean; mesaj: number };
 export const canli = (k: KL) => !!k.stream_id && !k.is_auto;
 const durum = (k: KL) => !k.is_active ? (k.owner_id ? 'Durduruldu' : 'Gizli') : canli(k) ? (k.status === 'paused' ? 'Ara verildi' : k.mode === 'mic' ? 'Mikrofonla yayında' : k.mode === 'youtube' ? 'YouTube yayında' : 'Yayında') : k.stream_id || k.yedek ? 'Kendi kendine çalıyor' : 'Kapalı';
-/** Bütün kanallar; yayın başlayıp bitince kendiliğinden yenilenir. */
-export function useKanalListesi(on = true) {
-  const l = useLoad(async () => (on ? await rpc<KL[]>('staff_kanal_listesi') : []), [on]); const { reload } = l;
-  useEffect(() => { if (!on) return; const t = setInterval(() => void reload(), 15000); const x = db.channel('kanal-liste-' + Math.random()).on('postgres_changes', { event: '*', schema: 'public', table: 'radio_streams' }, () => void reload()).subscribe(); return () => { clearInterval(t); void db.removeChannel(x); }; }, [on, reload]);
-  return l;
+type Liste = { total: number; canli: number; rows: KL[] };
+/** Bütün kanallar; yayın başlayıp bitince kendiliğinden yenilenir. Kanal sayısında sınır yoktur, liste sayfa sayfa gelir. */
+export function useKanalListesi(on = true, arama = '', filtre = 'hepsi') {
+  const [ek, setEk] = useState<KL[]>([]); const l = useLoad(async () => (on ? await rpc<Liste>('staff_kanal_ara', { p_search: arama, p_filter: filtre }) : { total: 0, canli: 0, rows: [] }), [on, arama, filtre]); const { reload } = l;
+  useEffect(() => setEk([]), [arama, filtre]);
+  useEffect(() => { if (!on) return; let b: ReturnType<typeof setTimeout> | undefined; const t = setInterval(() => void reload(), 20000); const x = db.channel('kanal-liste-' + Math.random()).on('postgres_changes', { event: '*', schema: 'public', table: 'radio_streams' }, () => { clearTimeout(b); b = setTimeout(() => void reload(), 700); }).subscribe(); return () => { clearInterval(t); clearTimeout(b); void db.removeChannel(x); }; }, [on, reload]);
+  const ilk = l.data?.rows ?? []; const rows = [...ilk, ...ek.filter((x) => !ilk.some((y) => y.id === x.id))];
+  const daha = async () => { const r = await rpc<Liste>('staff_kanal_ara', { p_search: arama, p_filter: filtre, p_offset: rows.length }); setEk((o) => [...o.filter((x) => !r.rows.some((y) => y.id === x.id)), ...r.rows]); };
+  return { ...l, rows, total: l.data?.total ?? 0, canli: l.data?.canli ?? 0, daha: rows.length && rows.length < (l.data?.total ?? 0) ? daha : null };
 }
 const F = [['hepsi', 'Hepsi'], ['canli', 'Şu an yayında'], ['uye', 'Üye kanalları'], ['radyo', 'Yönetici kanalları'], ['dur', 'Durdurulan']] as const;
+/** Kimliği bilinen kanalı açar (bildirimden, listeden ya da yeni kurulunca). */
+export function KanalAc({ id, back }: { id: string; back: () => void }) {
+  const l = useLoad(async () => (await rpc<Liste>('staff_kanal_ara', { p_id: id })).rows[0] ?? null, [id]); const { reload } = l;
+  useEffect(() => { const t = setInterval(() => void reload(), 10000); return () => clearInterval(t); }, [reload]);
+  if (!l.data) return <Screen title="Kanal" back={back}>{l.loading ? <Loading /> : <Empty icon="chats-circle" title={l.error ?? 'Bu kanal artık yok'} />}</Screen>;
+  return <KanalDetay k={l.data} back={back} yenile={reload} />;
+}
 export function KanallarScreen() {
-  const l = useKanalListesi(); const [f, setF] = useState<string>('hepsi'); const [s, setS] = useState(''); const [ac, setAc] = useState<string | null>(null); const [yeni, setYeni] = useState(false); const secili = l.data?.find((x) => x.id === ac);
-  if (ac && secili) return <KanalDetay k={secili} back={() => setAc(null)} yenile={l.reload} />;
-  const ara = s.trim().toLocaleLowerCase('tr'); const list = (l.data ?? []).filter((k) => (f === 'canli' ? canli(k) : f === 'uye' ? !!k.owner_id : f === 'radyo' ? !k.owner_id : f === 'dur' ? !k.is_active : true) && (!ara || `${k.name} ${k.owner_name ?? ''} ${k.code ?? ''}`.toLocaleLowerCase('tr').includes(ara)));
-  return <Screen title="Kanallar" onRefresh={l.reload} right={l.data ? <T w={700} k={c.goldL} style={{ paddingRight: 18 }}>{l.data.filter(canli).length} yayında</T> : undefined}>
+  const [f, setF] = useState<string>('hepsi'); const [s, setS] = useState(''); const [ac, setAc] = useState<string | null>(null); const [yeni, setYeni] = useState(false); const l = useKanalListesi(true, s.trim(), f);
+  if (ac) return <KanalAc id={ac} back={() => setAc(null)} />;
+  return <Screen title="Kanallar" onRefresh={l.reload} right={<Row gap={0}>{l.data ? <T w={700} k={c.goldL}>{l.canli.toLocaleString('tr-TR')} yayında</T> : null}<Zil /></Row>}>
     <Btn icon="plus" title="Kendi kanalını aç" onPress={() => setYeni(true)} />
-    <Field icon="magnifying-glass" placeholder="Kanal, sahip ya da kod ara" value={s} onChangeText={setS} /><Row style={{ flexWrap: 'wrap' }} gap={8}>{F.map(([k, t]) => <Pill key={k} title={t} on={f === k} onPress={() => setF(k)} />)}</Row>
-    {l.loading ? <Loading /> : l.error && !l.data ? <Empty icon="warning-circle" title={l.error} action={<Btn small title="Tekrar dene" onPress={l.reload} />} /> : !list.length ? <Empty icon="chats-circle" title={f === 'canli' ? 'Şu an yayında kanal yok' : 'Kanal bulunamadı'} /> : list.map((k) => <Card key={k.id} gold={canli(k)} onPress={() => setAc(k.id)}><Row gap={12}><Avatar url={k.logo_url} name={k.name} s={48} /><View style={{ flex: 1 }}><T w={700} numberOfLines={1}>{k.name}</T><Mut numberOfLines={1}>{k.owner_name ? `Sahibi ${k.owner_name}` : 'Yönetici kanalı, ana sayfada'}</Mut><Mut s={12} numberOfLines={1}>{k.listeners} dinleyici · bugün {k.mesaj} mesaj</Mut></View><View style={{ alignItems: 'flex-end', gap: 4 }}>{canli(k) ? <Live /> : null}<T s={12} k={k.is_active ? c.mut : c.red}>{durum(k)}</T></View></Row></Card>)}
-    <KanalForm id={null} open={yeni} onClose={() => setYeni(false)} done={async (id) => { await l.reload(); setF('hepsi'); setS(''); setAc(id); }} /></Screen>;
+    <Field icon="magnifying-glass" placeholder="Kanal, sahip ya da kod ara" value={s} onChangeText={setS} /><Row style={{ flexWrap: 'wrap' }} gap={8}>{F.map(([k, t]) => <Pill key={k} title={t} on={f === k} onPress={() => { l.setData(null); setF(k); }} />)}</Row>
+    {l.loading ? <Loading /> : l.error && !l.data ? <Empty icon="warning-circle" title={l.error} action={<Btn small title="Tekrar dene" onPress={l.reload} />} /> : !l.rows.length ? <Empty icon="chats-circle" title={f === 'canli' ? 'Şu an yayında kanal yok' : 'Kanal bulunamadı'} /> : <><Mut>{l.total.toLocaleString('tr-TR')} kanal</Mut>{l.rows.map((k) => <Card key={k.id} gold={canli(k)} onPress={() => setAc(k.id)}><Row gap={12}><Avatar url={k.logo_url} name={k.name} s={48} /><View style={{ flex: 1 }}><T w={700} numberOfLines={1}>{k.name}</T><Mut numberOfLines={1}>{k.owner_name ? `Sahibi ${k.owner_name}` : 'Yönetici kanalı, ana sayfada'}</Mut><Mut s={12} numberOfLines={1}>{k.listeners} dinleyici · bugün {k.mesaj} mesaj</Mut></View><View style={{ alignItems: 'flex-end', gap: 4 }}>{canli(k) ? <Live /> : null}<T s={12} k={k.is_active ? c.mut : c.red}>{durum(k)}</T></View></Row></Card>)}</>}
+    {l.daha ? <Btn kind="line" title="Daha fazla göster" onPress={l.daha} /> : null}
+    <KanalForm id={null} open={yeni} onClose={() => setYeni(false)} done={async (id) => { setF('hepsi'); setS(''); setAc(id); }} /></Screen>;
 }
 function KanalDetay({ k, back, yenile }: { k: KL; back: () => void; yenile: () => Promise<unknown> }) {
   const r = useRadio(); const toast = useToast(); const nav = useNavigation<{ navigate: (n: string) => void }>(); const [uye, setUye] = useState<string | null>(null); const [duz, setDuz] = useState(false); const { me } = useMe(); const dinliyor = r.on && r.current === k.id;

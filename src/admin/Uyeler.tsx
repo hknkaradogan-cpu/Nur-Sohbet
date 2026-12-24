@@ -7,6 +7,7 @@ import { resmi, useRadio } from '../shared/radio';
 import { sor } from '../shared/sor';
 import { useLoad } from '../shared/useLoad';
 import { ago, Between, Btn, c, Card, Empty, Field, H, Loading, Mut, Pill, Row, Screen, Sheet, T, useToast } from '../shared/ui';
+import { Zil } from './Bildirimler';
 import { ROL, useMe } from './ctx';
 
 type U = { id: string; display_name: string; avatar_url: string | null; created_at: string; email: string; last_sign_in_at: string | null; confirmed: boolean; role: string | null; applied: boolean; banned: boolean; channel_name: string | null };
@@ -21,7 +22,7 @@ export function UyelerScreen() {
   if (ac) return <UyeDetay id={ac} back={() => { setAc(null); void l.reload(); }} />;
   const rows = [...(l.data?.rows ?? []), ...ek]; const total = l.data?.total ?? 0;
   const daha = async () => { const r = await rpc<{ rows: U[] }>('staff_uyeler', { p_search: s.trim(), p_filter: f, p_offset: rows.length }).catch((e) => { toast(hata(e), true); return { rows: [] as U[] }; }); setEk((o) => [...o, ...r.rows.filter((x) => !rows.some((y) => y.id === x.id))]); };
-  return <Screen title="Üyeler" onRefresh={l.reload} right={l.data ? <T w={700} k={c.goldL} style={{ paddingRight: 18 }}>{total.toLocaleString('tr-TR')} kişi</T> : undefined}>
+  return <Screen title="Üyeler" onRefresh={l.reload} right={<Row gap={0}>{l.data ? <T w={700} k={c.goldL}>{total.toLocaleString('tr-TR')} kişi</T> : null}<Zil /></Row>}>
     <Field icon="magnifying-glass" placeholder="Ad, e-posta ya da kanal ara" value={s} onChangeText={setS} autoCapitalize="none" /><Row style={{ flexWrap: 'wrap' }} gap={8}>{FILTRE.map(([k, t]) => <Pill key={k} title={t} on={f === k} onPress={() => { l.setData(null); setF(k); }} />)}</Row>
     {l.loading ? <Loading /> : l.error ? <Empty icon="warning-circle" title={l.error} action={<Btn small title="Tekrar dene" onPress={l.reload} />} /> : !rows.length ? <Empty icon="users-three" title="Üye bulunamadı" /> : rows.map((x) => <Card key={x.id} gold={x.applied} onPress={() => setAc(x.id)}><Row gap={12}><Avatar url={x.avatar_url} name={x.display_name} /><View style={{ flex: 1 }}><T w={700} numberOfLines={1}>{x.display_name}</T><Mut numberOfLines={1}>{x.email}</Mut><Mut s={12} numberOfLines={1}>{x.applied ? 'Ekip başvurusu bekliyor' : x.channel_name ? `Kanalı: ${x.channel_name}` : `${once(x.created_at)} katıldı`}</Mut></View><T s={13} k={x.banned ? c.red : x.confirmed ? c.goldL : c.mut}>{x.banned ? 'Engelli' : x.role ? ROL[x.role].split(' (')[0] : x.confirmed ? '' : 'Doğrulanmadı'}</T></Row></Card>)}
     {rows.length && rows.length < total ? <Btn kind="line" title="Daha fazla göster" onPress={daha} /> : null}</Screen>;
