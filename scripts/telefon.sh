@@ -17,27 +17,28 @@ if [[ "${TARAF:-}" == konsol* ]]; then # ses mikseri: iki uygulamada da aynı de
 adb install -r test.ses.apk && adb install -r test.yasak.apk || exit 1
 if [[ "$TARAF" != konsolu* ]]; then APP=com.nursohbet.studyo; ak yonetici; SLUG=nur-fm; else APP=com.nursohbet.app; ak k-uye; SLUG=$(sql "select slug from radio_channels where owner_id is not null"); fi; echo "kanal: $SLUG"
 olc() { node --experimental-strip-types scripts/e2e.ts olc "$1" "$SLUG" "${2:-500}" || F=1; }; one() { adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3; }; ses() { adb shell am start -n "$1/test.ses.Ses" >/dev/null; }
+HATAYAR() { sql "update app_settings set value='{\"dilim\":1000,\"hat\":$1}' where key='canli'" >/dev/null; }; HATAYAR '"ws://10.0.2.2:8787"'; hatolc() { node --experimental-strip-types scripts/e2e.ts hatolc "$SLUG" "${1:-500}" || F=1; }
 if [[ "$TARAF" != *2 ]]; then export OLC_ATLA=uygulama,uygulama-kisik,uygulama-konus,kalici,ortam,acil,baglanti-geldi
-ak k-devral; sleep 14; olc devral
-ak k-muzik; sleep 40; olc muzik; olc mik-kapali
-ak k-konus; sleep 46; olc akilli; ak k-sus; sleep 40; olc konusma-bitti
-MOD=Elle; ak k-mod; ak k-konus; sleep 42; olc elle; ak k-sus; MOD=Akıllı; ak k-mod
-ses test.ses; sleep 42; shot baska-uygulama; olc odak; adb shell am force-stop test.ses; one; ak k-odak
+ak k-devral; sleep 6; olc devral
+ak k-muzik; sleep 4; hatolc; olc muzik; olc mik-kapali
+ak k-konus; sleep 9; olc akilli; ak k-sus; sleep 5; olc konusma-bitti
+MOD=Elle; ak k-mod; ak k-konus; sleep 5; olc elle; ak k-sus; MOD=Akıllı; ak k-mod
+ses test.ses; sleep 9; shot baska-uygulama; olc odak; adb shell am force-stop test.ses; one; ak k-odak
 ak bitir
 else export OLC_ATLA=devral,mik-kapali,akilli,konusma-bitti,elle,odak
-ak k-muzik; ak k-basla; sleep 40; olc muzik
-ak k-ortam; sleep 40; olc ortam; ak k-acil; sleep 40; olc acil
+ak k-muzik; ak k-basla; sleep 4; hatolc; olc muzik
+ak k-ortam; sleep 4; olc ortam; ak k-acil; sleep 4; olc acil
 ak k-gorsel; adb shell content query --uri content://media/external/audio/media --projection _display_name:duration:relative_path:_size | grep -a "Nur Dini" || { echo "KALDI: kayıt dosyası"; F=1; }
-ak k-sessiz; ak k-konus; adb shell svc wifi disable; adb shell svc data disable; ak k-koptu; adb shell svc wifi enable; adb shell svc data enable; ak k-geldi; sleep 40; olc baglanti-geldi
-A=$(sql 'select coalesce(max(seq),0) from radio_segments'); adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_SLEEP; sleep 45; B=$(sql 'select coalesce(max(seq),0) from radio_segments'); echo "ekran kapalıyken yayın: $A -> $B"; [ $((B-A)) -ge 8 ] || { F=1; echo "KALDI: ekran kapalıyken yayın"; }
+ak k-sessiz; ak k-konus; adb shell svc wifi disable; adb shell svc data disable; ak k-koptu; adb shell svc wifi enable; adb shell svc data enable; ak k-geldi; sleep 9; hatolc; olc baglanti-geldi
+A=$(sql 'select coalesce(max(seq),0) from radio_segments'); adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_SLEEP; sleep 45; B=$(sql 'select coalesce(max(seq),0) from radio_segments'); echo "ekran kapalıyken yayın: $A -> $B"; [ $((B-A)) -ge 38 ] || { F=1; echo "KALDI: ekran kapalıyken yayın"; }; hatolc
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 2
 # Bazı telefonlar uygulamayı arkadayken dondurur: çözülünce yayın sürüyor, nedeni kaydediliyor mu? Mikser sessizken de telefona ses veriyor mu?
 adb shell dumpsys media.audio_flinger | tr -d '\r' | grep -iA6 'power history' | head -24
-P() { sql 'select coalesce(max(seq),0) from radio_segments'; }; adb shell am freeze --sticky $APP; sleep 5; A=$(P); sleep 9; B=$(P); adb shell am unfreeze --sticky $APP; sleep 15; C=$(P); T=$(sql "select string_agg(olay||' '||ms||' ms '||telefon||' pil:'||pil,', ') from private.yayin_tani"); echo "dondurulunca yayın: $A -> $B, çözülünce $C, kayıt: $T"
-if [ "$A" = "$B" ]; then [ $((C-B)) -ge 2 ] && [[ "$T" == dondu* ]] || { F=1; echo "KALDI: donma sonrası yayın"; }; else echo "bu emülatör dondurmayı uygulamadı"; fi; one
-ak k-duzey; ak bitir; adb shell am force-stop $APP; sleep 2; ak k-ac; ak k-kaldi; ak k-muzik; ak k-basla; sleep 40; olc kalici; ak k-profil
-ak k-uygulama; adb logcat -c; ses test.ses; sleep 42; olc uygulama 900; adb shell cmd media_session volume --stream 3 --set 1 >/dev/null; sleep 40; olc uygulama-kisik 900; adb shell cmd media_session volume --stream 3 --set 10 >/dev/null
-one; ak k-konus; sleep 46; olc uygulama-konus 900; ak k-sus; adb logcat -d -s nur-sinama | tail -3; adb logcat -d -s nur-sinama | grep -q DURDU && { F=1; echo "KALDI: çalan uygulama duraklatıldı"; }
+P() { sql 'select coalesce(max(seq),0) from radio_segments'; }; adb shell am freeze --sticky $APP; sleep 5; A=$(P); sleep 9; B=$(P); adb shell am unfreeze --sticky $APP; sleep 20; C=$(P); T=$(sql "select string_agg(olay||' '||ms||' ms '||telefon||' pil:'||pil,', ') from private.yayin_tani"); echo "dondurulunca yayın: $A -> $B, çözülünce $C, kayıt: $T"
+if [ $((B-A)) -le 1 ]; then [ $((C-B)) -ge 5 ] && [[ "$T" == dondu* ]] || { F=1; echo "KALDI: donma sonrası yayın"; }; else echo "bu emülatör dondurmayı uygulamadı"; fi; one
+ak k-duzey; ak bitir; adb shell am force-stop $APP; sleep 2; ak k-ac; ak k-kaldi; ak k-muzik; ak k-basla; sleep 4; olc kalici; ak k-profil
+ak k-uygulama; adb logcat -c; ses test.ses; sleep 9; olc uygulama 900; adb shell cmd media_session volume --stream 3 --set 1 >/dev/null; sleep 5; olc uygulama-kisik 900; adb shell cmd media_session volume --stream 3 --set 10 >/dev/null
+one; ak k-konus; sleep 9; olc uygulama-konus 900; ak k-sus; adb logcat -d -s nur-sinama | tail -3; adb logcat -d -s nur-sinama | grep -q DURDU && { F=1; echo "KALDI: çalan uygulama duraklatıldı"; }
 adb shell am force-stop test.ses; ses test.yasak; sleep 14; one; ak k-izinsiz; adb shell am force-stop test.yasak; ak bitir
 i=0; for e in "1080x1920 480" "1080x2400 440" "1440x3200 600" "1600x2560 320"; do i=$((i+1)); set -- $e; adb shell wm size $1; adb shell wm density $2; sleep 3; ak k-ac; N=$i; ak k-ekran; done; adb shell wm size reset; adb shell wm density reset
 fi
@@ -78,6 +79,13 @@ S() { sql "select coalesce(sum(calls),0) from extensions.pg_stat_statements wher
 adb shell am force-stop com.nursohbet.app; node --experimental-strip-types scripts/e2e.ts canli 110 & Y=$!; sleep 9; ak dinle; Z=$(S); echo "dinlerken istek sayısı: $Z"; [ "$Z" -ge 3 ] || { F=1; echo "KALDI: istek sayacı"; }
 wait $Y || F=1; ak dinle-bitti; sleep 12; A=$(S); sleep 45; B=$(S); echo "yayın bittikten sonra 45 sn'de istek: $((B-A))"; [ $((B-A)) -le 1 ] || { F=1; echo "KALDI: yayın bitince istek sürüyor"; }
 node --experimental-strip-types scripts/e2e.ts canli 120 & Y=$!; ak dinle-dur; sleep 6; A=$(S); sleep 30; B=$(S); echo "durdurduktan sonra 30 sn'de istek: $((B-A))"; [ $((B-A)) -le 1 ] || { F=1; echo "KALDI: durdurunca istek sürüyor"; }; wait $Y || F=1
+# Canlı hat: telefondaki dinleyici sesi kaç milisaniye sonra duyuyor? Ekran kapalıyken de ölçülür. Hat kapanınca eski yola, açılınca yeniden hatta geçiyor mu?
+sql "update app_settings set value='{\"dilim\":1000,\"hat\":\"ws://10.0.2.2:8787\"}' where key='canli'" >/dev/null; adb shell setprop log.tag.nur-hat DEBUG; adb shell am force-stop com.nursohbet.app; adb logcat -c
+fark() { local a b c; a=$(date +%s%3N); b=$(adb shell date +%s%3N | tr -d '\r'); c=$(date +%s%3N); echo $((b-(a+c)/2)); }
+gecikme() { adb logcat -d -s nur-hat > /tmp/hat-ses.txt; node --experimental-strip-types scripts/e2e.ts hatgecikme "$(fark)" "$1" || F=1; }
+node --experimental-strip-types scripts/e2e.ts hatcanli 330 & Y=$!; sleep 11; ak dinle-hat; sleep 30; gecikme 1500; adb logcat -c; adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_SLEEP; sleep 45; echo "ekran kapalı:"; gecikme 1500; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+A=$(S); bash scripts/hat.sh kapa; sleep 25; B=$(S); echo "hat kapanınca eski yoldan istek: $((B-A))"; [ $((B-A)) -ge 8 ] || { F=1; echo "KALDI: hat kapanınca eski yola geçiş"; }; adb shell dumpsys media_session | grep -c 'state=PLAYING' | sed 's/^/çalan oturum: /'
+bash scripts/hat.sh ac; adb logcat -c; sleep 62; echo "hat yeniden açılınca:"; gecikme 1500; adb shell monkey -p com.nursohbet.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3; shot radyo-hat; wait $Y || F=1
 else node --experimental-strip-types scripts/e2e.ts alikanal || F=1; sleep 95
 fi
 if [ -n "$YON" ]; then

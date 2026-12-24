@@ -76,7 +76,7 @@ select public.dj_edit(:'s','skip');
 select t.ok((select string_agg(x->>'title',',' order by n)='P4,P3' from public.radio_streams, jsonb_array_elements(queue) with ordinality z(x,n) where id=:'s'),'döngü başa sarar');
 select public.stream_mode(:'s','mic'); select public.push_segment(:'s',g,4017,case when g<6 then 0 else 1 end) from generate_series(0,9) g;
 select public.radio_playlist('nur-fm') as pl \gset
-select t.ok(:'pl' like E'#EXTM3U%SEQUENCE:2\n#EXT-X-DISCONTINUITY-SEQUENCE:0%DISCONTINUITY\n#EXTINF:4.017%/9.aac\n','canlı liste');
+select t.ok(:'pl' like E'#EXTM3U%TARGETDURATION:4\n#EXT-X-MEDIA-SEQUENCE:4\n#EXT-X-DISCONTINUITY-SEQUENCE:0%DISCONTINUITY\n#EXTINF:4.017%/9.aac\n','canlı liste');
 reset role; update public.radio_segments set created_at=now()-interval '61 seconds' where stream_id=:'s'; select t.ok(public.radio_playlist('nur-fm') like E'#EXTM3U%SEQUENCE:0\n#EXT-X-ENDLIST\n','bir dakika ses gelmeyince oynatıcıya yayın bitti denir');
 update public.radio_segments set created_at=now() where stream_id=:'s' and seq=9; select t.ok(public.radio_playlist('nur-fm')=:'pl','ses yeniden gelince liste kaldığı yerden sürer'); set role authenticated;
 select public.stream_mode(:'s','music'); select t.ok(public.radio_playlist('nur-fm') like '%#EXT-X-ENDLIST%' and public.radio_playlist('nur-fm') not like '%EXTINF%' and (select now()-queue_at < interval '2 seconds' from public.radio_streams where id=:'s'),'mikrofondan müziğe dönüş');
@@ -228,3 +228,10 @@ set role authenticated; select t.su(:patron); select public.yayin_tani('dondu', 
 select public.yayin_tani('dondu') from generate_series(1,60); reset role; select t.ok((select count(*)=40 and max(ms)=23000 from private.yayin_tani),'kesinti kaydı yazılır, bir günde en çok 40');
 update private.yayin_tani set created_at=now()-interval '31 days'; set role authenticated; select public.yayin_tani('coktu'); reset role; select t.ok((select count(*)=1 and max(olay)='coktu' from private.yayin_tani),'otuz günü geçen kesinti kayıtları silinir');
 set role anon; select t.su(''); select t.fails($$select public.yayin_tani('dondu')$$,'permission denied'); reset role;
+-- 1.5.2: bir saniyelik parçalar, canlı hattın yayıncı doğrulaması
+set role authenticated; select t.su(:patron); select public.stream_start(:'nur','Gecikme','','','mic') as gs \gset
+select public.push_segment(:'gs',g,998,0) from generate_series(5,40) g;
+select t.ok((select x like E'#EXTM3U%TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:25\n%' and (select count(*)=16 from regexp_matches(x,'EXTINF','g')) from public.radio_playlist('nur-fm') x),'bir saniyelik parçalarla liste son 16 saniyeyi verir');
+select t.ok(public.yayin_izni(:'gs') and public.radio_now()->'canli'->>'dilim'='1000' and public.radio_now()->'canli'->>'hat' is null,'yayıncı kendi yayını için hatta izinli, ayarlar sunucudan gelir');
+select t.su(:ali); select t.ok(not public.yayin_izni(:'gs'),'üye başkasının yayınına hattan ses veremez'); reset role;
+set role anon; select t.su(''); select t.fails(format('select public.yayin_izni(%L)',:'gs'),'permission denied'); reset role; set role authenticated; select t.su(:patron); select public.stream_end(:'gs'); select t.ok(not public.yayin_izni(:'gs'),'bitmiş yayın için izin yok'); reset role;
