@@ -1,0 +1,19 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'expo.modules.nurmikser'
+version = '1.0.0'
+android {
+  namespace "expo.modules.nurmikser"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+dependencies {
+  def media3 = "1.9.1" // expo-audio ile aynı sürüm olmalı
+  implementation "androidx.media3:media3-exoplayer:$media3"
+  implementation "androidx.media3:media3-datasource:$media3"
+  implementation 'androidx.core:core-ktx:1.15.0'
+}
