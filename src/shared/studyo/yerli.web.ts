@@ -11,7 +11,8 @@ const bildir = (ad: string, veri: Record<string, unknown>) => aboneler.get(ad)?.
 // ---- Motor -------------------------------------------------------------------
 let ctx: AudioContext | null = null, modul: Promise<void> | null = null, dugum: AudioWorkletNode | null = null, calisiyor = false, konus = false, ortam = false, uyariAcik = true, kulaklik = false, sonOlcu = 0;
 const yolla = (m: Record<string, unknown>) => dugum?.port.postMessage(m);
-const yeniCtx = () => { let c = new AudioContext({ latencyHint: 'interactive' }); if (c.sampleRate !== 44100 && c.sampleRate !== 48000) { void c.close(); c = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 }); } return c; };
+/** Yayıncı kendi mikrofonunu dinlemez, gecikme önemsizdir: geniş tamponla ses kesilmez. */
+const yeniCtx = () => { let c = new AudioContext({ latencyHint: 'playback' }); if (c.sampleRate !== 44100 && c.sampleRate !== 48000) { void c.close(); c = new AudioContext({ latencyHint: 'playback', sampleRate: 48000 }); } return c; };
 const oturum = (tur: 'playback' | 'play-and-record') => { try { const s = (navigator as unknown as { audioSession?: { type: string } }).audioSession; if (s) s.type = tur; } catch { /* yalnızca iPhone */ } };
 /** Tarayıcı, sesi ancak bir dokunuştan sonra açar. İlk dokunuşta ses motoru ve iki müzik çalar uyandırılır. */
 const uyandir = () => { if (!calisiyor || !ctx) return; if (ctx.state !== 'running') void ctx.resume().catch(() => {}); for (const e of calarlar) if (!e.acildi) { e.acildi = true; if (!e.k) { e.el.src = SESSIZ; void e.el.play().then(() => { if (!e.k) e.el.pause(); }).catch(() => { e.acildi = false; }); } } if (bekleyen && calarlar[ak]?.k) { bekleyen = false; void oynatEl(calarlar[ak]); } };
