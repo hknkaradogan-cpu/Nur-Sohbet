@@ -18,7 +18,7 @@ export type Durum = {
   hazir: boolean; kanalId: string | null; kanalAd: string; yayin: string | null; yayinBas: number; /** Yayına giriliyor: ilk parçalar hazırlanıyor. */ giriyor: boolean;
   profil: ProfilAd; ayar: Ayar; konus: boolean; mikAcik: boolean; mikHata: string | null; uyari: string | null;
   liste: Parca[]; sira: number; caliyor: boolean; yukleniyor: boolean; tekrar: boolean;
-  gonderilen: number; bekleyen: number; koptu: boolean; hata: string | null; gecikme: number | null;
+  gonderilen: number; bekleyen: number; koptu: boolean; hata: string | null; gecikme: number | null; /** Ses canlı hattan da gidiyor: dinleyici yaklaşık bir saniye sonra duyar. */ hat: boolean;
   kayitta: boolean; kalite: Kalite; kayitKalite: KayitKalite; kulaklik: boolean; yerel: number; gorsel: string | null; uygulama: boolean; /** Telefon yayını arkada dondurdu ya da kapattı. */ kesildi: 'dondu' | 'telefon' | 'coktu' | null;
 };
 export type Kalite = 48 | 64 | 96; export type KayitKalite = 128 | 192 | 256;
@@ -42,5 +42,5 @@ export function ayarOku(ham: unknown, ad: ProfilAd): Ayar {
   const ms = (a: keyof typeof SURE) => { const x = h[a]; return typeof x === 'number' && isFinite(x) ? Math.max(SURE[a][0], Math.min(SURE[a][1], Math.round(x))) : v[a]; };
   return { kanal, kis: b(h.kis, v.kis), kisSeviye: s(h.kisSeviye, v.kisSeviye), akilli: b(h.akilli, v.akilli), hassas: s(h.hassas, v.hassas), atak: ms('atak'), birak: ms('birak'), bekle: ms('bekle'), gurultu: b(h.gurultu, v.gurultu), yankiEngel: b(h.yankiEngel, v.yankiEngel), kapi: b(h.kapi, v.kapi), otoSes: b(h.otoSes, v.otoSes), yanki: s(h.yanki, v.yanki) };
 }
-/** Dinleyicinin duyduğu gecikme: parça süresi + yükleme + oynatıcının tamponu. */
-export const gecikmeMs = (yukleme: number) => 4000 + yukleme + 8000;
+/** Dinleyicinin duyduğu yaklaşık gecikme: canlı hatta bir saniye; eski yolda parça süresi, yükleme ve oynatıcının üç parçalık tamponu. */
+export const gecikmeMs = (yukleme: number, dilim: number, hat: boolean) => (hat ? 1000 : dilim * 4 + yukleme);

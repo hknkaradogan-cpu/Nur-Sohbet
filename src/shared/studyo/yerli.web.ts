@@ -1,4 +1,5 @@
 import { Mesaj } from '../api';
+import { hatYayin } from '../hat.web';
 import type { Yerli } from './yerliTur';
 // Bilgisayar ve iPhone tarayıcısındaki ses mikseri. Karıştırma ve otomatik kısma public/ses/mikser.js içinde, telefondakiyle aynı hesapla yapılır.
 // Yayın sesi AAC'ye çevrilir ve telefondakiyle aynı parçalar üretilir; dinleyen taraf yayının nereden geldiğini fark etmez.
@@ -121,7 +122,8 @@ class Kodlayici {
 const birlestir = (l: Uint8Array[]) => { const o = new Uint8Array(l.reduce((a, x) => a + x.length, 0)); let i = 0; for (const x of l) { o.set(x, i); i += x.length; } return o; };
 const pcmAyar = () => yolla({ pcm: !!(yayin || kayit) });
 
-// ---- Yayın: dört saniyelik parçalar (ilk üçü iki saniye) ---------------------------
+// ---- Yayın: süresini sunucunun belirlediği parçalar; canlı hat açıksa aynı kareler oraya da anında gider ----
+const hat = hatYayin((durum) => bildir('hat', { durum }));
 let yayin: Kodlayici | null = null, dilimNo = 0; const dilimler = new Map<string, Uint8Array>();
 export const dilimOku = async (yol: string): Promise<ArrayBuffer> => { const b = dilimler.get(yol); if (!b) throw new Error('parça yok'); return b.slice().buffer as ArrayBuffer; };
 export const dilimSil = (yol: string) => { dilimler.delete(yol); };
@@ -129,13 +131,13 @@ export const bildirimIzni = async () => {};
 /** HLS'in istediği zaman damgası (ID3 PRIV, 90 kHz). */
 const damga = (sn: number) => { const o = new Uint8Array(73); o.set([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 63, 0x50, 0x52, 0x49, 0x56, 0, 0, 0, 53, 0, 0]); o.set(new TextEncoder().encode('com.apple.streaming.transportStreamTimestamp'), 20); let t = Math.round(sn * 90000) % 8589934592; for (let i = 72; i >= 65; i--) { o[i] = t % 256; t = Math.floor(t / 256); } return o; };
 const adts = (k: Uint8Array, SR: number) => { const u = k.length + 7, h = new Uint8Array(u); h.set([0xff, 0xf1, (1 << 6) | ((SR === 48000 ? 3 : 4) << 2), (2 << 6) | (u >> 11), (u >> 3) & 255, ((u & 7) << 5) | 0x1f, 0xfc]); h.set(k, 7); return h; };
-async function yayinBasla(bit: number) {
-  await yayinDurdur(); const SR = ctx!.sampleRate; let l: Uint8Array[] = [], no = 0, toplam = 0; const kisa = Math.ceil(2 * SR / 1024), uzun = Math.ceil(4 * SR / 1024);
-  const kes = () => { const ad = `dilim-${dilimNo++}`; dilimler.set(ad, birlestir([damga(toplam * 1024 / SR), ...l])); if (dilimler.size > 40) dilimler.delete(dilimler.keys().next().value!); const ms = Math.floor(l.length * 1024000 / SR); toplam += l.length; l = []; no++; bildir('dilim', { yol: ad, ms }); };
-  const y = new Kodlayici(bit, SR, (k) => { l.push(adts(k, SR)); if (l.length >= (no < 3 ? kisa : uzun)) kes(); }); yayin = y; yayinSon = () => { if (l.length > 12) kes(); }; pcmAyar();
+async function yayinBasla(bit: number, dilimMs: number) {
+  await yayinDurdur(false); const SR = ctx!.sampleRate; let l: Uint8Array[] = [], toplam = 0; const boy = Math.round(Math.max(500, Math.min(6000, dilimMs)) * SR / 1024000);
+  const kes = () => { const ad = `dilim-${dilimNo++}`; dilimler.set(ad, birlestir([damga(toplam * 1024 / SR), ...l])); if (dilimler.size > 40) dilimler.delete(dilimler.keys().next().value!); const ms = Math.floor(l.length * 1024000 / SR); toplam += l.length; l = []; bildir('dilim', { yol: ad, ms }); };
+  const y = new Kodlayici(bit, SR, (k) => { const a = adts(k, SR); hat.ver(a); l.push(a); if (l.length >= boy) kes(); }); yayin = y; yayinSon = () => { if (l.length > 12) kes(); }; pcmAyar();
 }
 let yayinSon: (() => void) | null = null;
-async function yayinDurdur() { const y = yayin; if (!y) return; yayin = null; pcmAyar(); await y.bitir(); yayinSon?.(); yayinSon = null; }
+async function yayinDurdur(hatDa = true) { if (hatDa) hat.kapat(); const y = yayin; if (!y) return; yayin = null; pcmAyar(); await y.bitir(); yayinSon?.(); yayinSon = null; }
 
 // ---- Kayıt: m4a dosyası olarak indirilir --------------------------------------------
 let kayit: Kodlayici | null = null, kayitBas = 0, parcalar: Blob[] = [], tampon: Uint8Array[] = [], boylar: number[] = [];
@@ -156,7 +158,7 @@ export function m4aBasi(boy: number[], ozel: Uint8Array, SR: number): Uint8Array
 
 // ---- Konsolun kullandığı arayüz -------------------------------------------------------
 const mikser: Yerli = {
-  basla, durdur, calisiyor: () => calisiyor, yayinBasla, yayinDurdur, kayitBasla, kayitDurdur, kayitSakla,
+  basla, durdur, calisiyor: () => calisiyor, yayinBasla, yayinDurdur: () => yayinDurdur(), hatAc: (u, j) => hat.ac(u, j), hatKapat: () => hat.kapat(), kayitBasla, kayitDurdur, kayitSakla,
   kanal: (ad, acik, ses) => { yolla({ kanal: ad, acik, ses }); if (ad === 'uyari') uyariAcik = acik; if (ad === 'ortam' && acik !== ortam) { ortam = acik; void mikDenetle(); } },
   konus: (ac) => { konus = ac; yolla({ konus: ac }); void mikDenetle(); }, acilSessiz: () => { konus = false; ortam = false; yolla({ acil: true, konus: false }); yolla({ kanal: 'ortam', acik: false, ses: 50 }); mikKapat(); bildir('durum', { neden: 'acil' }); },
   kisma: (kisAcik, kisSeviye) => yolla({ k: { kisAcik, kisSeviye } }), algilama: (akilli, hassas, atak, birak, bekle) => yolla({ k: { akilli, atak, birak, bekle }, hassas }),

@@ -1,0 +1,16 @@
+{
+  // Nur canlı hat. Ücretsiz Cloudflare hesabında çalışır.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nur-canli",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "vars": {
+    // İkisi de herkese açık adreslerdir (uygulamanın içinde de yazar), gizli bilgi değildir.
+    "SUPABASE_URL": "https://zncepabuxmslvczwkkal.supabase.co",
+    "SUPABASE_KEY": "sb_publishable_nImCKU-9bQxrFMqEORan_A_Jct3YiPV"
+  },
+  "durable_objects": { "bindings": [{ "name": "KANAL", "class_name": "Kanal" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Kanal"] }]
+}

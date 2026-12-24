@@ -28,6 +28,8 @@ jobs:
           PW="Nur$(openssl rand -hex 8)"; echo "::add-mask::$PW"; echo "TEST_PW=$PW" >> $GITHUB_ENV
           psql "$DB_URL" -c "insert into private.admin_bootstrap values ('patron@test.dev')"
       - run: node --experimental-strip-types scripts/e2e.ts sunucu
+      - name: Canlı hat
+        run: bash scripts/hat.sh ac
       - run: |
           psql "$DB_URL" -c "insert into radio_tracks(title,artist,category,path,duration_ms,rights_confirmed,shared) select n||'. '||t,'Mişari Raşid el-Afâsî','kuran','https://cdn.mp3quran.net/audio/mishary-alafasy/r1/'||lpad(n::text,3,'0')||'.mp3',ms,true,true from (values (1,'Fâtiha',45000),(112,'İhlâs',21000)) v(n,t,ms) on conflict do nothing"
           APP_VARIANT=$V EXPO_PUBLIC_VARIANT=$V EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_KEY="$ANON_KEY" npx expo export --platform web --output-dir dist-$V && node scripts/web-son.mjs dist-$V $V

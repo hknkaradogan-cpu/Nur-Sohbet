@@ -82,7 +82,7 @@ object Motor {
     isp?.join(1500); isp = null; mikDenetle(); odakBirak(); ana.post { calar?.release(); calar = null; caliyor = false; yukleniyor = false }; halka.bosalt(); kisa.sus(); kisaUyari.sus()
     MikserServisi.durdur(ctx)
   }
-  fun yayinBasla(bit: Int) { yayinDurdur(); val f = File(ctx.cacheDir, "nur-yayin").apply { mkdirs(); listFiles()?.forEach { it.delete() } }; yayin = YayinKodlayici(bit, f).apply { basla() }; Tani.yayinda(ctx, true); MikserServisi.tazele(ctx) }
+  fun yayinBasla(bit: Int, dilimMs: Int) { yayinDurdur(); val f = File(ctx.cacheDir, "nur-yayin").apply { mkdirs(); listFiles()?.forEach { it.delete() } }; yayin = YayinKodlayici(bit, f, dilimMs).apply { basla() }; Tani.yayinda(ctx, true); MikserServisi.tazele(ctx) }
   fun yayinDurdur() { val y = yayin; yayin = null; y?.kapat(); if (y != null) { Tani.yayinda(ctx, false); MikserServisi.tazele(ctx) } }
   fun kayitBasla(bit: Int): String { kayitDurdur(); val f = File(File(ctx.cacheDir, "nur-kayit").apply { mkdirs() }, "kayit-${System.currentTimeMillis()}.m4a"); kayit = KayitKodlayici(bit, f).apply { basla() }; kayitBas = SystemClock.elapsedRealtime(); return f.absolutePath }
   fun kayitDurdur(): String? { val x = kayit ?: return null; kayit = null; kayitBas = 0L; x.kapat(); return if (x.hata == null && x.dosya.length() > 0) x.dosya.absolutePath else null }

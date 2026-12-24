@@ -1,13 +1,13 @@
 {
   "user": {
-    "version": "1.5.1",
-    "code": 9,
+    "version": "1.5.2",
+    "code": 10,
     "min": 1,
-    "url": "https://hknkaradogan-cpu.github.io/Nur-Sohbet/indir/nur-sohbet-1.5.1.apk",
-    "notes": "Yayındayken başka uygulamaya geçince yayın kesilmiyor. Ses gitmiyorsa konsol da dinleyici de haber veriyor. Yayın bitince uygulama boşuna internet ve pil harcamıyor."
+    "url": "",
+    "notes": "Yayının sesi dinleyiciye çok daha çabuk ulaşıyor: on saniyelik bekleme birkaç saniyeye, canlı hat açıkken bir saniye civarına indi."
   },
   "admin": {
-    "version": "1.5.1",
-    "code": 9
+    "version": "1.5.2",
+    "code": 10
   }
 }

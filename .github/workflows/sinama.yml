@@ -31,6 +31,8 @@ jobs:
           PW="Nur$(openssl rand -hex 8)"; echo "::add-mask::$PW"; echo "TEST_PW=$PW" >> $GITHUB_ENV
           psql "$DB_URL" -c "insert into private.admin_bootstrap values ('patron@test.dev')"
       - run: node --experimental-strip-types scripts/e2e.ts sunucu
+      - name: Canlı hat
+        run: bash scripts/hat.sh ac
       - uses: actions/cache@v4
         with: { path: '~/.gradle/caches', key: 'gradle-sinama-${{ hashFiles(''package-lock.json'') }}', restore-keys: 'gradle-' }
       - uses: actions/cache/restore@v4

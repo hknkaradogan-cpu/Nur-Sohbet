@@ -59,14 +59,15 @@ abstract class Kodlayici(private val bit: Int, ad: String) {
   }
 }
 
-/** Yayın: ADTS karelerini dört saniyelik parçalara böler, her parçayı dosyaya yazar. İlk üç parça iki saniyeliktir, dinleyici yayını daha çabuk duyar. Göndermek uygulamanın işidir. */
-class YayinKodlayici(bit: Int, private val klasor: File) : Kodlayici(bit, "nur-yayin") {
+/** Yayın: ADTS karelerini parçalara böler (süresini sunucu belirler), her parçayı dosyaya yazar; göndermek uygulamanın işidir. Canlı hat açıksa aynı kareler oraya da anında gider. */
+class YayinKodlayici(bit: Int, private val klasor: File, dilimMs: Int) : Kodlayici(bit, "nur-yayin") {
   private val b = ByteArrayOutputStream(80000); private var kare = 0; private var no = 0; private var toplam = 0L
+  private val boy = Math.round(dilimMs.coerceIn(500, 6000) * SR / (1000.0 * BLOK)).toInt()
   override fun kare(b: ByteBuffer, bilgi: MediaCodec.BufferInfo) {
     val n = bilgi.size; val u = n + 7; val h = ByteArray(u)
     h[0] = 0xFF.toByte(); h[1] = 0xF1.toByte(); h[2] = ((1 shl 6) or (4 shl 2) or (2 shr 2)).toByte(); h[3] = (((2 and 3) shl 6) or (u shr 11)).toByte()
     h[4] = ((u shr 3) and 0xFF).toByte(); h[5] = (((u and 7) shl 5) or 0x1F).toByte(); h[6] = 0xFC.toByte()
-    b.get(h, 7, n); this.b.write(h); if (++kare >= (if (no < 3) 87 else 173)) kes()
+    b.get(h, 7, n); HatYayin.ver(h); this.b.write(h); if (++kare >= boy) kes()
   }
   override fun bitti() { if (kare > 12) kes() }
   private fun kes() {

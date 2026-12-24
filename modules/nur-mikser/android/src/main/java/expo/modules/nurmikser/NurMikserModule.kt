@@ -26,15 +26,21 @@ class NurMikserModule : Module() {
   private var bekleyen: Promise? = null
   override fun definition() = ModuleDefinition {
     Name("NurMikser")
-    Events("olcu", "dilim", "parca", "durum", "mikrofon", "hata", "uygulama", "odak", "dondu", "kumanda")
+    Events("olcu", "dilim", "parca", "durum", "mikrofon", "hata", "uygulama", "odak", "dondu", "kumanda", "hat", "hatDinle")
     OnCreate { Motor.olay = { ad, v -> this@NurMikserModule.sendEvent(ad, v) } }
     OnDestroy { Motor.olay = null }
 
     AsyncFunction("basla") { baslik: String -> Motor.baslik = baslik; Motor.basla(c) }
     AsyncFunction("durdur") { Motor.durdur() }
     Function("calisiyor") { Motor.calisiyor }
-    AsyncFunction("yayinBasla") { bit: Int -> Motor.yayinBasla(bit) }
-    AsyncFunction("yayinDurdur") { Motor.yayinDurdur() }
+    AsyncFunction("yayinBasla") { bit: Int, dilimMs: Int -> Motor.yayinBasla(bit, dilimMs) }
+    AsyncFunction("yayinDurdur") { HatYayin.kapat(); Motor.yayinDurdur() }
+    // Canlı hat: yayıncı ucu ve dinleyici ucu
+    Function("hatAc") { url: String, jeton: String -> HatYayin.ac(url, jeton) }
+    Function("hatKapat") { HatYayin.kapat() }
+    Function("dinleAc") { url: String -> HatDinle.ac(url) }
+    Function("dinleKapat") { HatDinle.kapat() }
+    Function("dinleSes") { ses: Double -> HatDinle.sesi(ses.toFloat()) }
     Function("kanal") { ad: String, acik: Boolean, ses: Double -> Motor.k.kanallar[ad]?.let { it.acik = acik; it.ses = ses.toFloat() }; if (ad == "ortam") Motor.ortamAyar() }
     Function("konus") { ac: Boolean -> Motor.konusAyar(ac) }
     Function("acilSessiz") { Motor.acilSessiz() }
