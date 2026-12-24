@@ -21,4 +21,5 @@ jobs:
           ./gradlew :nur-mikser:compileReleaseKotlin --console=plain 2>&1 | tee ../motor.log | tail -5
       - name: Hatalar
         if: failure()
-        run: grep -E "^e: |error:|FAILURE|What went wrong" -A3 motor.log | head -80
+        run: |
+          grep -E "^e: |error:|FAILURE|What went wrong" -A3 motor.log | head -80
