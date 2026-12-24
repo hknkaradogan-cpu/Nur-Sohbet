@@ -59,7 +59,7 @@ export async function hazirla(kanalId: string, kanalAd: string) {
     M.addListener('parca', (e: { durum: string; kimlik?: string; mesaj?: string }) => parca(e)),
     M.addListener('mikrofon', (e: { acik: boolean; hata?: string }) => { if (e.acik) set({ mikHata: null }); else { set({ konus: false, mikAcik: false, mikHata: `Mikrofon açılamadı (${e.hata ?? 'bilinmiyor'}). Başka bir uygulama kullanıyor olabilir, tekrar dokun.` }); ortamKapandi(); bildirDurum({ mik: false }); } }),
     M.addListener('durum', (e: { neden: string }) => { set({ konus: false, ...(e.neden === 'arama' ? { uyari: 'Telefon görüşmesi başladı, mikrofon kapatıldı.' } : {}) }); if (e.neden === 'acil') ortamKapandi(); bildirDurum({ mik: false }); }),
-    M.addListener('hata', (e: { nerede: string; mesaj?: string }) => set({ hata: e.nerede === 'servis' ? 'Yayın servisi açılamadı. Uygulamayı kapatıp yeniden dene.' : `Ses işlenemedi: ${e.mesaj ?? ''}` })),
+    M.addListener('hata', (e: { nerede: string; mesaj?: string }) => { if (e.nerede === 'kodlayici' && d.yayin && onar < 3) { onar++; disc++; void bekle(1000).then(() => (d.yayin ? M.yayinBasla(d.kalite * 1000) : undefined)).catch(() => {}); return; } set({ hata: e.nerede === 'servis' ? 'Yayın servisi açılamadı. Uygulamayı kapatıp yeniden dene.' : `Ses işlenemedi: ${e.mesaj ?? ''}` }); }),
   ] as Abone[];
   await M.basla(kanalAd); await activateKeepAwakeAsync('konsol').catch(() => {});
   set({ hazir: true, kanalId, kanalAd, konus: false, mikAcik: false, mikHata: null, uyari: null, hata: null }); uygula(d.ayar);
@@ -74,7 +74,7 @@ export async function kapat() {
 let arka = 0; if (M) AppState.addEventListener('change', (s) => { const n = ++arka; const bos = () => d.hazir && !d.yayin && !d.kayitta; if (s === 'background' && bos()) void bekle(60000).then(() => { if (n === arka && bos()) void kapat(); }); });
 // ---- Yayın -----------------------------------------------------------------
 const EN_COK = 6; // 24 saniyeden fazla geride kalınırsa canlıya dönülür
-let sirada: { yol: string; ms: number; disc: number; at: number }[] = [], nesil = 0, seq = 0, disc = 0, mesgul = -1, kopus = 0;
+let sirada: { yol: string; ms: number; disc: number; at: number }[] = [], nesil = 0, seq = 0, disc = 0, mesgul = -1, kopus = 0, onar = 0;
 const sil = (yol: string) => { try { const f = new File('file://' + yol); if (f.exists) f.delete(); } catch { /* geçici dosya */ } };
 let bekler: { son: number; f: () => void }[] = []; const uyandir = () => { if (!bekler.length) return; const n = Date.now(); const h = bekler.filter((b) => b.son <= n); bekler = bekler.filter((b) => b.son > n); h.forEach((b) => b.f()); };
 /** Ekran kapalıyken telefonun zamanlayıcıları durur; bekleme, mikserin ölçüm olaylarıyla da uyanır. */
@@ -105,7 +105,7 @@ export async function yayinaBasla(baslik: string, mevcut: string | null): Promis
   if (!M || !d.hazir || !d.kanalId) throw new Mesaj('Önce masayı aç.'); if (d.yayin) return;
   const id = mevcut ?? await rpc<string>('stream_start', { p_channel: d.kanalId, p_title: baslik, p_mode: 'mic' }); await rpc('stream_mode', { p_stream: id, p_mode: 'mic' });
   const { data, error } = await db.from('radio_streams').select('started_at,gorsel').eq('id', id).single(); if (error) throw error;
-  nesil++; sirada = []; disc = 0; kopus = 0; seq = Math.max(seq + 1, Math.floor((serverNow() - Date.parse(data.started_at)) / 1000) + 5);
+  nesil++; sirada = []; disc = 0; kopus = 0; onar = 0; seq = Math.max(seq + 1, Math.floor((serverNow() - Date.parse(data.started_at)) / 1000) + 5);
   set({ yayin: id, yayinBas: Date.parse(data.started_at), gonderilen: 0, bekleyen: 0, koptu: false, hata: null, uyari: null, gorsel: d.gorsel ?? data.gorsel });
   await M.yayinBasla(d.kalite * 1000); await bildirDurum({}, true); await refresh(); void supur(id).catch(() => {});
 }

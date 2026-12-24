@@ -194,7 +194,8 @@ object Motor {
     val mus = FloatArray(BLOK * 2); val ses = FloatArray(BLOK); val ef = FloatArray(BLOK * 2); val uy = FloatArray(BLOK * 2); val cik = FloatArray(BLOK * 2); val yer = ShortArray(BLOK * 2); val ham = ShortArray(8192)
     val tek = TekHalka(SR); val yg = YuksekGecis(); val yn = Yanki(); val sn = Sinirlayici(); val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     var akiyor = false; var taban = .004f; var agc = 2f; var vg = 0f; var say = 0L; var cikTepe = 0f; val sure1 = BLOK * 1000000000L / SR; var beklenen = System.nanoTime(); var yokla = 0L
-    while (calisiyor) {
+    var ariza = 0
+    while (calisiyor) try {
       // Müzik
       if (!akiyor && halka.sayi >= BLOK * 4) akiyor = true
       if (akiyor && (caliyor || muzik.g > .0005f)) { if (halka.oku(mus, BLOK) < BLOK) akiyor = false } else java.util.Arrays.fill(mus, 0f)
@@ -210,8 +211,10 @@ object Motor {
       var top = 0f; if (mikVar) for (i in 0 until BLOK) { val x = yg.isle(ses[i]); ses[i] = x; top += x * x }
       val rms = sqrt(top / BLOK); val simdi = SystemClock.elapsedRealtime()
       if (mikVar) {
-        taban = if (rms < taban) taban * .9f + rms * .1f else min(.05f, taban + (rms - taban) * .002f)
-        if (rms > max(.006f, taban * 3.2f)) { if (simdi > sonSes) sonSes = simdi; if (otoSes) agc += (((.13f / rms).coerceIn(1f, 6f)) - agc) * .02f else agc = 1f }
+        val esik = max(.006f, taban * 3.2f); val konusma = rms > esik
+        // Ortam gürültüsünü öğrenir. Uzun, kesintisiz okuyuşu gürültü sanmasın diye ses varken çok yavaş yükselir.
+        taban = if (rms < taban) taban * .9f + rms * .1f else min(.05f, taban + (rms - taban) * (if (konusma) .0004f else .002f))
+        if (konusma) { if (simdi > sonSes) sonSes = simdi; if (otoSes) agc += (((.13f / rms).coerceIn(1f, 6f)) - agc) * .02f else agc = 1f }
       }
       konusuyor = konus && mik != null && simdi - sonSes < 1600
       // Konuşurken müziği kıs: hızlı iner, yavaş ve yumuşak döner
@@ -250,7 +253,7 @@ object Motor {
       val w = try { iz?.write(yer, 0, yer.size, AudioTrack.WRITE_BLOCKING) ?: -1 } catch (_: Exception) { -1 }
       if (w < 0) { try { iz?.release() } catch (_: Exception) {}; iz = if (say % 40 == 0L) try { izAc() } catch (_: Exception) { null } else null }
       beklenen += sure1; val fark = beklenen - System.nanoTime(); if (fark > 120_000_000L) Thread.sleep((fark - 120_000_000L) / 1_000_000L + 1) else if (fark < -600_000_000L) beklenen = System.nanoTime()
-    }
+    } catch (e: Throwable) { if (++ariza % 40 == 1) bildir("hata", mapOf("nerede" to "mikser", "mesaj" to (e.message ?: e.javaClass.simpleName))); Thread.sleep(20) }
     try { iz?.release() } catch (_: Exception) {}
   }
   private fun kulaklikVar(am: AudioManager) = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in intArrayOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_USB_HEADSET, 26 /* BLE_HEADSET */) }
