@@ -34,7 +34,22 @@ class Halka(private val kap: Int) {
     java.util.Arrays.fill(h, m * 2, n * 2, 0f)
     m
   }
-  fun bosalt() = synchronized(this) { bas = 0; dolu = 0 }
+  /** Çift kanallı 16 bit örnekleri yazar (başka uygulamanın sesi). Tepe düzeyini döndürür. */
+  fun yazKisa(k: ShortArray, n: Int): Float = synchronized(this) {
+    var t = 0
+    for (i in 0 until n) { if (dolu == kap) { bas = (bas + 1) % kap; dolu-- }; val p = (bas + dolu) % kap * 2; val a = k[i * 2].toInt(); val b = k[i * 2 + 1].toInt(); v[p] = a / 32768f; v[p + 1] = b / 32768f; dolu++; t = max(t, max(abs(a), abs(b))) }
+    t / 32768f
+  }
+  private var kesir = 0.0
+  /** İki ses kartının saati birbirini tutmaz. Tampon dolup boşaldıkça okuma hızı binde üçe kadar değişir; atlama ve tık sesi olmaz. */
+  fun okuUyumlu(h: FloatArray, n: Int, hedef: Int): Boolean = synchronized(this) {
+    val hiz = 1.0 + ((dolu - hedef).toDouble() / hedef * .003).coerceIn(-.003, .003)
+    if (dolu < (kesir + n * hiz).toInt() + 2) { java.util.Arrays.fill(h, 0, n * 2, 0f); return@synchronized false }
+    var p = kesir
+    for (i in 0 until n) { val k = p.toInt(); val t = (p - k).toFloat(); val a = (bas + k) % kap * 2; val b = (bas + k + 1) % kap * 2; h[i * 2] = v[a] + (v[b] - v[a]) * t; h[i * 2 + 1] = v[a + 1] + (v[b + 1] - v[a + 1]) * t; p += hiz }
+    val git = p.toInt(); bas = (bas + git) % kap; dolu -= git; kesir = p - git; true
+  }
+  fun bosalt() = synchronized(this) { bas = 0; dolu = 0; kesir = 0.0 }
 }
 
 /** Tek kanallı halka: mikrofon. */

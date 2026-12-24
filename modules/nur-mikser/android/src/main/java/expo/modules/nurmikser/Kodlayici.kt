@@ -59,14 +59,14 @@ abstract class Kodlayici(private val bit: Int, ad: String) {
   }
 }
 
-/** Yayın: ADTS karelerini dört saniyelik parçalara böler, her parçayı dosyaya yazar. Göndermek uygulamanın işidir. */
+/** Yayın: ADTS karelerini dört saniyelik parçalara böler, her parçayı dosyaya yazar. İlk üç parça iki saniyeliktir, dinleyici yayını daha çabuk duyar. Göndermek uygulamanın işidir. */
 class YayinKodlayici(bit: Int, private val klasor: File) : Kodlayici(bit, "nur-yayin") {
   private val b = ByteArrayOutputStream(80000); private var kare = 0; private var no = 0; private var toplam = 0L
   override fun kare(b: ByteBuffer, bilgi: MediaCodec.BufferInfo) {
     val n = bilgi.size; val u = n + 7; val h = ByteArray(u)
     h[0] = 0xFF.toByte(); h[1] = 0xF1.toByte(); h[2] = ((1 shl 6) or (4 shl 2) or (2 shr 2)).toByte(); h[3] = (((2 and 3) shl 6) or (u shr 11)).toByte()
     h[4] = ((u shr 3) and 0xFF).toByte(); h[5] = (((u and 7) shl 5) or 0x1F).toByte(); h[6] = 0xFC.toByte()
-    b.get(h, 7, n); this.b.write(h); if (++kare >= 173) kes()
+    b.get(h, 7, n); this.b.write(h); if (++kare >= (if (no < 3) 87 else 173)) kes()
   }
   override fun bitti() { if (kare > 12) kes() }
   private fun kes() {
