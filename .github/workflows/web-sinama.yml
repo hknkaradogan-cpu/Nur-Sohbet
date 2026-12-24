@@ -37,6 +37,9 @@ jobs:
         run: |
           set -o pipefail; mkdir -p kanit; F=0; xvfb-run -a node scripts/web-e2e.mjs $V 2>&1 | tee kanit/web.log || F=1; # başka sekmenin sesi (web-e2e.mjs ... sekme) burada denenemiyor: sunucudaki Chrome sekme görüntüsü başlatamıyor
           node --experimental-strip-types scripts/e2e.ts olc-karar 2>&1 | tee -a kanit/web.log || F=1; exit $F
+      - name: Dinleyici gecikmesi
+        if: matrix.taraf == 'user' && !cancelled()
+        run: set -o pipefail; mkdir -p kanit; xvfb-run -a node scripts/web-dinle.mjs 2>&1 | tee kanit/dinleyici.log
       - name: iPhone motoru
         if: matrix.taraf == 'user' && !cancelled()
         run: set -o pipefail; mkdir -p kanit; npm i --no-save playwright@1 ffmpeg-static >/dev/null && npx playwright install --with-deps webkit >/dev/null 2>&1; node scripts/web-iphone.mjs 2>&1 | tee kanit/iphone.log

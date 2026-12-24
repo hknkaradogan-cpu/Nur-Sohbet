@@ -27,7 +27,7 @@ export const out: Out = {
   load(url, isHls, startSec) {
     hatBirak(); yedek = false; const p = ensure(); hls?.destroy(); hls = null;
     if (isHls && Hls.isSupported()) {
-      hls = new Hls({ liveSyncDurationCount: 2 });
+      hls = new Hls({ liveSyncDurationCount: 2, liveMaxLatencyDurationCount: 8, maxLiveSyncPlaybackRate: 1.05 });
       hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) send({ error: d.details, playing: false }); });
       hls.loadSource(url); hls.attachMedia(p);
     } else { p.src = url; if (startSec > 2) p.addEventListener('loadedmetadata', () => { p.currentTime = startSec; }, { once: true }); }
