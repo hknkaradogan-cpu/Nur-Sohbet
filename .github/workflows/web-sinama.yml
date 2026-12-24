@@ -1,0 +1,38 @@
+name: Web konsolu sınama
+on:
+  push: { branches: ['web*'] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: 'websin-${{ github.ref_name }}', cancel-in-progress: true }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { taraf: [user, admin] } }
+    env: { DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', V: '${{ matrix.taraf }}', OLC_ATLA: 'odak,uygulama-kisik' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: supabase/setup-cli@v1
+        with: { version: 3.8.0 }
+      - run: npm ci
+      - run: npm i --no-save ffmpeg-static puppeteer-core@26 && sudo ln -sf "$(node -p "require('ffmpeg-static')")" /usr/local/bin/ffmpeg && google-chrome --version
+      - name: Yerel Supabase
+        run: |
+          echo 'PUBLIC_URL=http://127.0.0.1:54321' > supabase/functions/.env
+          sudo sysctl -qw net.ipv4.ip_local_reserved_ports=54320-54330
+          for i in 1 2 3; do supabase start -x studio,imgproxy,logflare,vector,postgres-meta,supavisor && break; supabase stop --no-backup || true; sleep 8; done
+          supabase status -o env > /tmp/s; . /tmp/s
+          echo "API_URL=$API_URL" >> $GITHUB_ENV; echo "ANON_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> $GITHUB_ENV
+          PW="Nur$(openssl rand -hex 8)"; echo "::add-mask::$PW"; echo "TEST_PW=$PW" >> $GITHUB_ENV
+          psql "$DB_URL" -c "insert into private.admin_bootstrap values ('patron@test.dev')"
+      - run: node --experimental-strip-types scripts/e2e.ts sunucu
+      - run: |
+          psql "$DB_URL" -c "insert into radio_tracks(title,artist,category,path,duration_ms,rights_confirmed,shared) select n||'. '||t,'Mişari Raşid el-Afâsî','kuran','https://cdn.mp3quran.net/audio/mishary-alafasy/r1/'||lpad(n::text,3,'0')||'.mp3',ms,true,true from (values (1,'Fâtiha',45000),(112,'İhlâs',21000)) v(n,t,ms) on conflict do nothing"
+          APP_VARIANT=$V EXPO_PUBLIC_VARIANT=$V EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_KEY="$ANON_KEY" npx expo export --platform web --output-dir dist-$V && node scripts/web-son.mjs dist-$V $V
+      - name: Tarayıcı
+        run: set -o pipefail; mkdir -p kanit; F=0; xvfb-run -a node scripts/web-e2e.mjs $V 2>&1 | tee kanit/web.log || F=1; node --experimental-strip-types scripts/e2e.ts olc-karar 2>&1 | tee -a kanit/web.log || F=1; exit $F
+      - if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: cp /tmp/olc.json kanit/ 2>/dev/null; docker logs supabase_edge_runtime_nur-sohbet > kanit/fonksiyon.log 2>&1; zip -qr kanit.zip kanit; gh release create "web-${{ github.run_number }}-$V" kanit.zip --draft --title "Web ${{ github.run_number }} $V" --notes "Tarayıcı sınaması" || true

@@ -34,8 +34,8 @@ type YolP = { deger: number; renk: string; h: number; etiket: string; canli?: (v
 export const Yol = React.memo(function Yol({ deger, renk, h, etiket, canli, bitti, enAz = 0, enCok = 100, anlik, birim = '%', adim = 1, style }: YolP) {
   const kilit = useContext(Kilit); const [g, setG] = useState(0); const kap = Math.round(h * 0.8), yol = Math.max(1, g - kap), kalin = Math.max(5, Math.round(h * 0.34)); const oran = (x: number) => (x - enAz) / (enCok - enAz);
   const v = useRef(new Animated.Value(oran(deger))).current; const dolu = useRef(new Animated.Value(oran(deger))).current; const tut = useRef(false); const son = useRef(deger); const f = useRef({ canli, bitti, yol, kap, kilit }); f.current = { canli, bitti, yol, kap, kilit };
-  useEffect(() => { if (tut.current) return; son.current = deger; v.setValue(oran(deger)); if (!anlik) dolu.setValue(oran(deger)); }, [deger, anlik]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => (anlik ? dinleOlcu((o) => { if (!tut.current) dolu.setValue(Math.max(0, Math.min(1, oran(o.anlik)))); }) : undefined), [anlik, dolu]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (tut.current) return; son.current = deger; v.setValue(oran(deger)); if (!anlik || !durum().hazir) dolu.setValue(oran(deger)); }, [deger, anlik]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => (anlik ? dinleOlcu((o) => { if (!tut.current && durum().hazir) dolu.setValue(Math.max(0, Math.min(1, oran(o.anlik)))); }) : undefined), [anlik, dolu]); // eslint-disable-line react-hooks/exhaustive-deps
   const pr = useMemo(() => {
     let surer = false, b = 0, ilk = 0; const koy = (x: number) => { const y = Math.max(enAz, Math.min(enCok, Math.round(x / adim) * adim)); if (y === son.current) return; son.current = y; v.setValue(oran(y)); dolu.setValue(oran(y)); f.current.canli?.(y); };
     const birak = (yaz: boolean) => { f.current.kilit(false); tut.current = false; if (yaz) f.current.bitti(son.current); surer = false; };
@@ -45,7 +45,7 @@ export const Yol = React.memo(function Yol({ deger, renk, h, etiket, canli, bitt
       onPanResponderRelease: () => { if (!surer) koy(enAz + ((ilk - f.current.kap / 2) / f.current.yol) * (enCok - enAz)); birak(true); }, onPanResponderTerminate: () => birak(surer) });
   }, [v, dolu, enAz, enCok, adim]); // eslint-disable-line react-hooks/exhaustive-deps
   const basamak = (enCok - enAz) / 20;
-  return <View {...pr.panHandlers} onLayout={(e) => setG(e.nativeEvent.layout.width)} accessible accessibilityRole="adjustable" accessibilityLabel={etiket} accessibilityValue={{ min: enAz, max: enCok, now: deger, text: birim === '%' ? `yüzde ${deger}` : `${deger}${birim}` }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+  return <View {...pr.panHandlers} onLayout={(e) => setG(e.nativeEvent.layout.width)} accessible accessibilityRole="adjustable" accessibilityLabel={etiket} aria-valuenow={deger} accessibilityValue={{ min: enAz, max: enCok, now: deger, text: birim === '%' ? `yüzde ${deger}` : `${deger}${birim}` }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
     onAccessibilityAction={(e) => bitti(Math.round(Math.max(enAz, Math.min(enCok, deger + (e.nativeEvent.actionName === 'increment' ? basamak : -basamak)))))} hitSlop={{ top: 3, bottom: 3 }} style={[{ height: h, justifyContent: 'center' }, style]}>
     <View pointerEvents="none" style={{ height: kalin, borderRadius: kalin, backgroundColor: '#33406b' }}><Animated.View style={{ height: kalin, borderRadius: kalin, backgroundColor: renk, width: dolu.interpolate({ inputRange: [0, 1], outputRange: [kap / 2, Math.max(kap / 2, g - kap / 2)] }) }} /></View>
     <Animated.View pointerEvents="none" style={{ position: 'absolute', left: v.interpolate({ inputRange: [0, 1], outputRange: [0, yol] }), top: (h - kap) / 2, width: kap, height: kap, borderRadius: kap / 2, backgroundColor: '#fff', elevation: 4 }} /></View>;

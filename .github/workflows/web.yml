@@ -1,6 +1,6 @@
 name: Web sürümü
 on:
-  push: { branches: [main], paths: ['src/**', 'assets/**', 'app.config.ts', '.github/workflows/web.yml'] }
+  push: { branches: [main], paths: ['src/**', 'assets/**', 'public/**', 'scripts/web-son.mjs', 'app.config.ts', '.github/workflows/web.yml'] }
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: web, cancel-in-progress: true }
@@ -22,7 +22,7 @@ jobs:
           npm ci; R=/${GITHUB_REPOSITORY#*/}
           APP_VARIANT=user EXPO_PUBLIC_VARIANT=user WEB_BASE=$R npx expo export --platform web --output-dir site
           APP_VARIANT=admin EXPO_PUBLIC_VARIANT=admin WEB_BASE=$R/studyo npx expo export --platform web --output-dir site/studyo --clear
-          sed -i 's#<head>#<head><meta name="robots" content="noindex,nofollow">#' site/studyo/index.html; touch site/.nojekyll
+          node scripts/web-son.mjs site user $R; node scripts/web-son.mjs site/studyo admin $R/studyo; touch site/.nojekyll
           git fetch -q --depth 1 origin indir && mkdir -p site/indir && git archive FETCH_HEAD | tar x -C site/indir && ls -la site/indir || echo "indir dalı yok" # imzalı kullanıcı uygulaması
       - if: steps.var.outputs.acik
         uses: actions/upload-pages-artifact@v3
