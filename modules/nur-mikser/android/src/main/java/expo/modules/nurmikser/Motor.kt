@@ -213,7 +213,7 @@ object Motor {
       if (mikVar) {
         val esik = max(.006f, taban * 3.2f); val konusma = rms > esik
         // Ortam gürültüsünü öğrenir. Uzun, kesintisiz okuyuşu gürültü sanmasın diye ses varken çok yavaş yükselir.
-        taban = if (rms < taban) taban * .9f + rms * .1f else min(.05f, taban + (rms - taban) * (if (konusma) .0004f else .002f))
+        taban = if (rms < taban) taban * .9f + rms * .1f else min(.03f, taban + (rms - taban) * (if (konusma) .0004f else .002f))
         if (konusma) { if (simdi > sonSes) sonSes = simdi; if (otoSes) agc += (((.13f / rms).coerceIn(1f, 6f)) - agc) * .02f else agc = 1f }
       }
       konusuyor = konus && mik != null && simdi - sonSes < 1600
