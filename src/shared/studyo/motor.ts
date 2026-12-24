@@ -48,17 +48,18 @@ export async function kaliteSec(k: Kalite) { set({ kalite: k }); sakla(); if (d.
 export const kayitKaliteSec = (k: KayitKalite) => { set({ kayitKalite: k }); sakla(); };
 
 // ---- Motoru aç, kapat ------------------------------------------------------
-let aboneler: { remove(): void }[] = [], acilis: Promise<void> | null = null, devam: { k: string; ms: number; calsin: boolean } | null = null, odakSoylendi = false;
+let aboneler: { remove(): void }[] = [], acilis: Promise<void> | null = null, devam: { k: string; ms: number; calsin: boolean } | null = null, odakSoylendi = false, konusAni = 0;
 export const hazirla = (kanalId: string, kanalAd: string): Promise<void> => (acilis ??= hazirlaIc(kanalId, kanalAd).finally(() => { acilis = null; }));
 async function hazirlaIc(kanalId: string, kanalAd: string) {
   if (!M) throw new Mesaj('Yayın stüdyosu bu cihazda çalışmıyor.');
   await oku(); if (!d.hazir) await gorselOku().catch(() => {}); if (d.hazir && d.kanalId === kanalId) return; if (d.hazir) { if (d.yayin || d.giriyor) throw new Mesaj(`Şu an ${d.kanalAd} kanalında yayındasın. Önce o yayını bitir.`); await kapat(); }
   await bildirimIzni();
   kilit.yayinda = true; kilit.birak = () => { if (d.yayin || d.giriyor || d.kayitta) return false; void kapat(); return true; }; radio.stop(); tekSes.kuranDur(); aboneler.forEach((a) => a.remove()); aboneler = [
-    M.addListener('olcu', (e: Olcu & { konus: boolean; acikMik: boolean; kayit: number }) => { olcu = e; os.forEach((f) => f(e)); uyandir(); if (e.konus !== d.konus || e.acikMik !== d.mikAcik || e.kulaklik !== d.kulaklik || e.caliyor !== d.caliyor) { const kapandi = d.konus && !e.konus; set({ konus: e.konus, mikAcik: e.acikMik, kulaklik: e.kulaklik, caliyor: e.caliyor }); if (kapandi) bildirDurum({ mik: false }); } }),
+    M.addListener('olcu', (e: Olcu & { konus: boolean; acikMik: boolean; kayit: number }) => { olcu = e; os.forEach((f) => f(e)); uyandir(); const konus = Date.now() - konusAni < 900 ? d.konus : e.konus; // düğmeye yeni basıldıysa yoldaki eski ölçüm onu geri almasın
+      if (konus !== d.konus || e.acikMik !== d.mikAcik || e.kulaklik !== d.kulaklik || e.caliyor !== d.caliyor) { const degisti = d.konus !== konus; set({ konus, mikAcik: e.acikMik, kulaklik: e.kulaklik, caliyor: e.caliyor }); if (degisti) void bildirDurum({ mik: konus }); } }),
     M.addListener('dilim', (e: { yol: string; ms: number }) => { sirada.push({ yol: e.yol, ms: e.ms, disc, at: Date.now() }); if (sirada.length > EN_COK) { const at = sirada.splice(0, sirada.length - 2); at.forEach((x) => sil(x.yol)); disc++; sirada.forEach((x) => { x.disc = disc; }); } set({ bekleyen: d.yayin ? sirada.length : 0 }); void pompa(nesil); }),
     M.addListener('parca', (e: { durum: string; kimlik?: string; mesaj?: string }) => parca(e)),
-    M.addListener('mikrofon', (e: { acik: boolean; hata?: string }) => { if (e.acik) set({ mikHata: null }); else { set({ konus: false, mikAcik: false, mikHata: `Mikrofon açılamadı (${e.hata ?? 'bilinmiyor'}). Başka bir uygulama kullanıyor olabilir, tekrar dokun.` }); ortamKapandi(); bildirDurum({ mik: false }); } }),
+    M.addListener('mikrofon', (e: { acik: boolean; hata?: string }) => { if (e.acik) set({ mikHata: null }); else { set({ konus: false, mikAcik: false, mikHata: e.hata === 'izin verilmedi' ? 'Mikrofon izni verilmedi. Adres çubuğundaki simgeye dokun, mikrofona izin ver, sonra yeniden KONUŞ’a bas.' : `Mikrofon açılamadı (${e.hata ?? 'bilinmiyor'}). Başka bir uygulama kullanıyor olabilir, tekrar dokun.` }); ortamKapandi(); bildirDurum({ mik: false }); } }),
     M.addListener('durum', (e: { neden: string }) => { set({ konus: false, ...(e.neden === 'arama' ? { uyari: 'Telefon görüşmesi başladı, mikrofon kapatıldı. Müzik yayında sürüyor.' } : {}) }); if (e.neden === 'acil') ortamKapandi(); bildirDurum({ mik: false }); }),
     M.addListener('uygulama', (e: { acik: boolean; neden?: string }) => { set({ uygulama: false, ...(e.neden === 'sistem' ? { uyari: web ? 'Paylaşılan sekmenin sesi durdu.' : 'Uygulama sesi durdu: ekran kilitlenince ya da paylaşım kapatılınca Android bu sesi keser.' } : {}) }); }),
     // Başka uygulama ses çalınca yayındaki müzik durmaz; yalnızca bu telefonda duyulmaz. Bir yayında bir kez söylenir.
@@ -74,7 +75,7 @@ async function hazirlaIc(kanalId: string, kanalAd: string) {
 }
 const ortamKapandi = () => { if (d.ayar.kanal.ortam.acik) set({ ayar: { ...d.ayar, kanal: { ...d.ayar.kanal, ortam: { ...d.ayar.kanal.ortam, acik: false } } } }); };
 export async function kapat() {
-  if (!M || !d.hazir) return; if (d.kayitta) await kayitBitir().catch(() => null); nesil++; const p = d.liste[d.sira]; devam = p ? { k: p.k, ms: olcu.konum, calsin: d.caliyor && !d.uygulama } : null; await M.durdur().catch(() => {}); aboneler.forEach((a) => a.remove()); aboneler = []; sirada.forEach((x) => sil(x.yol)); sirada = []; deactivateKeepAwake('konsol'); kilit.yayinda = false; kilit.birak = null; olcu = BOS; os.forEach((f) => f(BOS)); ortamKapandi();
+  if (!M || !d.hazir) return; if (d.kayitta) await kayitBitir().catch(() => null); nesil++; const p = d.liste[d.sira]; devam = p ? { k: p.k, ms: olcu.konum, calsin: d.caliyor && !d.uygulama } : null; await M.durdur().catch(() => {}); aboneler.forEach((a) => a.remove()); aboneler = []; sirada.forEach((x) => sil(x.yol)); sirada = []; void Promise.resolve(deactivateKeepAwake('konsol')).catch(() => {}); kilit.yayinda = false; kilit.birak = null; olcu = BOS; os.forEach((f) => f(BOS)); ortamKapandi();
   set({ hazir: false, kanalId: null, yayin: null, giriyor: false, konus: false, mikAcik: false, caliyor: false, yukleniyor: false, bekleyen: 0, koptu: false, gecikme: null, kayitta: false, uygulama: false });
 }
 
@@ -147,11 +148,11 @@ export async function gorselSec(g: string | null) { const o = d.gorsel; set({ go
 
 // ---- Mikrofon --------------------------------------------------------------
 export async function konus(ac: boolean) {
-  if (!M || !d.hazir) throw new Mesaj('Önce masayı aç.'); if (ac) { await izin(); if (!d.ayar.kanal.mikrofon.acik) kanalAyar('mikrofon', { acik: true }); } set({ konus: ac, mikHata: null }); M.konus(ac); void bildirDurum({ mik: ac });
+  if (!M || !d.hazir) throw new Mesaj('Önce masayı aç.'); if (ac) { await izin(); if (!d.ayar.kanal.mikrofon.acik) kanalAyar('mikrofon', { acik: true }); } konusAni = Date.now(); set({ konus: ac, mikHata: null }); M.konus(ac); void bildirDurum({ mik: ac });
 }
 /** Çevre sesi yalnızca kullanıcının açık onayından sonra çağrılır. */
 export async function ortamAc(ac: boolean) { if (ac) await izin(); kanalAyar('ortam', { acik: ac }); }
-export function acilSessiz() { set({ konus: false }); M?.acilSessiz(); ortamKapandi(); void bildirDurum({ mik: false }); }
+export function acilSessiz() { konusAni = Date.now(); set({ konus: false }); M?.acilSessiz(); ortamKapandi(); void bildirDurum({ mik: false }); }
 export const uyariSil = () => set({ uyari: null });
 
 // ---- Başka uygulamanın sesi (Android 10 ve üstü) ---------------------------

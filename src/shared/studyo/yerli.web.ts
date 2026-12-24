@@ -1,3 +1,4 @@
+import { Mesaj } from '../api';
 import type { Yerli } from './yerliTur';
 // Bilgisayar ve iPhone tarayıcısındaki ses mikseri. Karıştırma ve otomatik kısma public/ses/mikser.js içinde, telefondakiyle aynı hesapla yapılır.
 // Yayın sesi AAC'ye çevrilir ve telefondakiyle aynı parçalar üretilir; dinleyen taraf yayının nereden geldiğini fark etmez.
@@ -13,50 +14,56 @@ const yolla = (m: Record<string, unknown>) => dugum?.port.postMessage(m);
 const yeniCtx = () => { let c = new AudioContext({ latencyHint: 'interactive' }); if (c.sampleRate !== 44100 && c.sampleRate !== 48000) { void c.close(); c = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 }); } return c; };
 const oturum = (tur: 'playback' | 'play-and-record') => { try { const s = (navigator as unknown as { audioSession?: { type: string } }).audioSession; if (s) s.type = tur; } catch { /* yalnızca iPhone */ } };
 /** Tarayıcı, sesi ancak bir dokunuştan sonra açar. İlk dokunuşta ses motoru ve iki müzik çalar uyandırılır. */
-const uyandir = () => { if (!calisiyor || !ctx) return; if (ctx.state !== 'running') void ctx.resume().catch(() => {}); for (const e of calarlar) if (!e.acildi) { e.acildi = true; if (!e.k) { e.el.src = SESSIZ; void e.el.play().then(() => { if (!e.k) e.el.pause(); }).catch(() => { e.acildi = false; }); } } if (bekleyen && calarlar[ak]?.k) { bekleyen = false; void calarlar[ak].el.play().catch(() => { bekleyen = true; }); } };
+const uyandir = () => { if (!calisiyor || !ctx) return; if (ctx.state !== 'running') void ctx.resume().catch(() => {}); for (const e of calarlar) if (!e.acildi) { e.acildi = true; if (!e.k) { e.el.src = SESSIZ; void e.el.play().then(() => { if (!e.k) e.el.pause(); }).catch(() => { e.acildi = false; }); } } if (bekleyen && calarlar[ak]?.k) { bekleyen = false; void oynatEl(calarlar[ak]); } };
 async function basla() {
   if (calisiyor) return; const c = (ctx ??= yeniCtx()); modul ??= c.audioWorklet.addModule(`${YOL}mikser.js?v=${SURUM}`); try { await modul; } catch (e) { modul = null; throw e; }
   const d = new AudioWorkletNode(c, 'nur-mikser', { numberOfInputs: 5, numberOfOutputs: 1, outputChannelCount: [2] }); d.connect(c.destination); dugum = d; d.port.onmessage = posta; d.onprocessorerror = () => bildir('hata', { nerede: 'mikser', mesaj: 'ses iş parçacığı durdu' });
   if (!calarlar.length) calarlar = [calar(c), calar(c)]; calarlar.forEach((x) => x.dugum.connect(d, 0, 0)); konus = false; ortam = false; calisiyor = true; sonOlcu = 0; oturum('playback'); if (c.state !== 'running') void c.resume().catch(() => {});
-  ['pointerup', 'touchend', 'keydown'].forEach((a) => window.addEventListener(a, uyandir, true)); document.addEventListener('visibilitychange', gorunum); navigator.mediaDevices.addEventListener?.('devicechange', kulaklikBak); window.addEventListener('beforeunload', cikis); void kulaklikBak();
+  ['pointerup', 'touchend', 'keydown'].forEach((a) => window.addEventListener(a, uyandir, true)); document.addEventListener('visibilitychange', gorunum); navigator.mediaDevices.addEventListener?.('devicechange', kulaklikBak); window.addEventListener('beforeunload', cikis); void kulaklikBak(); void ekranAcik(); sekmeKilidi();
+  c.onstatechange = () => { if (calisiyor && c.state !== 'running' && !document.hidden) void c.resume().catch(() => {}); };
 }
 async function durdur() {
-  if (!calisiyor) return; konus = false; ortam = false; await uygulamaKapat(null); await yayinDurdur(); await kayitDurdur(); calisiyor = false; mikKapat(); calarlar.forEach((x) => { bosalt(x); x.dugum.disconnect(); }); efektSus(); yolla({ dur: true }); dugum?.disconnect(); dugum = null; void ctx?.suspend().catch(() => {});
+  if (!calisiyor) return; konus = false; ortam = false; await uygulamaKapat(null); await yayinDurdur(); await kayitDurdur(); calisiyor = false; mikKapat(); calarlar.forEach((x) => { bosalt(x); x.dugum.disconnect(); }); efektSus(); yolla({ dur: true }); dugum?.disconnect(); dugum = null; void ctx?.suspend().catch(() => {}); birakKilit?.(); birakKilit = null; void uyanik?.release().catch(() => {}); uyanik = null;
   ['pointerup', 'touchend', 'keydown'].forEach((a) => window.removeEventListener(a, uyandir, true)); document.removeEventListener('visibilitychange', gorunum); navigator.mediaDevices.removeEventListener?.('devicechange', kulaklikBak); window.removeEventListener('beforeunload', cikis); if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
 }
-const gorunum = () => { if (!document.hidden) uyandir(); };
+const gorunum = () => { if (!document.hidden) { uyandir(); void ekranAcik(); } };
+/** Yayın masası açıkken ekran kendiliğinden kapanmaz (iPhone'da ekran kapanınca tarayıcı sesi durdurur). Sekme arkadayken tarayıcı sayfayı uyutmasın diye kilit tutulur. */
+let uyanik: WakeLockSentinel | null = null, birakKilit: (() => void) | null = null;
+const ekranAcik = async () => { try { if (calisiyor && !uyanik && !document.hidden) { uyanik = await navigator.wakeLock.request('screen'); uyanik.addEventListener('release', () => { uyanik = null; }); } } catch { /* desteklemiyor */ } };
+const sekmeKilidi = () => { if (!birakKilit) void navigator.locks?.request('nur-yayin', { mode: 'shared' }, () => new Promise<void>((r) => { birakKilit = r; })).catch(() => {}); };
 /** Yayındayken sekme yanlışlıkla kapanmasın. */
 const cikis = (e: BeforeUnloadEvent) => { if (yayin || kayit) { e.preventDefault(); e.returnValue = ''; } };
 const kulaklikBak = async () => { try { const l = (await navigator.mediaDevices.enumerateDevices()).filter((x) => x.kind === 'audiooutput'); const v = l.find((x) => x.deviceId === 'default') ?? l[0]; const k = !!v?.label && /head|kulak|ear|buds|airpods/i.test(v.label); if (k !== kulaklik) { kulaklik = k; yolla({ kulaklik }); } } catch { /* ad görünmüyorsa kulaklık yok sayılır */ } };
 type Olc = { m: number; v: number; u: number; o: number; e: number; c: number; anlik: number; konus: boolean; acikMik: boolean; konusuyor: boolean; algi: boolean; ham: number; esik: number; uygSes: number };
 function posta({ data }: MessageEvent<{ pcm?: ArrayBuffer; olcu?: Olc }>) {
   if (data.pcm) { yayin?.ver(data.pcm.slice(0)); kayit?.ver(data.pcm); return; } if (!data.olcu) return; const n = Date.now(); if (sonOlcu && n - sonOlcu > 5000) bildir('dondu', { ms: n - sonOlcu }); sonOlcu = n; const { uygSes, ...o } = data.olcu, x = calarlar[ak];
-  bildir('olcu', { ...o, caliyor: caliyor || yukleniyor, konum: x?.k ? x.el.currentTime * 1000 : 0, sure: x?.k && isFinite(x.el.duration) ? x.el.duration * 1000 : 0, kulaklik, kayit: kayitBas ? n - kayitBas : 0, uyg: !uyg ? 'kapali' : uygSes < 3000 ? 'geliyor' : 'bekliyor', odak: true });
+  bildir('olcu', { ...o, konus, acikMik: !!mikAkis, caliyor: caliyor || yukleniyor, konum: x?.k ? x.el.currentTime * 1000 : 0, sure: x?.k && isFinite(x.el.duration) ? x.el.duration * 1000 : 0, kulaklik, kayit: kayitBas ? n - kayitBas : 0, uyg: !uyg ? 'kapali' : uygSes < 3000 ? 'geliyor' : 'bekliyor', odak: true });
 }
 
 // ---- Müzik: iki çalar, sıradaki parça önceden hazırlanır ----------------------
-type Calar = { el: HTMLAudioElement; dugum: MediaElementAudioSourceNode; k: string | null; acildi: boolean };
+/** ister: çalması isteniyor. Telefon araya girip duraklatırsa (mikrofon açılışı, çağrı) kendiliğinden sürdürülür. */
+type Calar = { el: HTMLAudioElement; dugum: MediaElementAudioSourceNode; k: string | null; acildi: boolean; ister: boolean; dene: number };
 const SESSIZ = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 let calarlar: Calar[] = [], ak = 0, caliyor = false, yukleniyor = false, bekleyen = false;
 const akis = (c: boolean, y: boolean) => { caliyor = c; yukleniyor = y; yolla({ akiyor: c }); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = c || y ? 'playing' : 'paused'; };
 function calar(c: AudioContext): Calar {
-  const el = new Audio(); el.crossOrigin = 'anonymous'; el.preload = 'auto'; const x: Calar = { el, dugum: c.createMediaElementSource(el), k: null, acildi: false }; const ben = () => x.k !== null && calarlar[ak] === x;
-  el.addEventListener('playing', () => { if (!ben()) return; akis(true, false); bildir('parca', { durum: 'caliyor' }); });
-  el.addEventListener('pause', () => { if (!ben() || el.ended) return; akis(false, false); bildir('parca', { durum: 'durdu' }); });
+  const el = new Audio(); el.crossOrigin = 'anonymous'; el.preload = 'auto'; const x: Calar = { el, dugum: c.createMediaElementSource(el), k: null, acildi: false, ister: false, dene: 0 }; const ben = () => x.k !== null && calarlar[ak] === x;
+  el.addEventListener('playing', () => { if (!ben()) return; setTimeout(() => { if (!el.paused) x.dene = 0; }, 8000); akis(true, false); bildir('parca', { durum: 'caliyor' }); });
+  el.addEventListener('pause', () => { if (!ben() || el.ended || !el.paused) return; if (x.ister && x.dene < 6) { x.dene++; akis(false, true); setTimeout(() => { if (ben() && x.ister && el.paused) void oynatEl(x); }, 60 + x.dene * 120); return; } akis(false, false); bildir('parca', { durum: 'durdu' }); });
   el.addEventListener('waiting', () => { if (!ben() || el.paused) return; akis(false, true); bildir('parca', { durum: 'yukleniyor' }); });
   el.addEventListener('ended', () => { if (!ben()) return; const y = calarlar[1 - ak]; akis(false, false); if (y.k) { bosalt(x); ak = 1 - ak; bildir('parca', { durum: 'gecti', kimlik: y.k }); void oynatEl(y); } else bildir('parca', { durum: 'bitti' }); });
   el.addEventListener('error', () => { if (!ben()) { if (x.k) bosalt(x); return; } akis(false, false); bildir('parca', { durum: 'hata', mesaj: el.error?.message ?? 'okunamadı', kimlik: x.k }); });
   return x;
 }
-const bosalt = (x: Calar) => { x.k = null; x.el.pause(); x.el.removeAttribute('src'); x.el.load(); };
+const bosalt = (x: Calar) => { x.k = null; x.ister = false; x.el.pause(); x.el.removeAttribute('src'); x.el.load(); };
 const kur = (x: Calar, url: string, kimlik: string) => { x.k = kimlik; x.el.src = url; x.el.load(); };
-async function oynatEl(x: Calar) { yukleniyor = true; try { await x.el.play(); } catch (e) { if ((e as Error).name === 'NotAllowedError') { bekleyen = true; akis(false, false); bildir('parca', { durum: 'durdu' }); } } }
+async function oynatEl(x: Calar) { yukleniyor = true; x.ister = true; try { await x.el.play(); } catch (e) { if ((e as Error).name === 'NotAllowedError') { bekleyen = true; x.ister = false; akis(false, false); bildir('parca', { durum: 'durdu' }); } } }
 function cal(url: string, kimlik: string, konum: number, oynasin: boolean) {
-  const x = calarlar[ak], y = calarlar[1 - ak]; if (!x) return; bekleyen = false; x.k = null; x.el.pause(); if (y.k) bosalt(y); kur(x, url, kimlik); akis(false, oynasin);
+  const x = calarlar[ak], y = calarlar[1 - ak]; if (!x) return; bekleyen = false; x.k = null; x.ister = false; x.dene = 0; x.el.pause(); if (y.k) bosalt(y); kur(x, url, kimlik); akis(false, oynasin);
   if (konum > 500) { const f = () => { x.el.removeEventListener('loadedmetadata', f); if (x.k === kimlik) x.el.currentTime = konum / 1000; }; x.el.addEventListener('loadedmetadata', f); } if (oynasin) void oynatEl(x);
 }
 function sonraki(url: string | null, kimlik: string | null) { const y = calarlar[1 - ak]; if (!y || (kimlik && y.k === kimlik && y.el.src === url)) return; if (url && kimlik) kur(y, url, kimlik); else if (y.k) bosalt(y); }
-function oynat(ac: boolean) { const x = calarlar[ak]; if (!x?.k) return; bekleyen = false; if (ac) void oynatEl(x); else x.el.pause(); }
+function oynat(ac: boolean) { const x = calarlar[ak]; if (!x?.k) return; bekleyen = false; if (ac) { x.dene = 0; void oynatEl(x); } else { x.ister = false; x.el.pause(); } }
 
 // ---- Mikrofon: kapalıyken aygıt da kapalıdır -----------------------------------
 let mikAkis: MediaStream | null = null, mikDugum: MediaStreamAudioSourceNode | null = null, mikSira: Promise<void> = Promise.resolve(), gurultu = true, yankiEngel = true;
@@ -71,7 +78,8 @@ const mikDenetle = () => (mikSira = mikSira.then(async () => {
   } catch (e) { konus = false; ortam = false; yolla({ konus: false }); oturum('playback'); const ad = (e as Error).name; bildir('mikrofon', { acik: false, hata: ad === 'NotAllowedError' ? 'izin verilmedi' : ad === 'NotFoundError' ? 'mikrofon bulunamadı' : ad === 'NotReadableError' ? 'başka uygulama kullanıyor' : ad }); }
 }));
 export async function mikIzni() {
-  try { const p = await navigator.permissions?.query({ name: 'microphone' as PermissionName }); if (p?.state === 'granted') return; if (p?.state === 'denied') throw new Error('mikrofon-izni'); } catch (e) { if ((e as Error).message === 'mikrofon-izni') throw e; }
+  const p = await Promise.resolve(navigator.permissions?.query({ name: 'microphone' as PermissionName })).catch(() => null);
+  if (p?.state === 'denied') throw new Mesaj('Mikrofon izni kapalı. Adres çubuğundaki simgeye dokun ve mikrofona izin ver.'); // sorulmadıysa tarayıcı KONUŞ'a basınca kendi sorar
 }
 
 // ---- Başka sekmenin sesi (bilgisayar): tarayıcının kendi paylaşım penceresiyle -----
@@ -80,7 +88,7 @@ async function uygulamaAc(): Promise<string | null> {
   if (!ctx || !dugum) return 'masa kapalı'; await uygulamaKapat(null); let s: MediaStream;
   try { s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', selfBrowserSurface: 'exclude' } as DisplayMediaStreamOptions); } catch (e) { return (e as Error).name === 'NotAllowedError' ? 'vazgeçildi' : (e as Error).message; }
   const a = s.getAudioTracks()[0]; s.getVideoTracks().forEach((t) => t.stop()); if (!a) return 'pencerede “Sekme sesini de paylaş” seçilmedi'; // görüntü hiç kullanılmaz
-  uyg = new MediaStream([a]); uygDugum = ctx.createMediaStreamSource(uyg); uygDugum.connect(dugum, 0, 1); a.onended = () => void uygulamaKapat('sistem'); calarlar[ak]?.el.pause(); return null;
+  uyg = new MediaStream([a]); uygDugum = ctx.createMediaStreamSource(uyg); uygDugum.connect(dugum, 0, 1); a.onended = () => void uygulamaKapat('sistem'); oynat(false); return null;
 }
 async function uygulamaKapat(neden: string | null) { if (!uyg) return; uygDugum?.disconnect(); uygDugum = null; uyg.getTracks().forEach((t) => { t.onended = null; t.stop(); }); uyg = null; bildir('uygulama', { acik: false, neden }); }
 
@@ -152,7 +160,7 @@ const mikser: Yerli = {
   mikrofonAyari: (g, y, kapi, otoSes, yanki) => { yolla({ k: { kapi, otoSes, yanki } }); if (g !== gurultu || y !== yankiEngel) { gurultu = g; yankiEngel = y; if (mikAkis) { mikKapat(); void mikDenetle(); } } }, yerelSes: (yerel) => yolla({ yerel }),
   cal, sonraki, oynat, git: (ms) => { const x = calarlar[ak]; if (x?.k) x.el.currentTime = ms / 1000; }, sus: () => { calarlar.forEach((x) => { if (x.k) bosalt(x); }); akis(false, false); },
   parcaAdi: (ad) => { if (!('mediaSession' in navigator)) return; navigator.mediaSession.metadata = new MediaMetadata({ title: ad, artist: 'Nur Dini Sohbet' }); navigator.mediaSession.setActionHandler('nexttrack', () => bildir('kumanda', { ne: 'sonraki' })); navigator.mediaSession.setActionHandler('previoustrack', () => bildir('kumanda', { ne: 'onceki' })); navigator.mediaSession.setActionHandler('play', () => oynat(true)); navigator.mediaSession.setActionHandler('pause', () => oynat(false)); },
-  efekt: (ad) => void efekt(ad), efektSus, uygulamaDestek: () => !MOBIL && !!navigator.mediaDevices?.getDisplayMedia, uygulamaAc, uygulamaKapat: () => uygulamaKapat(null),
+  efekt: (ad) => void efekt(ad), efektSus, uygulamaDestek: () => !MOBIL && /Chrom/.test(navigator.userAgent) && !!navigator.mediaDevices?.getDisplayMedia, uygulamaAc, uygulamaKapat: () => uygulamaKapat(null),
   pilSerbest: () => true, pilIste: async () => {}, xiaomi: () => false, pilSayfasi: async () => {}, yarimYayin: () => null,
   addListener: (ad, f) => { if (!aboneler.has(ad)) aboneler.set(ad, new Set()); aboneler.get(ad)!.add(f); return { remove: () => { aboneler.get(ad)?.delete(f); } }; },
 };

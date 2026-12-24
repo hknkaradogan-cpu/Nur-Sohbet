@@ -33,6 +33,9 @@ jobs:
           APP_VARIANT=$V EXPO_PUBLIC_VARIANT=$V EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_KEY="$ANON_KEY" npx expo export --platform web --output-dir dist-$V && node scripts/web-son.mjs dist-$V $V
       - name: Tarayıcı
         run: set -o pipefail; mkdir -p kanit; F=0; xvfb-run -a node scripts/web-e2e.mjs $V 2>&1 | tee kanit/web.log || F=1; (sudo apt-get install -y -qq pulseaudio && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink sink_name=n) >/dev/null 2>&1; pactl info | grep -i default; xvfb-run -a node scripts/web-e2e.mjs $V sekme 2>&1 | tee -a kanit/web.log || F=1; node --experimental-strip-types scripts/e2e.ts olc-karar 2>&1 | tee -a kanit/web.log || F=1; exit $F
+      - name: iPhone motoru
+        if: matrix.taraf == 'user' && !cancelled()
+        run: set -o pipefail; mkdir -p kanit; npm i --no-save playwright@1 ffmpeg-static >/dev/null && npx playwright install --with-deps webkit >/dev/null 2>&1; node scripts/web-iphone.mjs 2>&1 | tee kanit/iphone.log
       - if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: cp /tmp/olc.json kanit/ 2>/dev/null || true; docker logs supabase_edge_runtime_nur-sohbet > kanit/fonksiyon.log 2>&1 || true; zip -qr kanit.zip kanit; gh release create "web-${{ github.run_number }}-$V" kanit.zip --draft --title "Web ${{ github.run_number }} $V" --notes "Tarayıcı sınaması" || true
