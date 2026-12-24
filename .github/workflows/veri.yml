@@ -1,8 +1,10 @@
 name: Kur'an verisi denetimi
 on: { push: { branches: [veri2] } }
-permissions: { contents: read, actions: read }
+permissions: { contents: write, actions: read }
+concurrency: { group: veri2, cancel-in-progress: true }
 jobs:
   hizala:
+    if: "!contains(github.event.head_commit.message, '[veri]')"
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy: { fail-fast: false, matrix: { k: ['mishary-alafasy/r1', 'abdulbasit-abdulsamad/r3', 'mahmoud-husary/r1'] } }
@@ -13,3 +15,15 @@ jobs:
       - run: pip install -q numpy numba imageio-ffmpeg && python3 kelime2.py '${{ matrix.k }}'; ls -la sinama
       - uses: actions/upload-artifact@v4
         with: { name: 'c3-${{ strategy.job-index }}', path: sinama }
+  topla:
+    needs: hizala
+    if: always() && needs.hizala.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: gelen }
+      - run: |
+          mkdir -p denetim; find gelen -name '*.json' | while read f; do gzip -9c "$f" > "denetim/$(basename $f).gz"; done; ls -la denetim
+          git config user.name "github-actions"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add denetim; git commit -qm "denetim [veri]"; git push -q
