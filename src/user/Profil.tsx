@@ -26,7 +26,7 @@ export function ProfilScreen() {
       <Satir n="megaphone" t="Telefon bildirimlerini aç" sub="Takip ettiğin kanallar, dua ve yeni sürüm" on={() => { void enableNotifications().then((ok) => toast(ok ? 'Bildirimler açık.' : 'Bildirim izni verilmedi. Telefon ayarlarından açabilirsin.', !ok)); }} />
       <Satir n="download-simple" t="Güncellemeleri denetle" sub={`Sürüm ${myVersion()}`} on={() => { checkUpdate().then((u) => toast(u ? `Yeni sürüm hazır: ${u.version}. Uygulamayı kapatıp açınca kurabilirsin.` : 'En güncel sürümü kullanıyorsun.')).catch((e) => toast(hata(e), true)); }} /></Card>
     <Card><Toggle title="Hareketleri azalt" sub="Eski telefonlarda daha akıcı çalışır." value={p.lite} onChange={(v) => setPref({ lite: v })} /></Card>
-    <Card style={{ paddingVertical: 4 }}><Satir n="shield-check" t="Topluluk kuralları" on={() => nav.navigate('Metin', { doc: 'kurallar' })} /><Satir n="lock-simple" t="Gizlilik politikası" on={() => nav.navigate('Metin', { doc: 'gizlilik' })} /><Satir n="info" t="Kullanım koşulları" on={() => nav.navigate('Metin', { doc: 'kosullar' })} /></Card>
+    <Card style={{ paddingVertical: 4 }}><Satir n="shield-check" t="Topluluk kuralları" on={() => nav.navigate('Metin', { doc: 'kurallar' })} /><Satir n="lock-simple" t="Gizlilik politikası" on={() => nav.navigate('Metin', { doc: 'gizlilik' })} /><Satir n="info" t="Kullanım koşulları" on={() => nav.navigate('Metin', { doc: 'kosullar' })} /><Satir n="book-open-text" t="Kaynaklar" on={() => nav.navigate('Metin', { doc: 'kaynaklar' })} /></Card>
     {a.session ? <Btn kind="line" icon="sign-out" title="Çıkış yap" onPress={a.signOut} /> : null}</Screen>;
 }
 export function HesapScreen() {

@@ -7,11 +7,11 @@ Dua istekleri: İçinde sağlık ve inançla ilgili hassas bilgiler olabilir. Ya
 
 Sohbet kanalı ve mikrofon: Kanal kurarsan kanal adın, açıklaman ve yayının herkese açıktır. Mikrofon yalnızca sen “Mikrofonla konuş” dediğinde çalışır. Canlı ses parçaları yayından kısa süre sonra silinir.
 
-Konum: Konum bilgisi toplamayız. Namaz vakitleri, seçtiğin şehre göre telefonunda hesaplanır.
+Konum: Yalnızca “Bulunduğum yeri kullan” dediğinde sorulur ve en yakın ilçeyi bulmak için telefonunda kullanılır. Bize gönderilmez, sunucuda tutulmaz. Yurt dışındaysan yerin adını telefonunun kendi konum hizmeti bulur. Yerini listeden de seçebilirsin; vakitler her durumda telefonunda hesaplanır.
 
 Saklama: Verilerin Avrupa Birliği içinde (Frankfurt) barındırılan Supabase altyapısında tutulur. Yayın sohbeti mesajları 30 gün sonra silinir. Verilerini satmayız, reklam için kullanmayız.
 
-Üçüncü taraflar: Kur'an tilaveti mp3quran.net ve everyayah.com üzerinden, YouTube videoları YouTube'un kendi oynatıcısında açılır. Güncellemeler GitHub üzerinden indirilir. Bu hizmetler IP adresini görebilir.
+Üçüncü taraflar: Kur'an tilaveti mp3quran.net üzerinden, YouTube videoları YouTube'un kendi oynatıcısında açılır. Güncellemeler ve yurt dışı şehir listeleri GitHub üzerinden indirilir. Bu hizmetler IP adresini görebilir.
 
 Hakların: Verilerine erişme, düzeltme ve silme hakkın var. Profil bölümündeki “Hesabımı sil” ile hesabını ve sana ait tüm verileri kalıcı olarak silebilirsin.`],
   kosullar: ['Kullanım koşulları', `Bu metin taslaktır; yayın öncesinde bir hukukçu tarafından gözden geçirilmelidir.
@@ -34,4 +34,19 @@ Reklam, bağış toplama ve kişisel bilgi paylaşımı yasaktır.
 Emin olmadığın dini bilgiyi kesinmiş gibi yazma.
 
 Seni rahatsız eden mesajı şikâyet et ya da kişiyi engelle.`],
+  kaynaklar: ['Kaynaklar', `Kur'an metni: Kral Fahd Kur'an Basım Kompleksi metni, Kur'an Ansiklopedisi (QuranEnc.com). quran-json paketiyle alındı, CC BY 4.0.
+
+Türkçe meal: Dr. Ali Özek ve arkadaşları, Rowad Tercüme Merkezi denetiminde. Kaynak: QuranEnc.com, sürüm 1.0.1. Metin değiştirilmeden kullanılır.
+
+Tilavet ve ayet zamanları: mp3quran.net. Kayıtların hakları okuyuculara aittir.
+
+Kelime zamanları: quran-align (cpfair, CC BY 4.0) verisi bu kayıtlara uyarlandı; bazı okuyucularda ses karşılaştırmasıyla bulundu.
+
+Ezan sesi: “Beautiful adhan”, Adam-synagda, Wikimedia Commons, CC0.
+
+Ezan vakitleri: Diyanet İşleri Başkanlığı'nın yöntemiyle telefonunda hesaplanır, resmî takvim değildir. Birkaç dakika fark olabilir.
+
+Şehir listesi: Countries States Cities Database (dr5hn), ODbL 1.0; düzeltilmiş ve kısaltılmıştır.
+
+Simgeler: Phosphor (MIT). Yazı tipleri: Cinzel, Figtree, Amiri Quran (OFL).`],
 } as const;
