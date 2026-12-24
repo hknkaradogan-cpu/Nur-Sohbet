@@ -75,7 +75,7 @@ ak kanalmesaj; shot 7-kanal-mesaj
 echo "yayinda: $(sql "select c.name||' '||s.mode from radio_streams s join radio_channels c on c.id=s.channel_id where s.status<>'ended'" | tr '\n' ';')"
 ak anasayfa; shot 8-anasayfa
 # Yayıncı sessizken dinleyici ne görüyor? Yayın bitince ve dinleyici durdurunca oynatıcı ses listesini sormayı bırakıyor mu?
-S() { sql "select coalesce(sum(calls),0) from extensions.pg_stat_statements where query ilike '%radio_playlist%'"; }
+S() { sql "select coalesce(sum(calls),0) from extensions.pg_stat_statements where query ilike '%radio_playlist%' or query ilike '%radyo.m3u8%'"; }
 adb shell am force-stop com.nursohbet.app; node --experimental-strip-types scripts/e2e.ts canli 110 & Y=$!; sleep 9; ak dinle; Z=$(S); echo "dinlerken istek sayısı: $Z"; [ "$Z" -ge 3 ] || { F=1; echo "KALDI: istek sayacı"; }
 wait $Y || F=1; ak dinle-bitti; sleep 12; A=$(S); sleep 45; B=$(S); echo "yayın bittikten sonra 45 sn'de istek: $((B-A))"; [ $((B-A)) -le 1 ] || { F=1; echo "KALDI: yayın bitince istek sürüyor"; }
 node --experimental-strip-types scripts/e2e.ts canli 120 & Y=$!; ak dinle-dur; sleep 6; A=$(S); sleep 30; B=$(S); echo "durdurduktan sonra 30 sn'de istek: $((B-A))"; [ $((B-A)) -le 1 ] || { F=1; echo "KALDI: durdurunca istek sürüyor"; }; wait $Y || F=1
