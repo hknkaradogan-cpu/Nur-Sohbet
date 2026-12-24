@@ -61,26 +61,28 @@ export class KonusmaAlgi {
 }
 
 const kanal = (acik, ses) => ({ acik, ses, tepe: 0, g: 0 });
-const ILERI = 3;
+const ILERI = 3, HEDEF = .14, TAVAN = .7;
+const tavan = (t) => (t > TAVAN ? TAVAN / t : 1);
 /** Beş kanalı tek yayına karıştırır; konuşma sürerken müziği yumuşakça kısar (sidechain). Müzik hiç durmaz, yalnızca düzeyi değişir. */
 export class Karistirici {
   constructor(SR) {
     this.SN = BLOK / SR; this.muzik = kanal(true, 90); this.mikrofon = kanal(true, 85); this.uyari = kanal(true, 60); this.ortam = kanal(false, 50); this.efekt = kanal(true, 40);
     this.kisAcik = true; this.kisSeviye = 20; this.akilli = true; this.atak = 150; this.birak = 1000; this.bekle = 800; this.kapi = true; this.otoSes = true; this.yanki = 0;
     this.algi = new KonusmaAlgi(this.SN); this.konus = false; this.konusuyor = false; this.anlik = 90; this.acil = false;
-    this.kis = 0; this.gN = kazanc(90); this.gD = kazanc(20); this.gA = 0; this.agc = 2; this.vg = 0; this.sonSes = 1e9;
-    this.yg = new YuksekGecis(SR); this.bMik = new KonusmaBandi(SR); this.bYer = new KonusmaBandi(SR); this.yn = new Yanki(); this.sn = new Sinirlayici(); this.gec = new Float32Array(BLOK * ILERI); this.gi = 0;
+    this.kis = 0; this.gN = kazanc(90); this.gD = kazanc(20); this.gA = 0; this.agc = 1.6; this.guc = HEDEF * HEDEF / 2.56; this.vg = 0; this.sonSes = 1e9;
+    this.yg = new YuksekGecis(SR); this.bMik = new KonusmaBandi(SR); this.bYer = new KonusmaBandi(SR); this.yn = new Yanki(); this.sn = new Sinirlayici(); this.gec = new Float32Array(BLOK * ILERI); this.gi = 0; this.tp = new Float32Array(ILERI + 1); this.vl = 1;
   }
-  mikSifirla() { this.algi.baslat(); this.vg = 0; this.sonSes = 1e9; this.gec.fill(0); }
+  mikSifirla() { this.algi.baslat(); this.vg = 0; this.sonSes = 1e9; this.gec.fill(0); this.tp.fill(0); }
   acilSustur() { this.acil = true; }
   baslat() { this.kis = 0; this.konusuyor = false; this.gN = kazanc(this.muzik.ses); this.gD = kazanc(Math.min(this.muzik.ses, this.kisSeviye)); this.anlik = this.muzik.ses; }
   isle(mus, muzikVar, ses, mikVar, uy, ef, yerel, cik) {
-    const { muzik, mikrofon, uyari, ortam, efekt, algi } = this, SN = this.SN; let top = 0, dar = 0, cal = 0;
-    if (mikVar) for (let i = 0; i < BLOK; i++) { const x = this.yg.isle(ses[i]); ses[i] = x; top += x * x; const b = this.bMik.isle(x); dar += b * b; if (yerel) { const y = this.bYer.isle(yerel[i]); cal += y * y; } }
+    const { muzik, mikrofon, uyari, ortam, efekt, algi } = this, SN = this.SN; let top = 0, dar = 0, cal = 0, mt = 0;
+    if (mikVar) for (let i = 0; i < BLOK; i++) { const x = this.yg.isle(ses[i]); ses[i] = x; top += x * x; const ax = x < 0 ? -x : x; if (ax > mt) mt = ax; const b = this.bMik.isle(x); dar += b * b; if (yerel) { const y = this.bYer.isle(yerel[i]); cal += y * y; } }
     else ses.fill(0);
-    if (this.acil) { this.acil = false; this.vg = 0; this.gec.fill(0); ses.fill(0); }
+    if (this.acil) { this.acil = false; this.vg = 0; this.gec.fill(0); ses.fill(0); this.tp.fill(0); mt = 0; }
+    const tp = this.tp; for (let j = 0; j < ILERI; j++) tp[j] = tp[j + 1]; tp[ILERI] = mt;
     const rms = Math.sqrt(top / BLOK), konusma = mikVar && algi.isle(Math.sqrt(dar / BLOK), cal / BLOK);
-    if (konusma) { this.sonSes = 0; if (this.otoSes) this.agc += (sinir(.13 / Math.max(rms, .001), 1, 6) - this.agc) * .02; else this.agc = 1; } else this.sonSes += SN * 1000;
+    if (konusma) { this.sonSes = 0; const g = rms * rms; this.guc += (g - this.guc) * (g > this.guc ? .06 : .02); if (this.otoSes) this.agc += (sinir(HEDEF / Math.sqrt(Math.max(this.guc, 1e-7)), .3, 6) - this.agc) * .08; else this.agc = 1; } else this.sonSes += SN * 1000;
     const konusuyor = (this.konusuyor = this.konus && mikVar && (!this.akilli || this.sonSes < this.bekle));
     this.kis = this.kisAcik && konusuyor ? Math.min(1, this.kis + SN * 1000 / Math.max(20, this.atak)) : Math.max(0, this.kis - SN * 1000 / Math.max(50, this.birak));
     const s = this.kis * this.kis * (3 - 2 * this.kis);
@@ -89,10 +91,12 @@ export class Karistirici {
     this.anlik = 100 * Math.pow(dg, 1 / 1.6); const hM = this.gA * dg, hU = uyari.acik ? kazanc(uyari.ses) : 0, hE = efekt.acik ? kazanc(efekt.ses) : 0;
     const or = ortam.acik ? kazanc(ortam.ses) * 1.6 : 0, ko = this.konus && mikrofon.acik ? kazanc(mikrofon.ses) * this.agc * 1.35 : 0, hV = !mikVar ? 0 : Math.max(or, !this.kapi || this.sonSes < 420 ? ko : ko * .1);
     const yk = this.yanki / 100, m0 = muzik.g, u0 = uyari.g, e0 = efekt.g, v0 = this.vg; this.vg += (hV - this.vg) * (hV > this.vg ? .7 : .12); muzik.g = hM; uyari.g += (hU - uyari.g) * .5; efekt.g += (hE - efekt.g) * .5;
+    // Sesin kendi sınırlayıcısı: 70 ms ilerisini görür, yüksek ses müziği aşağı çekmez
+    const vm = Math.max(v0, this.vg), l0 = tavan(tp[0] * vm), hd = Math.min(l0, tavan(tp[1] * vm)), vl0 = Math.min(this.vl, l0), vl = (this.vl = hd < vl0 ? hd : Math.min(hd, vl0 + .05));
     let tM = 0, tV = 0, tU = 0, tE = 0;
     for (let i = 0; i < BLOK; i++) {
       const sg = this.gec[this.gi]; this.gec[this.gi] = ses[i]; if (++this.gi === this.gec.length) this.gi = 0;
-      const k = (i + 1) / BLOK, mg = m0 + (hM - m0) * k, v = sg * (v0 + (this.vg - v0) * k), ug = u0 + (uyari.g - u0) * k, fg = e0 + (efekt.g - e0) * k;
+      const k = (i + 1) / BLOK, mg = m0 + (hM - m0) * k, v = sg * (v0 + (this.vg - v0) * k) * (vl0 + (vl - vl0) * k), ug = u0 + (uyari.g - u0) * k, fg = e0 + (efekt.g - e0) * k;
       const mL = mus[i * 2] * mg, mR = mus[i * 2 + 1] * mg, u1 = uy[i] * ug, f1 = ef[i] * fg; if (yk > 0) this.yn.isle(v);
       cik[i * 2] = mL + v + u1 + f1 + (yk > 0 ? this.yn.l * yk : 0); cik[i * 2 + 1] = mR + v + u1 + f1 + (yk > 0 ? this.yn.r * yk : 0);
       tM = Math.max(tM, Math.abs(mL), Math.abs(mR)); tV = Math.max(tV, Math.abs(v)); tU = Math.max(tU, Math.abs(u1)); tE = Math.max(tE, Math.abs(f1));

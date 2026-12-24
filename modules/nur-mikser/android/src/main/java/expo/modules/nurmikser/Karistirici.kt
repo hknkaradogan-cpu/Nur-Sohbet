@@ -101,10 +101,10 @@ class Karistirici {
   /** Müziğin şu an yayına gittiği yüzde (konuşurken kısılmış hâli). */
   @Volatile var anlik = 90f; private set
   @Volatile private var acil = false
-  private var kis = 0f; private var gN = kazanc(90f); private var gD = kazanc(20f); private var gA = 0f; private var agc = 2f; private var vg = 0f; private var sonSes = 1e9f
+  private var kis = 0f; private var gN = kazanc(90f); private var gD = kazanc(20f); private var gA = 0f; private var agc = 1.6f; private var guc = HEDEF * HEDEF / 2.56f; private var vg = 0f; private var sonSes = 1e9f
   private val yg = YuksekGecis(); private val bMik = KonusmaBandi(); private val bYer = KonusmaBandi(); private val yn = Yanki(); private val sn = Sinirlayici()
-  private val gec = FloatArray(BLOK * ILERI); private var gi = 0
-  fun mikSifirla() { algi.baslat(); vg = 0f; sonSes = 1e9f; java.util.Arrays.fill(gec, 0f) }
+  private val gec = FloatArray(BLOK * ILERI); private var gi = 0; private val tp = FloatArray(ILERI + 1); private var vl = 1f
+  fun mikSifirla() { algi.baslat(); vg = 0f; sonSes = 1e9f; java.util.Arrays.fill(gec, 0f); java.util.Arrays.fill(tp, 0f) }
   /** Geçiş beklemeden susturur. */
   fun acilSustur() { acil = true }
   fun baslat() { kis = 0f; konusuyor = false; gN = kazanc(muzik.ses); gD = kazanc(min(muzik.ses, kisSeviye)); anlik = muzik.ses }
@@ -116,12 +116,14 @@ class Karistirici {
    */
   fun isle(mus: FloatArray, muzikVar: Boolean, ses: FloatArray, mikVar: Boolean, uy: FloatArray, ef: FloatArray, yerel: FloatArray?, cik: FloatArray): Float {
     // Mikrofon: uğultu atılır; konuşma algılama ayrı, dar bir bantta ve kazançtan önce yapılır
-    var top = 0f; var dar = 0f; var cal = 0f
-    if (mikVar) for (i in 0 until BLOK) { val x = yg.isle(ses[i]); ses[i] = x; top += x * x; val b = bMik.isle(x); dar += b * b; if (yerel != null) { val y = bYer.isle(yerel[i]); cal += y * y } }
+    var top = 0f; var dar = 0f; var cal = 0f; var mt = 0f
+    if (mikVar) for (i in 0 until BLOK) { val x = yg.isle(ses[i]); ses[i] = x; top += x * x; mt = max(mt, abs(x)); val b = bMik.isle(x); dar += b * b; if (yerel != null) { val y = bYer.isle(yerel[i]); cal += y * y } }
     else java.util.Arrays.fill(ses, 0f)
-    if (acil) { acil = false; vg = 0f; java.util.Arrays.fill(gec, 0f); java.util.Arrays.fill(ses, 0f) }
+    if (acil) { acil = false; vg = 0f; java.util.Arrays.fill(gec, 0f); java.util.Arrays.fill(ses, 0f); java.util.Arrays.fill(tp, 0f); mt = 0f }
+    for (j in 0 until ILERI) tp[j] = tp[j + 1]; tp[ILERI] = mt
     val rms = sqrt(top / BLOK); val konusma = mikVar && algi.isle(sqrt(dar / BLOK), cal / BLOK)
-    if (konusma) { sonSes = 0f; if (otoSes) agc += ((.13f / max(rms, .001f)).coerceIn(1f, 6f) - agc) * .02f else agc = 1f } else sonSes += SN * 1000f
+    // Ses dengeleme: konuşmanın ortalama gücü hedefe getirilir. Alçak sesle konuşan yükseltilir, bağıran indirilir; yoksa yüksek ses sınırlayıcıyı çalıştırıp müziği de aşağı çekerdi.
+    if (konusma) { sonSes = 0f; val g = rms * rms; guc += (g - guc) * (if (g > guc) .06f else .02f); if (otoSes) agc += ((HEDEF / sqrt(max(guc, 1e-7f))).coerceIn(.3f, 6f) - agc) * .08f else agc = 1f } else sonSes += SN * 1000f
     konusuyor = konus && mikVar && (!akilli || sonSes < bekle)
     // Sidechain: atak süresinde iner, bekleme bitince bırakma süresinde döner. Geçiş desibel üzerinden ve yumuşak eğriyle.
     kis = if (kisAcik && konusuyor) min(1f, kis + SN * 1000f / max(20f, atak)) else max(0f, kis - SN * 1000f / max(50f, birak))
@@ -134,11 +136,13 @@ class Karistirici {
     val hV = if (!mikVar) 0f else max(or, if (!kapi || sonSes < 420f) ko else ko * .1f)
     val yk = yanki / 100f; val m0 = muzik.g; val u0 = uyari.g; val e0 = efekt.g; val v0 = vg
     vg += (hV - vg) * (if (hV > vg) .7f else .12f); muzik.g = hM; uyari.g += (hU - uyari.g) * .5f; efekt.g += (hE - efekt.g) * .5f
+    // Sesin kendi sınırlayıcısı: 70 ms ilerisini gördüğü için patlayan heceler önceden, bozulmadan indirilir. Böylece yüksek ses müziği aşağı çekmez.
+    val vm = max(v0, vg); val l0 = tavan(tp[0] * vm); val hd = min(l0, tavan(tp[1] * vm)); val vl0 = min(vl, l0); vl = if (hd < vl0) hd else min(hd, vl0 + .05f)
     var tM = 0f; var tV = 0f; var tU = 0f; var tE = 0f
     for (i in 0 until BLOK) {
       // Mikrofon 70 ms bekletilir: kapı ve müzik, konuşmanın ilk hecesi yayına çıkmadan açılmış olur
       val sg = gec[gi]; gec[gi] = ses[i]; if (++gi == gec.size) gi = 0
-      val k = (i + 1f) / BLOK; val mg = m0 + (hM - m0) * k; val v = sg * (v0 + (vg - v0) * k); val ug = u0 + (uyari.g - u0) * k; val fg = e0 + (efekt.g - e0) * k
+      val k = (i + 1f) / BLOK; val mg = m0 + (hM - m0) * k; val v = sg * (v0 + (vg - v0) * k) * (vl0 + (vl - vl0) * k); val ug = u0 + (uyari.g - u0) * k; val fg = e0 + (efekt.g - e0) * k
       val mL = mus[i * 2] * mg; val mR = mus[i * 2 + 1] * mg; val u1 = uy[i * 2] * ug; val f1 = ef[i * 2] * fg
       if (yk > 0f) yn.isle(v)
       cik[i * 2] = mL + v + u1 + f1 + if (yk > 0f) yn.l * yk else 0f; cik[i * 2 + 1] = mR + v + u1 + f1 + if (yk > 0f) yn.r * yk else 0f
@@ -148,5 +152,6 @@ class Karistirici {
     if (konus || !ortam.acik) mikrofon.tepe = max(mikrofon.tepe, tV) else ortam.tepe = max(ortam.tepe, tV)
     return sn.isle(cik, BLOK)
   }
-  private companion object { const val ILERI = 3 }
+  private companion object { const val ILERI = 3; const val HEDEF = .14f; const val TAVAN = .7f }
+  private fun tavan(t: Float) = if (t > TAVAN) TAVAN / t else 1f
 }
