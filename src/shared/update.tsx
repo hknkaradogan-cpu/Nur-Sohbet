@@ -57,6 +57,18 @@ export async function enableNotifications(sor = true): Promise<boolean> {
   return p.granted;
 }
 
+/** APK'yı uygulama içinde indirir ve Android'in kurulum ekranını açar. İnmiş dosya varsa yeniden indirmez. */
+export async function apkKur(url: string, ad: string, ilerleme: (oran: number | null) => void) {
+  const f = new File(Paths.cache, ad);
+  if (!f.exists) {
+    ilerleme(0);
+    try { const tmp = new File(Paths.cache, 'indirilen.apk'); if (tmp.exists) tmp.delete();
+      await File.createDownloadTask(url, tmp, { onProgress: (d) => ilerleme(d.totalBytes > 0 ? d.bytesWritten / d.totalBytes : 0) }).downloadAsync(); tmp.rename(ad);
+    } finally { ilerleme(null); }
+  }
+  await IntentLauncher.startActivityAsync('android.intent.action.VIEW', { data: new File(Paths.cache, ad).contentUri, flags: 1, type: 'application/vnd.android.package-archive' });
+}
+
 export function UpdateGate({ children }: { children: React.ReactNode }) {
   const [u, setU] = useState<Release | null>(null); const [open, setOpen] = useState(false); const [pct, setPct] = useState<number | null>(null);
   const look = useCallback(() => void checkUpdate().then((r) => { if (r) { setU(r); setOpen(true); } }).catch(() => {}), []);
@@ -65,16 +77,7 @@ export function UpdateGate({ children }: { children: React.ReactNode }) {
     const s = AppState.addEventListener('change', (x) => { if (x === 'active' && Date.now() - last > 3600000) { last = Date.now(); look(); } });
     return () => s.remove();
   }, [look]);
-  const install = async () => {
-    const f = new File(Paths.cache, `nur-sohbet-${u!.code}.apk`);
-    if (!f.exists) {
-      setPct(0);
-      try { const tmp = new File(Paths.cache, 'indirilen.apk'); if (tmp.exists) tmp.delete();
-        await File.createDownloadTask(u!.url, tmp, { onProgress: (d) => setPct(d.totalBytes > 0 ? d.bytesWritten / d.totalBytes : 0) }).downloadAsync(); tmp.rename(f.name);
-      } finally { setPct(null); }
-    }
-    await IntentLauncher.startActivityAsync('android.intent.action.VIEW', { data: new File(Paths.cache, f.name).contentUri, flags: 1, type: 'application/vnd.android.package-archive' });
-  };
+  const install = () => apkKur(u!.url, `nur-sohbet-${u!.code}.apk`, setPct);
   return <>{children}<Sheet open={open && !!u} onClose={() => { if (!u?.force) setOpen(false); }} title="Yeni güncelleme var">
     <T w={600}>Sürüm {u?.version}</T>{u?.notes ? <T k={c.mut}>{u.notes}</T> : null}
     {pct !== null ? <View accessibilityLabel={`İndirildi yüzde ${Math.round(pct * 100)}`} style={{ height: 10, borderRadius: 5, backgroundColor: '#26365c', overflow: 'hidden' }}><View style={{ height: 10, width: `${pct * 100}%`, backgroundColor: c.gold }} /></View> : null}

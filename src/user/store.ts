@@ -1,15 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { db } from '../shared/api';
-import { EZAN_ILK, ezanKur, type EzanAyar } from './ezan/ezan';
 import { trYer, turkiye } from './ezan/yerler';
 import { ISTANBUL, type Yer } from './vakit';
-type S = { ready: boolean; yer: Yer; ezan: EzanAyar; seen: boolean; lite: boolean; progress: Record<string, number>; last: { s: number; a: number } | null; tesbih: number; blocked: string[]; meal: boolean; boyut: number; otoBaslat: boolean };
-let s: S = { ready: false, yer: ISTANBUL, ezan: EZAN_ILK, seen: false, lite: false, progress: {}, last: null, tesbih: 0, blocked: [], meal: true, boyut: 28, otoBaslat: false };
+type S = { ready: boolean; yer: Yer; seen: boolean; lite: boolean; progress: Record<string, number>; last: { s: number; a: number } | null; tesbih: number; blocked: string[]; meal: boolean; boyut: number };
+let s: S = { ready: false, yer: ISTANBUL, seen: false, lite: false, progress: {}, last: null, tesbih: 0, blocked: [], meal: true, boyut: 28 };
 const f = new Set<() => void>();
-export const setPref = (p: Partial<S>) => { s = { ...s, ...p }; f.forEach((x) => x()); const { ready: _r, ...rest } = s; void AsyncStorage.setItem('tercih', JSON.stringify(rest)).catch(() => {}); if (p.yer || p.ezan) void ezanKur(s.yer, s.ezan).catch(() => {}); };
+export const setPref = (p: Partial<S>) => { s = { ...s, ...p }; f.forEach((x) => x()); const { ready: _r, ...rest } = s; void AsyncStorage.setItem('tercih', JSON.stringify(rest)).catch(() => {}); };
 export const usePrefs = () => useSyncExternalStore((x) => { f.add(x); return () => f.delete(x); }, () => s, () => s);
-export const loadPrefs = () => AsyncStorage.getItem('tercih').then((x) => { s = { ...s, ...(x ? JSON.parse(x) : {}), ready: true }; const eski = (s as { city?: string }).city; if (eski && x && !JSON.parse(x).yer) { const y = turkiye().find((t) => t.ad === eski); if (y) s.yer = trYer(y); } s.ezan = { ...EZAN_ILK, ...s.ezan, vakitler: { ...EZAN_ILK.vakitler, ...s.ezan.vakitler } }; void ezanKur(s.yer, s.ezan).catch(() => {}); }).catch(() => { s = { ...s, ready: true }; }).then(() => f.forEach((x) => x()));
+export const loadPrefs = () => AsyncStorage.getItem('tercih').then((x) => { s = { ...s, ...(x ? JSON.parse(x) : {}), ready: true }; const eski = (s as { city?: string }).city; if (eski && x && !JSON.parse(x).yer) { const y = turkiye().find((t) => t.ad === eski); if (y) s.yer = trYer(y); } }).catch(() => { s = { ...s, ready: true }; }).then(() => f.forEach((x) => x()));
 /** Üye girişinde bulut ile telefondaki ilerlemeyi birleştirir (yüksek puan kalır). */
 export async function syncProgress(uid: string) {
   const { data } = await db.from('learning_progress').select('lesson_key,score'); if (!data) return;

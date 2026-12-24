@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_kok" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp" android:background="@drawable/nur_widget_zemin">
-    <TextView android:id="@+id/w_sonraki" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ezan vakti" android:textColor="#F6DD9A" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" />
-    <Chronometer android:id="@+id/w_sayac" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="27sp" android:textStyle="bold" android:maxLines="1" />
-    <TextView android:id="@+id/w_yer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Nur Sohbet" android:textColor="#D9FFFFFF" android:textSize="11sp" android:maxLines="1" />
-</LinearLayout>

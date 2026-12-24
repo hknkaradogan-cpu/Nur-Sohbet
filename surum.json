@@ -4,7 +4,7 @@
     "code": 5,
     "min": 1,
     "url": "",
-    "notes": "Ezan vakitleri ve ezan sesi, okunan yeri gösteren Kur’an takibi ve Türkçe meal, takip bildirimleri."
+    "notes": "Okunan yeri gösteren Kur’an takibi, Türkçe meal, takip bildirimleri ve Namaz Vakti uygulaması."
   },
   "admin": {
     "version": "1.3.0",

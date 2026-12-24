@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="nur_widget_buyuk">Günün ezan vakitleri</string>
-    <string name="nur_widget_buyuk_aciklama">Altı vakit ve sıradaki vakte geri sayım</string>
-    <string name="nur_widget_kucuk">Sıradaki ezan</string>
-    <string name="nur_widget_kucuk_aciklama">Sıradaki vakte geri sayım</string>
-</resources>
