@@ -33,11 +33,9 @@ A=$(sql 'select coalesce(max(seq),0) from radio_segments'); adb shell input keye
 node --experimental-strip-types scripts/e2e.ts ses || F=1
 adb shell monkey -p com.nursohbet.studyo -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3
 ak bitir; echo "yayin durumu: $(sql "select string_agg(status,',') from radio_streams")"
-if [ -n "$KUL" ]; then # hızlı yönetici sınamasında atlanır
 ak dosya; shot 2-dosya; echo "yuklenen: $(sql "select string_agg(title||' '||duration_ms,',') from radio_tracks where path not like 'https%'")"; echo "sira: $(sql "select mode||' '||jsonb_array_length(queue) from radio_streams where status='live'")"
 for i in 1 2 3; do adb shell dumpsys activity activities | grep -m1 -i topResumed | grep -qi documentsui && adb shell input keyevent KEYCODE_BACK && sleep 1; done
 ak kuranliste; shot 3-kuranliste; echo "sira: $(sql "select mode||' '||jsonb_array_length(queue)||' '||(queue->0->>'title') from radio_streams where status='live'")"
-fi
 adb shell am force-stop com.nursohbet.studyo
 fi
 echo; node --experimental-strip-types scripts/e2e.ts muzik || F=1

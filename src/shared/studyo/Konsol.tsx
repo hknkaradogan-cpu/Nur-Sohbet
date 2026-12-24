@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, ImageBackground, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { db, hata, q, rpc } from '../api';
+import { db, hata, Mesaj, q, rpc } from '../api';
 import { useAuth } from '../auth';
 import { useChat } from '../chat';
 import type { IconName } from '../icons';
@@ -68,7 +68,7 @@ export function Konsol({ ch, ust, back, staff, arsivAc, sag }: { ch: Channel; us
 
   const hazirla = () => M.hazirla(ch.id, ch.name);
   const ekle = async (p: Parca[], nasil: 'simdi' | 'sonra' | 'sona') => { await hazirla(); M.listeEkle(p, nasil); if (istek) { await rpc('song_request_set', { p_id: istek.id, p_status: 'queued' }); setIstek(null); await reload(); } };
-  const ekleId = async (ids: string[], nasil: 'now' | 'next' | 'add') => { const p = await parcalar(ids); if (!p.length) throw new Error('Parça bulunamadı.'); if (ids.length > 1 && nasil === 'now') { await hazirla(); M.listeDegis(p); } else await ekle(p, nasil === 'now' ? 'simdi' : nasil === 'next' ? 'sonra' : 'sona'); };
+  const ekleId = async (ids: string[], nasil: 'now' | 'next' | 'add') => { const p = await parcalar(ids); if (!p.length) throw new Mesaj('Parça bulunamadı.'); if (ids.length > 1 && nasil === 'now') { await hazirla(); M.listeDegis(p); } else await ekle(p, nasil === 'now' ? 'simdi' : nasil === 'next' ? 'sonra' : 'sona'); };
   /** Uygulama kapansa da sürsün: liste sunucudaki sıraya geçer, konsol kapanır. */
   const birak = async (ids: string[], tekrar: boolean) => { const id = s?.id ?? await rpc<string>('stream_start', { p_channel: ch.id, p_title: `${ch.name} yayını`, p_mode: 'music' }); if (canli) await M.yayinKes(); await M.kapat(); await djEkle(id, ids, 'now', tekrar); await refresh(); kapat(); toast('Liste sunucudan çalıyor. Uygulamayı kapatabilirsin.'); };
   const basla = async () => { await hazirla(); await M.yayinaBasla(ad.trim().length > 1 ? ad.trim() : `${ch.name} yayını`, s?.id ?? null); kapat(); toast('Yayındasın. Dinleyenler seni birkaç saniye içinde duyar.'); };

@@ -25,7 +25,10 @@ const MSG: [string, string][] = [
   ['PGRST202', 'Sunucu kurulumu tamamlanmamış.'], ['PGRST205', 'Sunucu kurulumu tamamlanmamış.'],
   ['Network request failed', 'İnternet bağlantısı yok ya da çok zayıf.'], ['Failed to fetch', 'İnternet bağlantısı yok ya da çok zayıf.'], ['fetch', 'Sunucuya ulaşılamadı. Bağlantını kontrol et.'],
 ];
+/** Kullanıcıya olduğu gibi gösterilecek açıklama. */
+export class Mesaj extends Error {}
 export function hata(e: unknown): string {
+  if (e instanceof Mesaj) return e.message;
   const x = e as { message?: string; code?: string } | null;
   const s = `${x?.message ?? e} ${x?.code ?? ''}`;
   return MSG.find(([k]) => s.toLowerCase().includes(k.toLowerCase()))?.[1] ?? 'Bir sorun oluştu. Tekrar dene.';
