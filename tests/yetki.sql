@@ -174,6 +174,28 @@ reset role; alter table public.notifications add constraint gecici check (type<>
 insert into auth.users(id,email,raw_user_meta_data,email_confirmed_at) values ('00000000-0000-0000-0000-0000000000b2','hata@test','{"display_name":"Hatalı"}',now()); alter table public.notifications drop constraint gecici;
 select t.ok(exists(select 1 from public.profiles where id='00000000-0000-0000-0000-0000000000b2'),'haber gönderilemese de üyelik tamamlanır');
 delete from auth.users where email in ('zey@test','hata@test');
+-- YAYIN STÜDYOSU: görsel, mikrofon durumu, katılımcı listesi
+insert into auth.users(id,email,raw_user_meta_data,email_confirmed_at) values ('00000000-0000-0000-0000-0000000000c1','naz@test','{"display_name":"Nazlı"}',now()),('00000000-0000-0000-0000-0000000000c2','cem@test','{"display_name":"Cem"}',now());
+\set naz '''00000000-0000-0000-0000-0000000000c1'''
+\set cem '''00000000-0000-0000-0000-0000000000c2'''
+set role authenticated; select t.su(:cem); select t.fails('insert into storage.objects(bucket_id,name) values (''yayin-gorsel'',''00000000-0000-0000-0000-0000000000c2/foto-1.jpg'')','row-level');
+select t.su(:naz); select public.kanal_kaydet('Nazlı ile Akşam') as nk \gset
+insert into storage.objects(bucket_id,name) values ('yayin-gorsel','00000000-0000-0000-0000-0000000000c1/foto-1.jpg');
+select t.fails('insert into storage.objects(bucket_id,name) values (''yayin-gorsel'',''00000000-0000-0000-0000-0000000000c2/foto-1.jpg'')','row-level');
+select public.stream_start(:'nk','Akşam yayını',null,null,'mic') as ns \gset
+select public.yayin_durum(:'ns',true,'Ney taksimi','hazir:cami-gece');
+select t.ok((select mik_acik and calan='Ney taksimi' and gorsel='hazir:cami-gece' from public.radio_streams where id=:'ns'),'yayıncı görsel, parça ve mikrofon durumunu paylaşır');
+select public.yayin_durum(:'ns',false); select t.ok((select not mik_acik and calan='Ney taksimi' and gorsel='hazir:cami-gece' from public.radio_streams where id=:'ns'),'yalnızca verilen alan değişir');
+select public.yayin_durum(:'ns',p_gorsel => '00000000-0000-0000-0000-0000000000c1/foto-1.jpg'); select t.fails(format('select public.yayin_durum(%L,p_gorsel => %L)',:'ns','00000000-0000-0000-0000-0000000000c2/foto-1.jpg'),'GECERSIZ');
+select t.fails(format('select public.yayin_durum(%L,p_gorsel => %L)',:'ns','https://kotu.site/a.jpg'),'GECERSIZ'); select t.fails(format('select public.yayin_durum(%L,p_gorsel => %L)',:'ns','javascript:alert(1)'),'check');
+select t.su(:cem); select t.fails(format('select public.yayin_durum(%L,true)',:'ns'),'YETKI_YOK'); select t.fails(format('select public.dinleyenler(%L)',:'nk'),'YETKI_YOK');
+select public.radio_ping(:'nk','aaaaaaaa-0000-0000-0000-000000000001',false,false); select t.su(:dj); select public.radio_ping(:'nk','aaaaaaaa-0000-0000-0000-000000000002'); 
+set role anon; select t.su(''); select public.radio_ping(:'nk','aaaaaaaa-0000-0000-0000-000000000003',false,false); select t.fails(format('select public.yayin_durum(%L,true)',:'ns'),'permission denied'); select t.fails(format('select public.dinleyenler(%L)',:'nk'),'permission denied');
+select t.ok(jsonb_path_query_first(public.radio_now(:'nk'),'$.channels[*] ? (@.owner_id != null).stream.gorsel')#>>'{}'='00000000-0000-0000-0000-0000000000c1/foto-1.jpg','dinleyici paylaşılan görseli alır');
+set role authenticated; select t.su(:naz); select t.ok(public.dinleyenler(:'nk')->'uyeler' @> '[{"ad":"Cem"}]' and jsonb_array_length(public.dinleyenler(:'nk')->'uyeler')=1 and (public.dinleyenler(:'nk')->>'misafir')::int=2,'yayıncı katılımcı listesini görür, gizlenen kişi misafir sayılır');
+select public.yayin_durum(:'ns',p_gorsel => '',p_calan => ''); select t.ok((select gorsel is null and calan is null from public.radio_streams where id=:'ns'),'görsel kaldırılır');
+select t.su(:patron); select public.yayin_durum(:'ns',p_gorsel => 'hazir:kabe'); select t.ok((select gorsel='hazir:kabe' from public.radio_streams where id=:'ns'),'yönetici üye yayınının görseline karışabilir');
+reset role; delete from auth.users where email in ('naz@test','cem@test');
 -- 150 KANAL AYNI ANDA YAYINDA: herkes yalnızca kendi kanalını duyar
 insert into auth.users(id,email,raw_user_meta_data,email_confirmed_at) select ('10000000-0000-0000-0000-'||lpad(g::text,12,'0'))::uuid,'uye'||g||'@test',jsonb_build_object('display_name','Uye '||g),now() from generate_series(1,150) g;
 create table t.k(g int primary key, uid uuid, ch uuid, st uuid); grant all on t.k to authenticated, anon; insert into t.k select g,('10000000-0000-0000-0000-'||lpad(g::text,12,'0'))::uuid from generate_series(1,150) g;

@@ -1,0 +1,163 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { requireOptionalNativeModule } from 'expo';
+import { getRecordingPermissionsAsync, requestNotificationPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
+import { File } from 'expo-file-system';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { db, rpc } from '../api';
+import { kilit, radio, refresh, serverNow, tekSes } from '../radio';
+import { ayarOku, gecikmeMs, KANALLAR, type Ayar, type Durum, type KanalAd, type Kalite, type KayitKalite, type Olcu, type Parca, type ProfilAd, sinir, VARSAYILAN } from './tur';
+
+// Konsolun beyni: telefondaki ses mikserini yönetir, dört saniyelik yayın parçalarını sunucuya taşır, kopunca güvenli duruma geçer.
+type Abone = { remove(): void };
+type Yerli = {
+  basla(baslik: string): Promise<void>; durdur(): Promise<void>; calisiyor(): boolean; yayinBasla(bit: number): Promise<void>; yayinDurdur(): Promise<void>;
+  kanal(ad: string, acik: boolean, ses: number): void; konus(ac: boolean): void; acilSessiz(): void; kisma(acik: boolean, seviye: number): void;
+  mikrofonAyari(gurultu: boolean, yankiEngel: boolean, kapi: boolean, otoSes: boolean, yanki: number): void; yerelSes(ses: number): void;
+  cal(url: string, kimlik: string, konum: number): void; sonraki(url: string | null, kimlik: string | null): void; oynat(ac: boolean): void; git(ms: number): void; sus(): void;
+  efekt(ad: string): void; efektSus(): void; kayitBasla(bit: number): Promise<string>; kayitDurdur(): Promise<string | null>; kayitSakla(yol: string, ad: string): Promise<string | null>;
+  addListener(ad: string, f: (e: never) => void): Abone;
+};
+const M = requireOptionalNativeModule<Yerli>('NurMikser');
+export const destek = !!M;
+const BOS: Olcu = { m: 0, v: 0, u: 0, o: 0, e: 0, c: 0, anlik: 75, konusuyor: false, caliyor: false, konum: 0, sure: 0, kayit: 0, kulaklik: false };
+let d: Durum = { hazir: false, kanalId: null, kanalAd: '', yayin: null, yayinBas: 0, profil: 'muzik', ayar: VARSAYILAN.muzik, konus: false, mikAcik: false, mikHata: null, uyari: null, liste: [], sira: -1, caliyor: false, yukleniyor: false, tekrar: true,
+  gonderilen: 0, bekleyen: 0, koptu: false, hata: null, gecikme: null, kayitta: false, kalite: 64, kayitKalite: 192, kulaklik: false, yerel: 80, gorsel: null };
+let olcu = BOS; const ds = new Set<() => void>(), os = new Set<(o: Olcu) => void>();
+const set = (p: Partial<Durum>) => { d = { ...d, ...p }; ds.forEach((f) => f()); };
+export const durum = () => d; export const dinleDurum = (f: () => void) => { ds.add(f); return () => { ds.delete(f); }; };
+/** Ses göstergeleri: saniyede yaklaşık 11 kez, gerçek ses verisiyle. */
+export const dinleOlcu = (f: (o: Olcu) => void) => { os.add(f); f(olcu); return () => { os.delete(f); }; };
+export const sonOlcu = () => olcu;
+
+// ---- Ayarlar ve profiller --------------------------------------------------
+let kayitli: Partial<Record<ProfilAd, Ayar>> = {}, yaz: ReturnType<typeof setTimeout> | undefined, okundu: Promise<void> | null = null;
+const oku = () => (okundu ??= AsyncStorage.getItem('konsol').then((x) => { const j = x ? JSON.parse(x) : {}; (['muzik', 'sohbet', 'kuran'] as const).forEach((a) => { kayitli[a] = ayarOku(j.profil?.[a], a); });
+  const profil: ProfilAd = ['muzik', 'sohbet', 'kuran'].includes(j.son) ? j.son : 'muzik'; set({ profil, ayar: kayitli[profil]!, kalite: [48, 64, 96].includes(j.kalite) ? j.kalite : 64, kayitKalite: [128, 192, 256].includes(j.kayitKalite) ? j.kayitKalite : 192, yerel: typeof j.yerel === 'number' ? sinir(j.yerel) : 80, tekrar: j.tekrar !== false }); }).catch(() => {}));
+const sakla = () => { kayitli[d.profil] = d.ayar; clearTimeout(yaz); yaz = setTimeout(() => void AsyncStorage.setItem('konsol', JSON.stringify({ profil: kayitli, son: d.profil, kalite: d.kalite, kayitKalite: d.kayitKalite, yerel: d.yerel, tekrar: d.tekrar })).catch(() => {}), 400); };
+function uygula(a: Ayar) { if (!M || !d.hazir) return; for (const { ad } of KANALLAR) M.kanal(ad, a.kanal[ad].acik, a.kanal[ad].ses); M.kisma(a.kis, a.kisSeviye); M.mikrofonAyari(a.gurultu, a.yankiEngel, a.kapi, a.otoSes, a.yanki); M.yerelSes(d.yerel); }
+export function kanalAyar(ad: KanalAd, p: { acik?: boolean; ses?: number }) { const y = { ...d.ayar.kanal[ad], ...p }; y.ses = sinir(y.ses); set({ ayar: { ...d.ayar, kanal: { ...d.ayar.kanal, [ad]: y } } }); if (d.hazir) M?.kanal(ad, y.acik, y.ses); sakla(); }
+export function ayarla(p: Partial<Omit<Ayar, 'kanal'>>) { const a = { ...d.ayar, ...p }; set({ ayar: a }); if (d.hazir && M) { M.kisma(a.kis, a.kisSeviye); M.mikrofonAyari(a.gurultu, a.yankiEngel, a.kapi, a.otoSes, a.yanki); } sakla(); }
+/** Profil değişince ayarlar o yayın türü için kayıtlı hâline döner. Ortam sesi hiçbir profille kendiliğinden açılmaz. */
+export function profilSec(ad: ProfilAd) { if (ad === d.profil) return; kayitli[d.profil] = d.ayar; const a = ayarOku(kayitli[ad], ad); set({ profil: ad, ayar: a }); uygula(a); sakla(); }
+export function profilSifirla() { const a = ayarOku(null, d.profil); set({ ayar: a }); uygula(a); sakla(); }
+export function yerelSes(x: number) { set({ yerel: sinir(x) }); if (d.hazir) M?.yerelSes(d.yerel); sakla(); }
+export async function kaliteSec(k: Kalite) { set({ kalite: k }); sakla(); if (d.yayin && M) { disc++; await M.yayinBasla(k * 1000); } }
+export const kayitKaliteSec = (k: KayitKalite) => { set({ kayitKalite: k }); sakla(); };
+
+// ---- Motoru aç, kapat ------------------------------------------------------
+let aboneler: Abone[] = [];
+export async function hazirla(kanalId: string, kanalAd: string) {
+  if (!M) throw new Error('Yayın stüdyosu bu cihazda çalışmıyor.');
+  await oku(); if (d.hazir && d.kanalId === kanalId) return; if (d.hazir) { if (d.yayin) throw new Error(`Şu an ${d.kanalAd} kanalında yayındasın. Önce o yayını bitir.`); await kapat(); }
+  await requestNotificationPermissionsAsync().catch(() => {});
+  kilit.yayinda = true; radio.stop(); tekSes.kuranDur(); aboneler.forEach((a) => a.remove()); aboneler = [
+    M.addListener('olcu', (e: Olcu & { konus: boolean; acikMik: boolean; kayit: number }) => { olcu = e; os.forEach((f) => f(e)); uyandir(); if (e.konus !== d.konus || e.acikMik !== d.mikAcik || e.kulaklik !== d.kulaklik || e.caliyor !== d.caliyor) { const kapandi = d.konus && !e.konus; set({ konus: e.konus, mikAcik: e.acikMik, kulaklik: e.kulaklik, caliyor: e.caliyor }); if (kapandi) bildirDurum({ mik: false }); } }),
+    M.addListener('dilim', (e: { yol: string; ms: number }) => { sirada.push({ yol: e.yol, ms: e.ms, disc, at: Date.now() }); if (sirada.length > EN_COK) { const at = sirada.splice(0, sirada.length - 2); at.forEach((x) => sil(x.yol)); disc++; sirada.forEach((x) => { x.disc = disc; }); } set({ bekleyen: sirada.length }); void pompa(nesil); }),
+    M.addListener('parca', (e: { durum: string; kimlik?: string; mesaj?: string }) => parca(e)),
+    M.addListener('mikrofon', (e: { acik: boolean; hata?: string }) => { if (e.acik) set({ mikHata: null }); else { set({ konus: false, mikAcik: false, mikHata: `Mikrofon açılamadı (${e.hata ?? 'bilinmiyor'}). Başka bir uygulama kullanıyor olabilir, tekrar dokun.` }); ortamKapandi(); bildirDurum({ mik: false }); } }),
+    M.addListener('durum', (e: { neden: string }) => { set({ konus: false, ...(e.neden === 'arama' ? { uyari: 'Telefon görüşmesi başladı, mikrofon kapatıldı.' } : {}) }); if (e.neden === 'acil') ortamKapandi(); bildirDurum({ mik: false }); }),
+    M.addListener('hata', (e: { nerede: string; mesaj?: string }) => set({ hata: e.nerede === 'servis' ? 'Yayın servisi açılamadı. Uygulamayı kapatıp yeniden dene.' : `Ses işlenemedi: ${e.mesaj ?? ''}` })),
+  ] as Abone[];
+  await M.basla(kanalAd); await activateKeepAwakeAsync('konsol').catch(() => {});
+  set({ hazir: true, kanalId, kanalAd, konus: false, mikAcik: false, mikHata: null, uyari: null, hata: null }); uygula(d.ayar);
+}
+const ortamKapandi = () => { if (d.ayar.kanal.ortam.acik) set({ ayar: { ...d.ayar, kanal: { ...d.ayar.kanal, ortam: { ...d.ayar.kanal.ortam, acik: false } } } }); };
+export async function kapat() {
+  if (!M || !d.hazir) return; if (d.kayitta) await kayitBitir().catch(() => null); nesil++; await M.durdur().catch(() => {}); aboneler.forEach((a) => a.remove()); aboneler = []; sirada.forEach((x) => sil(x.yol)); sirada = []; deactivateKeepAwake('konsol'); kilit.yayinda = false; olcu = BOS; os.forEach((f) => f(BOS)); ortamKapandi();
+  set({ hazir: false, kanalId: null, yayin: null, konus: false, mikAcik: false, caliyor: false, yukleniyor: false, bekleyen: 0, koptu: false, gecikme: null, kayitta: false, gorsel: null });
+}
+
+// ---- Yayın -----------------------------------------------------------------
+const EN_COK = 6; // 24 saniyeden fazla geride kalınırsa canlıya dönülür
+let sirada: { yol: string; ms: number; disc: number; at: number }[] = [], nesil = 0, seq = 0, disc = 0, mesgul = false, kopus = 0;
+const sil = (yol: string) => { try { const f = new File('file://' + yol); if (f.exists) f.delete(); } catch { /* geçici dosya */ } };
+let bekler: { son: number; f: () => void }[] = []; const uyandir = () => { if (!bekler.length) return; const n = Date.now(); const h = bekler.filter((b) => b.son <= n); bekler = bekler.filter((b) => b.son > n); h.forEach((b) => b.f()); };
+/** Ekran kapalıyken telefonun zamanlayıcıları durur; bekleme, mikserin ölçüm olaylarıyla da uyanır. */
+const bekle = (ms: number) => new Promise<void>((r) => { let b = false; const f = () => { if (!b) { b = true; r(); } }; bekler.push({ son: Date.now() + ms, f }); setTimeout(f, ms); });
+const sureli = <T,>(p: Promise<T>, ms: number) => Promise.race([p, bekle(ms).then((): T => { throw new Error('zaman aşımı'); })]);
+async function pompa(g: number) {
+  if (mesgul) return; mesgul = true;
+  try { while (sirada.length && g === nesil && d.yayin) {
+    const x = sirada[0], id = d.yayin, n = seq, t0 = Date.now();
+    try {
+      const veri = await new File('file://' + x.yol).bytes();
+      const { error } = await sureli(db.storage.from('radio-live').upload(`${id}/${n}.aac`, veri.buffer as ArrayBuffer, { contentType: 'audio/aac', cacheControl: '3600', upsert: false }), 12000);
+      if (error && !/exist|duplicate/i.test(error.message)) throw error;
+      await sureli(rpc('push_segment', { p_stream: id, p_seq: n, p_ms: x.ms, p_disc: x.disc }), 9000);
+      if (g !== nesil) return; if (sirada[0] === x) sirada.shift(); sil(x.yol); seq++;
+      const geri = d.koptu; kopus = 0; set({ gonderilen: d.gonderilen + 1, bekleyen: sirada.length, koptu: false, hata: null, gecikme: gecikmeMs(Date.now() - t0), ...(geri ? { uyari: 'Bağlantı geri geldi, yayın sürüyor. Ses ayarların aynı.' } : {}) }); if (geri) void bildirDurum({}, true);
+      if (n % 15 === 0 && n > 45) void db.storage.from('radio-live').remove(Array.from({ length: 15 }, (_, i) => `${id}/${n - 45 + i}.aac`)).catch(() => {});
+    } catch (e) {
+      const m = (e as Error)?.message ?? ''; if (g !== nesil) return;
+      if (/YAYIN_BITTI|YETKI_YOK|HESAP_ENGELLI/.test(m)) { set({ hata: 'Yayın sunucuda sona ermiş.' }); void yayinKes(); return; }
+      if (!kopus) kopus = Date.now(); set({ bekleyen: sirada.length });
+      if (!d.koptu && Date.now() - kopus > 5000) { const acikti = d.konus; if (d.konus || d.ayar.kanal.ortam.acik) { M?.konus(false); if (d.ayar.kanal.ortam.acik) kanalAyar('ortam', { acik: false }); } set({ koptu: true, uyari: acikti ? 'İnternet koptu. Güvenlik için mikrofon kapatıldı.' : 'İnternet koptu. Bağlanınca yayın kendiliğinden sürer.' }); }
+      await bekle(1500);
+    }
+  } } finally { mesgul = false; if (sirada.length && g !== nesil && d.yayin) void pompa(nesil); }
+}
+export async function yayinaBasla(baslik: string, mevcut: string | null): Promise<void> {
+  if (!M || !d.hazir || !d.kanalId) throw new Error('Önce masayı aç.'); if (d.yayin) return;
+  const id = mevcut ?? await rpc<string>('stream_start', { p_channel: d.kanalId, p_title: baslik, p_mode: 'mic' }); await rpc('stream_mode', { p_stream: id, p_mode: 'mic' });
+  const { data, error } = await db.from('radio_streams').select('started_at,gorsel').eq('id', id).single(); if (error) throw error;
+  nesil++; sirada = []; disc = 0; kopus = 0; mesgul = false; seq = Math.max(seq + 1, Math.floor((serverNow() - Date.parse(data.started_at)) / 1000) + 5);
+  set({ yayin: id, yayinBas: Date.parse(data.started_at), gonderilen: 0, bekleyen: 0, koptu: false, hata: null, uyari: null, gorsel: d.gorsel ?? data.gorsel });
+  await M.yayinBasla(d.kalite * 1000); await bildirDurum({}, true); await refresh(); void supur(id).catch(() => {});
+}
+/** Yalnızca bu telefonun gönderimini durdurur; sunucudaki yayın kaydına dokunmaz. */
+export async function yayinKes() { if (!M) return; const y = d.yayin; await M.yayinDurdur().catch(() => {}); for (let i = 0; i < 12 && sirada.length && d.yayin && !d.koptu; i++) await bekle(250); nesil++; sirada.forEach((x) => sil(x.yol)); sirada = []; if (y) set({ yayin: null, bekleyen: 0, koptu: false, gecikme: null }); M.konus(false); if (d.ayar.kanal.ortam.acik) kanalAyar('ortam', { acik: false }); await refresh(); }
+export async function yayiniBitir() { const id = d.yayin; await yayinKes(); if (id) await rpc('stream_end', { p_stream: id }); await refresh(); }
+async function supur(kalsin: string) { // bitmiş yayınlardan kalan ses parçaları
+  const { data } = await db.storage.from('radio-live').list('', { limit: 50 });
+  for (const x of data ?? []) if (x.name !== kalsin) { const { data: s } = await db.from('radio_streams').select('status').eq('id', x.name).maybeSingle(); if (s && s.status !== 'ended') continue; const { data: f } = await db.storage.from('radio-live').list(x.name, { limit: 1000 }); if (f?.length) await db.storage.from('radio-live').remove(f.map((y) => `${x.name}/${y.name}`)); }
+}
+// Dinleyicinin gördüğü durum: mikrofon, çalan parça, görsel. Değiştikçe tek istekle gider.
+let son = '', gonderiyor = false, yeniden = false;
+async function bildirDurum(p: { mik?: boolean }, zorla = false) {
+  if (!d.yayin) return; if (gonderiyor) { yeniden = true; return; } gonderiyor = true;
+  try { do { yeniden = false; const v = { p_mik: p.mik ?? d.konus, p_calan: d.caliyor && d.liste[d.sira] ? d.liste[d.sira].ad.slice(0, 150) : '', p_gorsel: d.gorsel ?? '' }; const k = JSON.stringify(v); if (k === son && !zorla) continue; await rpc('yayin_durum', { p_stream: d.yayin, ...v }); son = k; p = {}; zorla = false; } while (yeniden && d.yayin); }
+  catch { son = ''; } finally { gonderiyor = false; }
+}
+export async function gorselSec(g: string | null) { const o = d.gorsel; set({ gorsel: g }); if (!d.yayin) return; try { await rpc('yayin_durum', { p_stream: d.yayin, p_gorsel: g ?? '' }); son = ''; await refresh(); } catch (e) { set({ gorsel: o }); throw e; } }
+
+// ---- Mikrofon --------------------------------------------------------------
+async function izin() { if ((await getRecordingPermissionsAsync()).granted) return; if (!(await requestRecordingPermissionsAsync()).granted) throw new Error('mikrofon-izni'); }
+export async function konus(ac: boolean) {
+  if (!M || !d.hazir) throw new Error('Önce masayı aç.'); if (ac) { await izin(); if (!d.ayar.kanal.mikrofon.acik) kanalAyar('mikrofon', { acik: true }); } set({ konus: ac, mikHata: null }); M.konus(ac); void bildirDurum({ mik: ac });
+}
+/** Çevre sesi yalnızca kullanıcının açık onayından sonra çağrılır. */
+export async function ortamAc(ac: boolean) { if (ac) await izin(); kanalAyar('ortam', { acik: ac }); }
+export function acilSessiz() { set({ konus: false }); M?.acilSessiz(); ortamKapandi(); void bildirDurum({ mik: false }); }
+export const uyariSil = () => set({ uyari: null });
+
+// ---- Müzik listesi ---------------------------------------------------------
+const cal = (i: number, konum = 0) => { const p = d.liste[i]; if (!p || !M) return; set({ sira: i, yukleniyor: true }); M.cal(p.uri, p.k, konum); siradaki(); void bildirDurum({}); };
+const siradaki = () => { const n = sonraki(); M?.sonraki(n && d.liste.length > 1 ? n.uri : null, n && d.liste.length > 1 ? n.k : null); };
+const sonraki = (): Parca | null => d.liste[d.sira + 1] ?? (d.tekrar ? d.liste[0] ?? null : null);
+let hataSay = 0;
+function parca(e: { durum: string; kimlik?: string; mesaj?: string }) {
+  if (e.durum === 'gecti') { const i = d.liste.findIndex((x) => x.k === e.kimlik); if (i >= 0) set({ sira: i }); siradaki(); void bildirDurum({}); }
+  else if (e.durum === 'caliyor') { hataSay = 0; set({ caliyor: true, yukleniyor: false }); void bildirDurum({}); }
+  else if (e.durum === 'durdu') { set({ caliyor: false }); void bildirDurum({}); } else if (e.durum === 'yukleniyor') set({ yukleniyor: true });
+  else if (e.durum === 'bitti') { set({ caliyor: false, yukleniyor: false }); if (d.tekrar && d.liste.length) cal(d.liste.length === 1 ? 0 : (d.sira + 1) % d.liste.length); else void bildirDurum({}); }
+  else if (e.durum === 'hata') { const p = d.liste[d.sira]; set({ caliyor: false, yukleniyor: false, uyari: `${p?.ad ?? 'Parça'} çalınamadı${d.liste.length > 1 ? ', sıradakine geçildi' : ''}.` }); if (d.liste.length > 1 && ++hataSay < d.liste.length) cal((d.sira + 1) % d.liste.length); }
+}
+export function listeEkle(p: Parca[], nasil: 'simdi' | 'sonra' | 'sona') {
+  if (!p.length) return; const bos = d.sira < 0 || !d.liste.length; let l = d.liste, i = d.sira;
+  if (nasil === 'simdi') { const kalan = l.filter((x) => !p.some((y) => y.k === x.k)); const yer = bos ? 0 : Math.max(0, kalan.findIndex((x) => x.k === l[i]?.k) + 1); l = [...kalan.slice(0, yer), ...p, ...kalan.slice(yer)]; i = yer; }
+  else { const y = p.filter((x) => !l.some((z) => z.k === x.k)); l = nasil === 'sonra' && !bos ? [...l.slice(0, i + 1), ...y, ...l.slice(i + 1)] : [...l, ...y]; }
+  set({ liste: l.slice(0, 500) }); if (nasil === 'simdi' || bos) { if (!d.ayar.kanal.muzik.acik) kanalAyar('muzik', { acik: true }); cal(Math.max(0, i)); } else siradaki();
+}
+export const listeDegis = (p: Parca[]) => { set({ liste: p.slice(0, 500), sira: -1 }); if (p.length) { if (!d.ayar.kanal.muzik.acik) kanalAyar('muzik', { acik: true }); cal(0); } };
+export function listeCikar(k: string) { const i = d.liste.findIndex((x) => x.k === k); if (i < 0) return; const calan = i === d.sira; set({ liste: d.liste.filter((x) => x.k !== k), sira: i < d.sira ? d.sira - 1 : d.sira }); if (!d.liste.length) { M?.sus(); set({ sira: -1, caliyor: false }); void bildirDurum({}); } else if (calan) cal(d.sira % d.liste.length); else siradaki(); }
+export const parcaCal = (i: number) => cal(i);
+export function oynatDur() { if (d.sira < 0) { if (d.liste.length) cal(0); return; } M?.oynat(!d.caliyor); }
+export const ileri = () => { if (d.liste.length) cal((d.sira + 1) % d.liste.length); };
+export const geri = () => { if (!d.liste.length) return; if (olcu.konum > 5000) M?.git(0); else cal((d.sira - 1 + d.liste.length) % d.liste.length); };
+export const git = (ms: number) => M?.git(ms);
+export const tekrarla = (t: boolean) => { set({ tekrar: t }); siradaki(); sakla(); };
+export const efekt = (ad: string) => M?.efekt(ad); export const efektSus = () => M?.efektSus();
+
+// ---- Kayıt -----------------------------------------------------------------
+export async function kayitBasla() { if (!M || !d.hazir || d.kayitta) return; await M.kayitBasla(d.kayitKalite * 1000); set({ kayitta: true }); }
+export async function kayitBitir(): Promise<string> { if (!M) return ''; set({ kayitta: false }); const yol = await M.kayitDurdur(); if (!yol) throw new Error('Kayıt tamamlanamadı.'); const t = new Date(); const s = (x: number) => String(x).padStart(2, '0'); const yer = await M.kayitSakla(yol, `${d.kanalAd} ${t.getFullYear()}-${s(t.getMonth() + 1)}-${s(t.getDate())} ${s(t.getHours())}.${s(t.getMinutes())}`.replace(/[^\p{L}\p{N} .-]/gu, '')); if (!yer) throw new Error('Kayıt telefona konulamadı.'); return yer; }
