@@ -1,5 +1,6 @@
 // Web çıktısının son hâli: Türkçe sayfa, telefonun ana ekranına eklenebilsin diye simge ve ad, yönetici sayfası arama motorlarına kapalı.
 // Kullanım: node scripts/web-son.mjs <klasör> <user|admin> <yol öneki>
+// Kullanıcı APK'sı siteye indir dalından eklenir (web.yml); dosya adı her sürümde değişir ki eski dosya önbellekten gelmesin.
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 const [, , dir, v, taban = ''] = process.argv; const ad = v === 'admin' ? 'Nur Yönetim' : 'Nur Dini Sohbet', kisa = v === 'admin' ? 'Nur Yönetim' : 'Nur Sohbet';
 for (const b of [180, 192, 512]) copyFileSync(`assets/web/${v}-${b}.png`, `${dir}/ikon-${b}.png`);
