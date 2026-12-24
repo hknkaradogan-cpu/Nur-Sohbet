@@ -8,8 +8,8 @@ jobs:
   sunucu-ve-telefon:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    strategy: { fail-fast: false, matrix: { taraf: [user, admin, konsol, konsolu] } }
-    env: { DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', TARAF: '${{ matrix.taraf }}', UYG: "${{ matrix.taraf == 'konsol' && 'admin' || matrix.taraf == 'konsolu' && 'user' || matrix.taraf }}" }
+    strategy: { fail-fast: false, matrix: { taraf: [user, admin, konsol, konsol2, konsolu, konsolu2] } }
+    env: { DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', TARAF: '${{ matrix.taraf }}', UYG: "${{ startsWith(matrix.taraf, 'konsolu') && 'user' || startsWith(matrix.taraf, 'konsol') && 'admin' || matrix.taraf }}" }
     steps:
       - uses: actions/checkout@v4
       - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/share/powershell /opt/hostedtoolcache/CodeQL; df -h / | tail -1
