@@ -45,7 +45,7 @@ export function SohbetScreen() {
       {dahaVar ? <Btn kind="line" title="Daha fazla kanal" onPress={async () => { const x = await rpc<Kanal[]>('kanallar', { p_search: s.trim(), p_offset: (l.data?.length ?? 0) + ek.length }); setEk((o) => [...o, ...x]); }} /> : null}</>}
     <KanalForm open={form} onClose={() => setForm(false)} k={my ?? null} done={() => Promise.all([b.reload(), l.reload()])} /></Screen>;
 }
-const paylas = (ad: string, kod: string) => Share.share({ message: `Nur Sohbet uygulamasında “${ad}” kanalıma gel. Sohbet bölümünde bu kodu ara: ${kod}` }).catch(() => {});
+const paylas = (ad: string, kod: string) => Share.share({ message: `Nur Dini Sohbet uygulamasında “${ad}” kanalıma gel. Sohbet bölümünde bu kodu ara: ${kod}` }).catch(() => {});
 export function KanalScreen() {
   const nav = useNav(); const { id } = useRoute<RouteProp<Routes, 'Kanal'>>().params; const r = useRadio(); const uid = useAuth().session?.user.id; const member = useMember(); const toast = useToast(); const cast = useCaster(); const [yok, setYok] = useState(false); const [f, setF] = useState<boolean | null>(null);
   useEffect(() => { setBakilan(id); if (cast.on) radio.select(id); else void radio.play(id); const t = setTimeout(() => setYok(true), 6000); return () => { clearTimeout(t); setBakilan(null); if (radio.on() && radio.current() === id && !onAir(channelOf(id))) radio.stop(); void refresh(); }; }, [id]); // eslint-disable-line react-hooks/exhaustive-deps

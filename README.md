@@ -1,11 +1,11 @@
-# Nur Sohbet
+# Nur Dini Sohbet
 
 İslami radyo, sohbet, dua ve Kur'an öğrenme uygulaması. Tek kod tabanından iki ayrı uygulama üretilir:
 
 | | Kimin için | Paket |
 |---|---|---|
-| **Nur Sohbet** | Herkes: misafir ya da üye | `com.nursohbet.app` |
-| **Nur Sohbet Yönetici** | Yalnızca yayın ekibi | `com.nursohbet.studyo` |
+| **Nur Dini Sohbet** | Herkes: misafir ya da üye | `com.nursohbet.app` |
+| **Nur Dini Sohbet Yönetici** | Yalnızca yayın ekibi | `com.nursohbet.studyo` |
 
 Kullanıcı paketinde yönetim ekranı ve kodu yoktur. Asıl koruma sunucudadır: her işlem veritabanında yetki denetiminden geçer.
 

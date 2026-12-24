@@ -15,7 +15,7 @@ export const sessizler = async (): Promise<string[]> => JSON.parse((await AsyncS
 export const sessizYaz = (x: string[]) => AsyncStorage.setItem('sessiz-bildirim', JSON.stringify(x));
 export async function kanallariKur() {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync('default', { name: 'Nur Sohbet', importance: Notifications.AndroidImportance.DEFAULT });
+  await Notifications.setNotificationChannelAsync('default', { name: 'Nur Dini Sohbet', importance: Notifications.AndroidImportance.DEFAULT });
   await Notifications.setNotificationChannelAsync('haber', { name: 'Haberler', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 150, 250] });
 }
 /** Yeni haberi mesaj gibi telefonun üstünden düşürür. Aynı haber iki kez gösterilmez; uygulama açılırken bekleyen eski haberler ekranı kapatmaz, zildeki sayı yeter. */
@@ -37,6 +37,7 @@ export function bildirimDinle(uid: string) {
   const ch = db.channel('haber-' + Math.random()).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${uid}` }, (p) => {
     const n = p.new as Bil; if (!n?.id || s.list.some((x) => x.id === n.id)) return; set({ list: [n, ...s.list].slice(0, 200), yeni: s.yeni + 1 }); void goster([n]);
   }).subscribe((x) => { if (x === 'SUBSCRIBED') void bildirimYukle(); });
+  void bildirimYukle(); // canlı bağlantı gecikse de liste hemen açılsın
   const a = AppState.addEventListener('change', (x) => { if (x === 'active') void bildirimYukle(); });
   return () => { a.remove(); void db.removeChannel(ch); set(BOS); };
 }

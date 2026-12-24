@@ -16,7 +16,7 @@ Saklama: Verilerin Avrupa Birliği içinde (Frankfurt) barındırılan Supabase 
 Hakların: Verilerine erişme, düzeltme ve silme hakkın var. Profil bölümündeki “Hesabımı sil” ile hesabını ve sana ait tüm verileri kalıcı olarak silebilirsin.`],
   kosullar: ['Kullanım koşulları', `Bu metin taslaktır; yayın öncesinde bir hukukçu tarafından gözden geçirilmelidir.
 
-Nur Sohbet; dini radyo, sohbet ve öğrenme uygulamasıdır. Paylaştığın içerikten sen sorumlusun.
+Nur Dini Sohbet; dini radyo, sohbet ve öğrenme uygulamasıdır. Paylaştığın içerikten sen sorumlusun.
 
 Uygulamadaki dini içerik bilgi amaçlıdır, fetva yerine geçmez. Dini konularda ehil bir hocaya ya da Diyanet İşleri Başkanlığı'na danış.
 

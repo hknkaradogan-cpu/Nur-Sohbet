@@ -114,7 +114,7 @@ export const radio = {
     if (st.current !== id && st.on) await ping(true);
     key = ''; set({ current: id, on: true, phase: 'baglaniyor' });
     void AsyncStorage.setItem('kanal', id).catch(() => {});
-    const c = channelOf(id); await out.begin(c ? metaOf(c) : { title: 'Nur Sohbet' });
+    const c = channelOf(id); await out.begin(c ? metaOf(c) : { title: 'Nur Dini Sohbet' });
     await refresh(); void ping();
   },
   stop() { set({ on: false, phase: 'kapali' }); key = ''; out.end(); void ping(true); },

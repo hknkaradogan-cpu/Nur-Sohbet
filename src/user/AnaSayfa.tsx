@@ -35,7 +35,7 @@ export function AnaSayfa() {
     duvar: () => wall.data?.length ? <Card key="w" onPress={() => nav.navigate('Dualar')} style={{ gap: 10 }}><T w={700} s={13} k={c.goldL}>Dua Duvarı</T>{wall.data.map((w) => <View key={w.id}><T numberOfLines={2}>{w.body}</T><Mut>{w.author_name} · {w.amin_count} amin</Mut></View>)}</Card> : null,
   };
   return <Screen onRefresh={() => Promise.all([d.reload(), home.reload(), wall.reload()])}>
-    <Between style={{ minHeight: 54 }}><Row><Image source={require('../../assets/splash-user.png')} style={{ width: 44, height: 44 }} /><View><H s={23}>Nur Sohbet</H><Mut s={12}>{hicri()}</Mut></View></Row>
+    <Between style={{ minHeight: 54 }}><Row><Image source={require('../../assets/splash-user.png')} style={{ width: 44, height: 44 }} /><View><H s={23}>Nur Dini Sohbet</H><Mut s={12}>{hicri()}</Mut></View></Row>
       {session ? <View><IconBtn n="bell" label={yeni ? `Bildirimler, ${yeni} yeni` : 'Bildirimler'} onPress={() => nav.navigate('Bildirimler')} />{yeni ? <View pointerEvents="none" style={{ position: 'absolute', top: 3, right: 2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#b93227', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><T s={11} w={700} k="#fff">{yeni > 99 ? '99+' : yeni}</T></View> : null}</View> : null}</Between>
     {home.data?.value?.duyuru ? <Card gold><Row><Icon n="megaphone" k={c.gold} /><T w={600} style={{ flex: 1 }}>{home.data.value.duyuru}</T></Row></Card> : null}
     {b.map((k) => part[k]?.() ?? null)}

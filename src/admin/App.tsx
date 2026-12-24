@@ -35,7 +35,7 @@ function useHaberler(uid?: string) {
 function Main() {
   const a = useAuth(); const { me, error, reload } = useMe(); useHaberler(a.session && me && me.rank >= 1 ? a.session.user.id : undefined);
   if (!a.ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />; if (a.recovering) return <NewPassword />; if (!a.session) return <AuthScreen />;
-  if (!me) return <Screen title="Nur Sohbet">{error ? <><T>{error}</T><Btn title="Tekrar dene" onPress={reload} /><Btn kind="text" title="Çıkış yap" onPress={a.signOut} /></> : <Loading />}</Screen>;
+  if (!me) return <Screen title="Nur Dini Sohbet">{error ? <><T>{error}</T><Btn title="Tekrar dene" onPress={reload} /><Btn kind="text" title="Çıkış yap" onPress={a.signOut} /></> : <Loading />}</Screen>;
   if (me.rank < 1) return <Bekle />;
   return <Tab.Navigator tabBar={(p) => <Bar {...p} />} screenOptions={{ headerShown: false }}>{me.rank >= 2 ? <Tab.Screen name="Yayın" component={YayinScreen} /> : null}{me.rank >= 3 ? <><Tab.Screen name="Kanallar" component={KanallarScreen} /><Tab.Screen name="Üyeler" component={UyelerScreen} /></> : null}{me.rank === 2 ? <Tab.Screen name="Arşiv">{() => <ArsivScreen rank={me.rank} />}</Tab.Screen> : null}{me.rank < 3 ? <Tab.Screen name="Dualar">{() => <DuaYonetim />}</Tab.Screen> : null}<Tab.Screen name="Sohbet" component={SohbetYonetim} /><Tab.Screen name="Yönetim" component={DahaScreen} /><Tab.Screen name="Bildirimler" component={BildirimlerScreen} /></Tab.Navigator>;
 }

@@ -1,9 +1,9 @@
 import type { ExpoConfig } from 'expo/config';
-// APP_VARIANT=user  -> NUR SOHBET (herkes)      APP_VARIANT=admin -> NUR SOHBET Yönetici (yalnızca ekip)
+// APP_VARIANT=user  -> NUR DİNİ SOHBET (herkes)      APP_VARIANT=admin -> NUR DİNİ SOHBET Yönetici (yalnızca ekip)
 const admin = process.env.APP_VARIANT === 'admin';
 const ver = require('./surum.json')[admin ? 'admin' : 'user'] as { version: string; code: number };
 const config: ExpoConfig = {
-  name: admin ? 'Nur Sohbet Yönetici' : 'Nur Sohbet',
+  name: admin ? 'Nur Dini Sohbet Yönetici' : 'Nur Dini Sohbet',
   slug: 'nur-sohbet',
   scheme: admin ? 'nursohbetstudyo' : 'nursohbet',
   version: ver.version,

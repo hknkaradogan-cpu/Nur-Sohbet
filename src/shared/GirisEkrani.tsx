@@ -25,7 +25,7 @@ export function AuthScreen({ onDone, onGuest, back, reason }: { onDone?: () => v
   return <Screen back={back}>
     <View style={{ alignItems: 'center', gap: 6, paddingTop: back ? 0 : 26 }}>
       <Image source={IS_ADMIN ? require('../../assets/mark.png') : require('../../assets/splash-user.png')} style={{ width: 150, height: 150 }} resizeMode="contain" />
-      <H s={30}>Nur Sohbet</H>{IS_ADMIN ? <T k={c.mut}>Yönetici</T> : null}
+      <H s={30}>Nur Dini Sohbet</H>{IS_ADMIN ? <T k={c.mut}>Yönetici</T> : null}
       {reason ? <T style={{ textAlign: 'center', marginTop: 6 }}>{reason}</T> : null}
     </View>
     {sent ? <Card gold style={{ gap: 10, padding: 18 }}><Row><Icon n="envelope-simple" k={c.gold} /><T w={700}>{sent}</T></Row><T>1. Telefonundaki posta uygulamasında {email.trim()} hesabını aç.</T><T>2. Supabase Auth adından gelen maildeki bağlantıya dokun.</T><T>3. Buraya dönüp giriş yap.</T><Mut>Göremiyorsan Spam ya da İstenmeyen klasörüne bak.</Mut>{Platform.OS === 'android' ? <Btn kind="line" icon="envelope-simple" title="Posta uygulamasını aç" onPress={async () => { const I = require('expo-intent-launcher') as typeof import('expo-intent-launcher'); await I.startActivityAsync('android.intent.action.MAIN', { category: 'android.intent.category.APP_EMAIL', flags: 268435456 }).catch(() => Linking.openURL('https://mail.google.com')); }} /> : null}{mode !== 'unuttum' ? <Btn kind="text" title="Maili tekrar gönder" onPress={async () => { const { error } = await db.auth.resend({ type: 'signup', email: email.trim() }); toast(error ? hata(error) : 'Yeni mail gönderildi.', !!error); }} /> : null}<Btn title="Giriş yap" onPress={() => { setSent(''); setMode('giris'); }} /></Card> : <View style={{ gap: 11 }}>

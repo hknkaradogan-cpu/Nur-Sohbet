@@ -36,7 +36,7 @@ TaskManager.defineTask(TASK, async () => {
   try {
     const u = await checkUpdate();
     if (u && (await AsyncStorage.getItem('guncelleme-bildirildi')) !== String(u.code)) {
-      await Notifications.scheduleNotificationAsync({ content: { title: 'Yeni güncelleme var', body: `Nur Sohbet ${u.version} hazır. Dokunup güncelleyebilirsin.` }, trigger: null });
+      await Notifications.scheduleNotificationAsync({ content: { title: 'Yeni güncelleme var', body: `Nur Dini Sohbet ${u.version} hazır. Dokunup güncelleyebilirsin.` }, trigger: null });
       await AsyncStorage.setItem('guncelleme-bildirildi', String(u.code));
     }
     if ((await db.auth.getSession()).data.session) await goster(await yeniHaberler());
