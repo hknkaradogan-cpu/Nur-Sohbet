@@ -248,9 +248,10 @@ object Motor {
 
   // ---- Döngü ------------------------------------------------------------
   // Mikrofon kapalı, müzik de duyulmuyorken bu telefonun hoparlörüne yalnızca sıfır yazılır. Bazı telefonlar (Xiaomi HyperOS)
-  // böyle bir uygulamayı ses çıkarmıyor sayıp arkadayken yirmi saniyede dondurur ve yayın kesilir. Yayın ya da kayıt sürerken
-  // hoparlöre insan kulağının duyamayacağı kadar kısık 20 Hz yazılır. Yayına ve kayda gitmez.
-  private val diri = IntArray(SR / 20) { (56 * kotlin.math.sin(2 * Math.PI * it / (SR / 20))).toInt() }
+  // böyle bir uygulamayı ses çıkarmıyor sayıp arkadayken yirmi saniyede dondurur ve yayın kesilir; pil izni bunu önlemez.
+  // Yayın ya da kayıt sürerken hoparlöre 20 Hz, tam sesin yüzde biri yazılır: kulak bu kadar pes ve kısık sesi duymaz,
+  // telefon hoparlörü de çıkaramaz. Yayına ve kayda gitmez.
+  private val diri = IntArray(SR / 20) { (330 * kotlin.math.sin(2 * Math.PI * it / (SR / 20))).toInt() }
   @Volatile private var kulaklik = false
   @Volatile private var izVar = false
   private fun izAc(): AudioTrack {
@@ -302,7 +303,7 @@ object Motor {
           if (odakYok && caliyor && simdi - odakYokBas > 3000 && !baskaCaliyor()) ana.post { odakAl(); sesYaz() } // öteki uygulama sustu: müzik telefondan yine duyulur
         }
         bildir("olcu", mapOf("m" to k.muzik.tepe, "v" to k.mikrofon.tepe, "u" to k.uyari.tepe, "o" to k.ortam.tepe, "e" to k.efekt.tepe, "c" to cikTepe, "anlik" to k.anlik, "konus" to konus, "acikMik" to (mik != null), "konusuyor" to k.konusuyor, "algi" to (mikVar && simdi - algiSon < 260), "ham" to (if (mikVar) k.algi.duzey else 0f), "esik" to k.algi.esik,
-          "caliyor" to (caliyor || yukleniyor), "konum" to konum, "sure" to sure, "kulaklik" to kulaklik, "kayit" to (if (kayitBas > 0) simdi - kayitBas else 0L), "uyg" to uygYazi, "odak" to (odakKat == 1f)))
+          "caliyor" to (caliyor || yukleniyor), "konum" to konum, "sure" to sure, "kulaklik" to kulaklik, "kayit" to (if (kayitBas > 0) simdi - kayitBas else 0L), "uyg" to uygYazi, "odak" to (odakKat == 1f), "telSessiz" to (akisKat == 0f)))
         k.kanallar.values.forEach { it.tepe = 0f }; cikTepe = 0f
         ana.post { calar?.let { konum = it.currentPosition; sure = if (it.duration == C.TIME_UNSET) 0 else it.duration }; sesYaz() }
       }

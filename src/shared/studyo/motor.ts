@@ -48,14 +48,16 @@ export async function kaliteSec(k: Kalite) { set({ kalite: k }); sakla(); if (d.
 export const kayitKaliteSec = (k: KayitKalite) => { set({ kayitKalite: k }); sakla(); };
 
 // ---- Motoru aç, kapat ------------------------------------------------------
-let aboneler: { remove(): void }[] = [], acilis: Promise<void> | null = null, devam: { k: string; ms: number; calsin: boolean } | null = null, odakSoylendi = false, konusAni = 0;
+let aboneler: { remove(): void }[] = [], acilis: Promise<void> | null = null, devam: { k: string; ms: number; calsin: boolean } | null = null, odakSoylendi = false, telSoylendi = false, konusAni = 0;
 export const hazirla = (kanalId: string, kanalAd: string): Promise<void> => (acilis ??= hazirlaIc(kanalId, kanalAd).finally(() => { acilis = null; }));
 async function hazirlaIc(kanalId: string, kanalAd: string) {
   if (!M) throw new Mesaj('Yayın stüdyosu bu cihazda çalışmıyor.');
   await oku(); if (!d.hazir) await gorselOku().catch(() => {}); if (d.hazir && d.kanalId === kanalId) return; if (d.hazir) { if (d.yayin || d.giriyor) throw new Mesaj(`Şu an ${d.kanalAd} kanalında yayındasın. Önce o yayını bitir.`); await kapat(); }
   await bildirimIzni(); if (yarim) { tani(yarim); yarim = null; }
   kilit.yayinda = true; kilit.birak = () => { if (d.yayin || d.giriyor || d.kayitta) return false; void kapat(); return true; }; radio.stop(); tekSes.kuranDur(); aboneler.forEach((a) => a.remove()); aboneler = [
-    M.addListener('olcu', (e: Olcu & { konus: boolean; acikMik: boolean; kayit: number }) => { olcu = e; os.forEach((f) => f(e)); uyandir(); const konus = Date.now() - konusAni < 900 ? d.konus : e.konus; // düğmeye yeni basıldıysa yoldaki eski ölçüm onu geri almasın
+    M.addListener('olcu', (e: Olcu & { konus: boolean; acikMik: boolean; kayit: number }) => { olcu = e; os.forEach((f) => f(e)); uyandir();
+      if (e.telSessiz && d.yayin && !telSoylendi) { telSoylendi = true; set({ uyari: 'Telefonun medya sesi kapalı. Yayın sürüyor, ama başka uygulamaya geçersen telefon yayını kesebilir. Sesi biraz aç.' }); }
+      const konus = Date.now() - konusAni < 900 ? d.konus : e.konus; // düğmeye yeni basıldıysa yoldaki eski ölçüm onu geri almasın
       if (konus !== d.konus || e.acikMik !== d.mikAcik || e.kulaklik !== d.kulaklik || e.caliyor !== d.caliyor) { const degisti = d.konus !== konus; set({ konus, mikAcik: e.acikMik, kulaklik: e.kulaklik, caliyor: e.caliyor }); if (degisti) void bildirDurum({ mik: konus }); } }),
     M.addListener('dilim', (e: { yol: string; ms: number }) => { sirada.push({ yol: e.yol, ms: e.ms, disc, at: Date.now() }); if (sirada.length > EN_COK) { const at = sirada.splice(0, sirada.length - 2); at.forEach((x) => sil(x.yol)); disc++; sirada.forEach((x) => { x.disc = disc; }); } set({ bekleyen: d.yayin ? sirada.length : 0 }); void pompa(nesil); }),
     M.addListener('parca', (e: { durum: string; kimlik?: string; mesaj?: string }) => parca(e)),
@@ -117,7 +119,7 @@ async function pompa(g: number) {
  */
 export async function yayinaBasla(baslik: string, mevcut: string | null): Promise<void> {
   if (!M || !d.hazir || !d.kanalId) throw new Mesaj('Önce masayı aç.'); if (d.yayin || d.giriyor) return;
-  const kanal = d.kanalId; nesil++; sirada = []; disc = 0; kopus = 0; onar = 0; odakSoylendi = false; set({ giriyor: true, hata: null, uyari: null, kesildi: null, gonderilen: 0, bekleyen: 0, koptu: false });
+  const kanal = d.kanalId; nesil++; sirada = []; disc = 0; kopus = 0; onar = 0; odakSoylendi = false; telSoylendi = false; set({ giriyor: true, hata: null, uyari: null, kesildi: null, gonderilen: 0, bekleyen: 0, koptu: false });
   try {
     await M.yayinBasla(d.kalite * 1000); for (let i = 0; i < 80 && sirada.length < 3; i++) await bekle(200); if (!sirada.length) throw new Mesaj('Ses hazırlanamadı. Tekrar dene.');
     const id = mevcut ?? await rpc<string>('stream_start', { p_channel: kanal, p_title: baslik, p_mode: 'mic' });

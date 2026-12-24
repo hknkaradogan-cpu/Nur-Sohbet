@@ -13,7 +13,7 @@ export type Parca = { k: string; ad: string; alt?: string | null; uri: string; m
 /** Başka uygulamanın sesi: geliyor, çalan uygulama yok, uygulama sesini paylaşmaya izin vermiyor. */
 export type UygDurum = 'kapali' | 'geliyor' | 'bekliyor' | 'izinsiz';
 /** Mikserin saniyede yaklaşık 11 kez gönderdiği gerçek ölçüm. ham ve esik: mikrofonun kazançtan önceki düzeyi ve konuşma sayılma sınırı. */
-export type Olcu = { m: number; v: number; u: number; o: number; e: number; c: number; anlik: number; konusuyor: boolean; algi: boolean; ham: number; esik: number; caliyor: boolean; konum: number; sure: number; kayit: number; kulaklik: boolean; uyg: UygDurum; odak: boolean };
+export type Olcu = { m: number; v: number; u: number; o: number; e: number; c: number; anlik: number; konusuyor: boolean; algi: boolean; ham: number; esik: number; caliyor: boolean; konum: number; sure: number; kayit: number; kulaklik: boolean; uyg: UygDurum; odak: boolean; /** Telefonun medya sesi sıfırda. */ telSessiz?: boolean };
 export type Durum = {
   hazir: boolean; kanalId: string | null; kanalAd: string; yayin: string | null; yayinBas: number; /** Yayına giriliyor: ilk parçalar hazırlanıyor. */ giriyor: boolean;
   profil: ProfilAd; ayar: Ayar; konus: boolean; mikAcik: boolean; mikHata: string | null; uyari: string | null;
