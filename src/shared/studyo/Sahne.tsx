@@ -24,7 +24,7 @@ function Sahne() {
   const r = useRadio(); const d = useDurum(); const { width: gw, height: gh } = useWindowDimensions(); const [bagli, setBagli] = useState(false); const [dokun, setDokun] = useState(false);
   const ch = r.channels.find((c) => c.id === istek || c.slug === istek) ?? (istek ? null : enIyi(r.channels)); const id = ch?.id ?? (/^[0-9a-f-]{36}$/.test(istek) ? istek : null); const s = ch?.stream ?? null;
   useEffect(sahneModu, []);
-  useEffect(() => { if (!id) return; setBagli(false); return vitrinIzle(id, () => setBagli(true)); }, [id]);
+  useEffect(() => { if (!id) return; setBagli(false); return vitrinIzle(id, setBagli); }, [id]);
   useEffect(() => { if (!id) return; const cal = () => { setDokun(false); void radio.play(id); }; if (sesli) cal(); else radio.select(id); if (!sesli) return; window.addEventListener('pointerdown', cal); return () => window.removeEventListener('pointerdown', cal); }, [id, sesli]);
   const canli = s?.status === 'live' && s.mode === 'mic', uzak = s?.status === 'live' && !canli, calan = (canli ? s.calan : nowPlaying(ch)?.item.title) ?? null, mik = canli && !!s.mik_acik; useTick(1000, canli || uzak);
   // Tarayıcı sesi kendiliğinden başlatmazsa kısa bir süre söylenir, sonra yazı ekrandan kalkar

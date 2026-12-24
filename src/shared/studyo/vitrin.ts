@@ -17,13 +17,13 @@ export function vitrinAc(kanal: string) {
   k.on('broadcast', { event: 'iste' }, () => { son = Date.now(); gitti = oGitti = ''; degisti(); }).subscribe((s) => { bagli = s === 'SUBSCRIBED'; });
   return () => { birak.forEach((f) => f()); clearTimeout(t); void db.removeChannel(k); };
 }
-/** Sahne sayfası: konsolun hâlini ister, geldikçe göstergelere koyar. Gelen her alan denetlenir. */
-export function vitrinIzle(kanal: string, geldi: () => void) {
-  const k = db.channel('vitrin-' + kanal); const n = (x: unknown, ust: number) => (typeof x === 'number' && isFinite(x) ? Math.max(0, Math.min(ust, x)) : 0); let goz: Partial<Olcu> | null = null;
+/** Sahne sayfası: konsolun hâlini ister, geldikçe göstergelere koyar. Gelen her alan denetlenir. Konsol kapanınca (40 saniye cevap gelmezse) haber verir. */
+export function vitrinIzle(kanal: string, konsol: (acik: boolean) => void) {
+  let son = 0; const k = db.channel('vitrin-' + kanal); const n = (x: unknown, ust: number) => (typeof x === 'number' && isFinite(x) ? Math.max(0, Math.min(ust, x)) : 0); let goz: Partial<Olcu> | null = null;
   k.on('broadcast', { event: 'hal' }, ({ payload }) => { const h = (payload ?? {}) as Partial<Hal>; const pr: ProfilAd = h.pr === 'sohbet' || h.pr === 'kuran' ? h.pr : 'muzik', a = ayarOku(h.a, pr); a.kanal.ortam.acik = h.or === true;
-    const p: Partial<Durum> = { profil: pr, ayar: a, hazir: h.h === true, konus: h.k === true, mikAcik: h.k === true, caliyor: h.c === true, uygulama: h.u === true, kayitta: h.kt === true, kalite: h.kl === 48 || h.kl === 96 ? h.kl : 64, gorsel: typeof h.g === 'string' && /^(hazir:[a-z0-9-]{1,30}|[0-9a-f-]{36}\/[\w.-]{1,90})$/.test(h.g) ? h.g : null }; geldi(); sahneye(p); })
+    const p: Partial<Durum> = { profil: pr, ayar: a, hazir: h.h === true, konus: h.k === true, mikAcik: h.k === true, caliyor: h.c === true, uygulama: h.u === true, kayitta: h.kt === true, kalite: h.kl === 48 || h.kl === 96 ? h.kl : 64, gorsel: typeof h.g === 'string' && /^(hazir:[a-z0-9-]{1,30}|[0-9a-f-]{36}\/[\w.-]{1,90})$/.test(h.g) ? h.g : null }; son = Date.now(); konsol(true); sahneye(p); })
     .on('broadcast', { event: 'olcu' }, ({ payload }) => { const o = (payload ?? {}) as Partial<Goz>; const uyg: UygDurum = o.uyg === 'geliyor' || o.uyg === 'bekliyor' || o.uyg === 'izinsiz' ? o.uyg : 'kapali'; goz = { m: n(o.m, 1), v: n(o.v, 1), c: n(o.c, 1), anlik: n(o.anlik, 100), konusuyor: o.konusuyor === true, algi: o.algi === true, kayit: n(o.kayit, 864e5), uyg, odak: o.odak !== false }; })
     .subscribe((s) => { if (s === 'SUBSCRIBED') iste(); });
-  const iste = () => void k.send({ type: 'broadcast', event: 'iste', payload: {} }); const t = setInterval(iste, 15000), g = setInterval(() => { if (goz) sahneye(null, goz); }, 90); // göstergeler telefondaki gibi akıcı insin
+  const iste = () => { if (son && Date.now() - son > 40000) { son = 0; goz = null; konsol(false); sahneye(null, { m: 0, v: 0, c: 0, konusuyor: false, algi: false, uyg: 'kapali' }); } void k.send({ type: 'broadcast', event: 'iste', payload: {} }); }; const t = setInterval(iste, 15000), g = setInterval(() => { if (goz) sahneye(null, goz); }, 90); // göstergeler telefondaki gibi akıcı insin
   return () => { clearInterval(t); clearInterval(g); void db.removeChannel(k); };
 }
