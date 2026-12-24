@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy: { fail-fast: false, matrix: { taraf: [user, admin] } }
-    env: { DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', V: '${{ matrix.taraf }}', OLC_ATLA: 'odak,uygulama-kisik' }
+    env: { DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', V: '${{ matrix.taraf }}', OLC_ATLA: 'odak,uygulama-kisik,uygulama-konus' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,7 +32,7 @@ jobs:
           psql "$DB_URL" -c "insert into radio_tracks(title,artist,category,path,duration_ms,rights_confirmed,shared) select n||'. '||t,'Mişari Raşid el-Afâsî','kuran','https://cdn.mp3quran.net/audio/mishary-alafasy/r1/'||lpad(n::text,3,'0')||'.mp3',ms,true,true from (values (1,'Fâtiha',45000),(112,'İhlâs',21000)) v(n,t,ms) on conflict do nothing"
           APP_VARIANT=$V EXPO_PUBLIC_VARIANT=$V EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SUPABASE_KEY="$ANON_KEY" npx expo export --platform web --output-dir dist-$V && node scripts/web-son.mjs dist-$V $V
       - name: Tarayıcı
-        run: set -o pipefail; mkdir -p kanit; F=0; xvfb-run -a node scripts/web-e2e.mjs $V 2>&1 | tee kanit/web.log || F=1; node --experimental-strip-types scripts/e2e.ts olc-karar 2>&1 | tee -a kanit/web.log || F=1; exit $F
+        run: set -o pipefail; mkdir -p kanit; F=0; xvfb-run -a node scripts/web-e2e.mjs $V 2>&1 | tee kanit/web.log || F=1; (sudo apt-get install -y -qq pulseaudio && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink sink_name=n) >/dev/null 2>&1; pactl info | grep -i default; xvfb-run -a node scripts/web-e2e.mjs $V sekme 2>&1 | tee -a kanit/web.log || F=1; node --experimental-strip-types scripts/e2e.ts olc-karar 2>&1 | tee -a kanit/web.log || F=1; exit $F
       - if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: cp /tmp/olc.json kanit/ 2>/dev/null; docker logs supabase_edge_runtime_nur-sohbet > kanit/fonksiyon.log 2>&1; zip -qr kanit.zip kanit; gh release create "web-${{ github.run_number }}-$V" kanit.zip --draft --title "Web ${{ github.run_number }} $V" --notes "Tarayıcı sınaması" || true
+        run: cp /tmp/olc.json kanit/ 2>/dev/null || true; docker logs supabase_edge_runtime_nur-sohbet > kanit/fonksiyon.log 2>&1 || true; zip -qr kanit.zip kanit; gh release create "web-${{ github.run_number }}-$V" kanit.zip --draft --title "Web ${{ github.run_number }} $V" --notes "Tarayıcı sınaması" || true

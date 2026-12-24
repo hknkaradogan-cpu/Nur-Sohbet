@@ -82,7 +82,7 @@ export function Screen({ children, title, back, right, onRefresh, scroll = true,
   const i = useSafeAreaInsets(); const alt = useAltBosluk(); const [r, setR] = useState(false);
   const head = title || back ? <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: back ? 6 : 18 }}>
     {back ? <IconBtn n="caret-left" label="Geri" onPress={back} /> : null}<View style={{ flex: 1 }}>{title ? <H s={title.length > 17 ? 16 : 21} satir={2}>{title}</H> : null}</View>{right}</View> : null;
-  return <ImageBackground source={require('../../assets/bg.jpg')} resizeMode="cover" style={{ flex: 1, backgroundColor: c.bg }}>
+  return <ImageBackground source={require('../../assets/bg.jpg')} resizeMode="cover" imageStyle={{ width: '100%', height: '100%' }} style={{ flex: 1, backgroundColor: c.bg }}>
     <KeyboardAvoidingView style={{ flex: 1, paddingTop: i.top, paddingBottom: alt }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={{ flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center' }}>{head}
         {scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: pad ? 18 : 0, paddingTop: 6, paddingBottom: 28, gap: 13 }}
