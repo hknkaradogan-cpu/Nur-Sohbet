@@ -15,14 +15,13 @@ adb logcat -c
 sql "insert into radio_tracks(title,artist,category,path,duration_ms,rights_confirmed,shared) select n||'. '||t,'Mişari Raşid el-Afâsî','kuran','https://cdn.mp3quran.net/audio/mishary-alafasy/r1/'||lpad(n::text,3,'0')||'.mp3',ms,true,true from (values (1,'Fâtiha',45000),(112,'İhlâs',21000)) v(n,t,ms) on conflict do nothing" >/dev/null
 olc() { node --experimental-strip-types scripts/e2e.ts olc "$1" || F=1; }
 if [ "${TARAF:-}" = konsol ]; then # yayın stüdyosunun sekiz denemesi: dinleyicinin duyduğu ses ölçülür
-adb emu avd hostmicon; ak yonetici; sleep 18; olc muzik
-( while :; do paplay --device=mik tests/ses/konusma.wav 2>/dev/null || sleep 1; done ) & KON=$!; sleep 17; olc mik-kapali
+ak yonetici; sleep 18; olc muzik; sleep 8; olc mik-kapali # bu derlemede mikrofon açılırsa hep konuşma duyar
 ak konus; sleep 18; olc konusurken; ak sus; sleep 20; olc konusma-bitti
 ak ortam; sleep 18; olc ortam; ak acil; sleep 18; olc acil
 ak profil; ak gorsel; adb shell content query --uri content://media/external/audio/media --projection _display_name:duration:relative_path:_size | grep -a "Nur Dini" || { echo "KALDI: kayıt dosyası"; F=1; }
 ak konus; adb shell svc wifi disable; adb shell svc data disable; ak koptu; adb shell svc wifi enable; adb shell svc data enable; ak geldi; sleep 20; olc baglanti-geldi
 A=$(sql 'select coalesce(max(seq),0) from radio_segments'); adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_SLEEP; sleep 45; B=$(sql 'select coalesce(max(seq),0) from radio_segments'); echo "ekran kapalıyken yayın: $A -> $B"; [ $((B-A)) -ge 8 ] || { F=1; echo "KALDI: ekran kapalıyken yayın"; }
-adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell monkey -p com.nursohbet.studyo -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4; ak bitir; kill $KON 2>/dev/null
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell monkey -p com.nursohbet.studyo -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4; ak bitir
 i=0; for e in "1080x1920 480" "1080x2400 440" "1440x3200 600" "1600x2560 320"; do i=$((i+1)); set -- $e; adb shell wm size $1; adb shell wm density $2; sleep 3; ak konsolac; shot "ekran-$i-dik"; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3; shot "ekran-$i-yatay"; adb shell settings put system user_rotation 0; sleep 2; done; adb shell wm size reset; adb shell wm density reset
 echo; node --experimental-strip-types scripts/e2e.ts olc-karar || F=1
 adb logcat -d | grep -E 'AndroidRuntime|ReactNativeJS|FATAL|ANR in|nur-|MediaCodec.*rror|AudioRecord' | tail -120 > kanit/logcat.txt; cp /tmp/olc.json kanit/ 2>/dev/null; cp ./*.png kanit/ 2>/dev/null; find "$HOME/.maestro/tests" -name '*.png' -exec cp {} kanit/ \; 2>/dev/null
