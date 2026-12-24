@@ -1,0 +1,8 @@
+appId: com.nursohbet.studyo
+---
+- tapOn: "Yeni üye: Zeynep.*"
+- extendedWaitUntil: { visible: "Hesabı sil", timeout: 30000 }
+- assertVisible: "zeynep@test.dev"
+- takeScreenshot: y-haberden-uye
+- tapOn: "Geri"
+- takeScreenshot: y-bildirimler

@@ -1,13 +1,13 @@
 name: Uçtan uca sınama
 on:
-  push: { branches: [main], paths: ['src/**', 'modules/**', 'supabase/**', 'tests/**', 'scripts/**', 'package.json', '.github/workflows/sinama.yml'] }
+  push: { branches: [main, dene], paths: ['src/**', 'modules/**', 'supabase/**', 'tests/**', 'scripts/**', 'package.json', '.github/workflows/sinama.yml'] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: sinama, cancel-in-progress: true }
 jobs:
   sunucu-ve-telefon:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env: { DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' }
     steps:
       - uses: actions/checkout@v4

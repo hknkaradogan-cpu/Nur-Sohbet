@@ -1,0 +1,15 @@
+appId: com.nursohbet.app
+---
+- tapOn: "Kur'an"
+- extendedWaitUntil: { visible: "Metnini aç ve takip et", timeout: 20000 }
+- tapOn: "Metnini aç ve takip et"
+- extendedWaitUntil: { visible: "[0-9]+. ayet okunuyor.*", timeout: 60000 }
+- takeScreenshot: takip
+- scrollUntilVisible: { element: "5. ayet.*", timeout: 30000 }
+- takeScreenshot: takip-elle
+- tapOn: "5. ayet.*"
+- extendedWaitUntil: { visible: "5. ayet okunuyor.*", timeout: 30000 }
+- takeScreenshot: takip-5
+- extendedWaitUntil: { visible: "6. ayet okunuyor.*", timeout: 60000 }
+- takeScreenshot: takip-6
+- tapOn: "Geri"

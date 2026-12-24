@@ -1,0 +1,23 @@
+appId: com.nursohbet.app
+---
+- tapOn: "Ana Sayfa"
+- scrollUntilVisible: { element: "Ezan vakti" }
+- tapOn: "Ezan vakti"
+- extendedWaitUntil: { visible: "Beş vakit ezanı aç", timeout: 20000 }
+- takeScreenshot: ezan-ilk
+- tapOn: "Beş vakit ezanı aç"
+- extendedWaitUntil: { visible: "Beş vakit ezan açıldı.", timeout: 20000 }
+- takeScreenshot: ezan-acik
+- tapOn: "Yer .*, değiştir"
+- extendedWaitUntil: { visible: "İl ya da ilçe ara", timeout: 15000 }
+- tapOn: "İl ya da ilçe ara"
+- inputText: "Uskudar"
+- tapOn: "Üsküdar.*"
+- extendedWaitUntil: { visible: "Yer Üsküdar, değiştir", timeout: 15000 }
+- tapOn: "Kıble"
+- extendedWaitUntil: { visible: "Üsküdar.*", timeout: 15000 }
+- takeScreenshot: ezan-kible
+- tapOn: "Geri"
+- tapOn: "Ezan ayarları"
+- tapOn: "1 dakika sonra dene"
+- extendedWaitUntil: { visible: "Telefonu kilitle.*", timeout: 10000 }

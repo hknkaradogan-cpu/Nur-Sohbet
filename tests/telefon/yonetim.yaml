@@ -2,6 +2,11 @@ appId: com.nursohbet.studyo
 ---
 - launchApp: { stopApp: false }
 - extendedWaitUntil: { visible: "Kanallar", timeout: 40000 }
+- extendedWaitUntil: { visible: "Bildirimler, [0-9]+ yeni", timeout: 20000 }
+- tapOn: "Bildirimler, [0-9]+ yeni"
+- extendedWaitUntil: { visible: ".*Ali Gonul Kanali yayına başladı.*", timeout: 20000 }
+- assertVisible: ".*Yeni kanal: Ali Gonul Kanali.*"
+- takeScreenshot: y-haberler
 - tapOn: "Kanallar"
 - extendedWaitUntil: { visible: ".*NUR FM.*", timeout: 25000 }
 - takeScreenshot: y-kanallar

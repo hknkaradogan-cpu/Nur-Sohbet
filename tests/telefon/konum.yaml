@@ -1,0 +1,13 @@
+appId: com.nursohbet.app
+---
+- launchApp: { stopApp: false }
+- tapOn: { text: "Kapat", index: 1, optional: true }
+- extendedWaitUntil: { visible: "Yer .*, değiştir", timeout: 20000 }
+- tapOn: "Yer .*, değiştir"
+- extendedWaitUntil: { visible: "Bulunduğum yeri kullan", timeout: 15000 }
+- tapOn: "Bulunduğum yeri kullan"
+- extendedWaitUntil: { visible: "Yer (Ankara|Altındağ|Çankaya|Mamak|Keçiören|Yenimahalle), değiştir", timeout: 45000 }
+- takeScreenshot: ezan-konum
+- scrollUntilVisible: { element: "Ana ekrana ezan widget.*" }
+- tapOn: "Ana ekrana ezan widget.*"
+- tapOn: { text: "Add to home screen|Add automatically|ADD TO HOME SCREEN", optional: true }
