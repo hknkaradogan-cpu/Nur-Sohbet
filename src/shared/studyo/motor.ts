@@ -71,14 +71,14 @@ export async function kapat() {
 
 // ---- Yayın -----------------------------------------------------------------
 const EN_COK = 6; // 24 saniyeden fazla geride kalınırsa canlıya dönülür
-let sirada: { yol: string; ms: number; disc: number; at: number }[] = [], nesil = 0, seq = 0, disc = 0, mesgul = false, kopus = 0;
+let sirada: { yol: string; ms: number; disc: number; at: number }[] = [], nesil = 0, seq = 0, disc = 0, mesgul = -1, kopus = 0;
 const sil = (yol: string) => { try { const f = new File('file://' + yol); if (f.exists) f.delete(); } catch { /* geçici dosya */ } };
 let bekler: { son: number; f: () => void }[] = []; const uyandir = () => { if (!bekler.length) return; const n = Date.now(); const h = bekler.filter((b) => b.son <= n); bekler = bekler.filter((b) => b.son > n); h.forEach((b) => b.f()); };
 /** Ekran kapalıyken telefonun zamanlayıcıları durur; bekleme, mikserin ölçüm olaylarıyla da uyanır. */
 const bekle = (ms: number) => new Promise<void>((r) => { let b = false; const f = () => { if (!b) { b = true; r(); } }; bekler.push({ son: Date.now() + ms, f }); setTimeout(f, ms); });
 const sureli = <T,>(p: Promise<T>, ms: number) => Promise.race([p, bekle(ms).then((): T => { throw new Error('zaman aşımı'); })]);
 async function pompa(g: number) {
-  if (mesgul) return; mesgul = true;
+  if (mesgul === g) return; mesgul = g; // her yayın kuşağının tek göndericisi olur
   try { while (sirada.length && g === nesil && d.yayin) {
     const x = sirada[0], id = d.yayin, n = seq, t0 = Date.now();
     try {
@@ -96,13 +96,13 @@ async function pompa(g: number) {
       if (!d.koptu && Date.now() - kopus > 5000) { const acikti = d.konus; if (d.konus || d.ayar.kanal.ortam.acik) { M?.konus(false); if (d.ayar.kanal.ortam.acik) kanalAyar('ortam', { acik: false }); } set({ koptu: true, uyari: acikti ? 'İnternet koptu. Güvenlik için mikrofon kapatıldı.' : 'İnternet koptu. Bağlanınca yayın kendiliğinden sürer.' }); }
       await bekle(1500);
     }
-  } } finally { mesgul = false; if (sirada.length && g !== nesil && d.yayin) void pompa(nesil); }
+  } } finally { if (mesgul === g) mesgul = -1; }
 }
 export async function yayinaBasla(baslik: string, mevcut: string | null): Promise<void> {
   if (!M || !d.hazir || !d.kanalId) throw new Error('Önce masayı aç.'); if (d.yayin) return;
   const id = mevcut ?? await rpc<string>('stream_start', { p_channel: d.kanalId, p_title: baslik, p_mode: 'mic' }); await rpc('stream_mode', { p_stream: id, p_mode: 'mic' });
   const { data, error } = await db.from('radio_streams').select('started_at,gorsel').eq('id', id).single(); if (error) throw error;
-  nesil++; sirada = []; disc = 0; kopus = 0; mesgul = false; seq = Math.max(seq + 1, Math.floor((serverNow() - Date.parse(data.started_at)) / 1000) + 5);
+  nesil++; sirada = []; disc = 0; kopus = 0; seq = Math.max(seq + 1, Math.floor((serverNow() - Date.parse(data.started_at)) / 1000) + 5);
   set({ yayin: id, yayinBas: Date.parse(data.started_at), gonderilen: 0, bekleyen: 0, koptu: false, hata: null, uyari: null, gorsel: d.gorsel ?? data.gorsel });
   await M.yayinBasla(d.kalite * 1000); await bildirDurum({}, true); await refresh(); void supur(id).catch(() => {});
 }
@@ -152,6 +152,7 @@ export function listeEkle(p: Parca[], nasil: 'simdi' | 'sonra' | 'sona') {
 }
 export const listeDegis = (p: Parca[]) => { set({ liste: p.slice(0, 500), sira: -1 }); if (p.length) { if (!d.ayar.kanal.muzik.acik) kanalAyar('muzik', { acik: true }); cal(0); } };
 export function listeCikar(k: string) { const i = d.liste.findIndex((x) => x.k === k); if (i < 0) return; const calan = i === d.sira; set({ liste: d.liste.filter((x) => x.k !== k), sira: i < d.sira ? d.sira - 1 : d.sira }); if (!d.liste.length) { M?.sus(); set({ sira: -1, caliyor: false }); void bildirDurum({}); } else if (calan) cal(d.sira % d.liste.length); else siradaki(); }
+export const listeTemizle = () => { M?.sus(); set({ liste: [], sira: -1, caliyor: false, yukleniyor: false }); void bildirDurum({}); };
 export const parcaCal = (i: number) => cal(i);
 export function oynatDur() { if (d.sira < 0) { if (d.liste.length) cal(0); return; } M?.oynat(!d.caliyor); }
 export const ileri = () => { if (d.liste.length) cal((d.sira + 1) % d.liste.length); };

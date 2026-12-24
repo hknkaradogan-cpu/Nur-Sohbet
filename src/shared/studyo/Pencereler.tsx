@@ -60,7 +60,7 @@ export function ListeSheet({ open, onClose, birak }: P & { birak: (ids: string[]
     {p ? <View style={{ gap: 8 }}><T w={700} s={17}>{p.ad}</T>{p.alt ? <Mut>{p.alt}</Mut> : null}<Ilerleme /><Oynatici s={30} /></View> : null}
     <Toggle title="Bitince baştan çal" value={d.tekrar} onChange={M.tekrarla} />
     {sunucu ? <Btn small kind="line" icon="moon" title="Telefon kapalıyken de çalsın" onPress={() => birak(d.liste.map((x) => x.trackId!), d.tekrar)} /> : null}
-    <Between><H s={16}>Sıradakiler</H><Btn small kind="text" title="Listeyi temizle" onPress={() => { M.listeDegis([]); [...d.liste].forEach((x) => M.listeCikar(x.k)); }} /></Between>
+    <Between><H s={16}>Sıradakiler</H><Btn small kind="text" title="Listeyi temizle" onPress={M.listeTemizle} /></Between>
     {d.liste.slice(0, 200).map((x, i) => <Row key={x.k} gap={4} style={{ minHeight: 48, backgroundColor: i === d.sira ? '#1d2f5a' : 'transparent', borderRadius: 10, paddingLeft: 4 }}><Yildiz p={x} /><Pressable accessibilityRole="button" accessibilityLabel={`${x.ad} çal`} onPress={() => M.parcaCal(i)} style={{ flex: 1, paddingVertical: 6 }}><T w={i === d.sira ? 700 : 500} numberOfLines={1}>{x.ad}</T></Pressable>{x.ms ? <Mut>{mmss(x.ms)}</Mut> : null}<IconBtn n="x" s={16} k={c.mut} label={`${x.ad}, listeden çıkar`} onPress={() => M.listeCikar(x.k)} /></Row>)}</>}</Sheet>;
 }
 export function Ilerleme() { const kn = useOlcu((o) => Math.floor(o.konum / 1000)); const sr = useOlcu((o) => Math.floor(o.sure / 1000)); const [g, setG] = useState(1);

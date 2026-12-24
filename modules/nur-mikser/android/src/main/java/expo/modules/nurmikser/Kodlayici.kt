@@ -30,15 +30,16 @@ abstract class Kodlayici(private val bit: Int, ad: String) {
       val f = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, SR, 2)
       f.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC); f.setInteger(MediaFormat.KEY_BIT_RATE, bit); f.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, BLOK * 4 * 2)
       c = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC); c.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); c.start()
-      var ornek = 0L; var son = false; val bilgi = MediaCodec.BufferInfo()
+      var ornek = 0L; var son = false; var elde: ShortArray? = null; val bilgi = MediaCodec.BufferInfo()
       while (true) {
         if (!son) {
-          val b = kuyruk.poll(if (acik) 60 else 0, TimeUnit.MILLISECONDS)
+          val b = elde ?: kuyruk.poll(if (acik) 60 else 0, TimeUnit.MILLISECONDS)
+          elde = b // kodlayıcıda yer yoksa ses kaybolmasın, sonraki turda yeniden denenir
           if (b != null || !acik) {
             val i = c.dequeueInputBuffer(20000)
             if (i >= 0) {
               val g = c.getInputBuffer(i)!!; g.clear(); val us = ornek * 1000000L / SR
-              if (b != null) { g.order(ByteOrder.nativeOrder()).asShortBuffer().put(b); c.queueInputBuffer(i, 0, b.size * 2, us, 0); ornek += b.size / 2 }
+              if (b != null) { g.order(ByteOrder.nativeOrder()).asShortBuffer().put(b); c.queueInputBuffer(i, 0, b.size * 2, us, 0); ornek += b.size / 2; elde = null }
               else { c.queueInputBuffer(i, 0, 0, us, MediaCodec.BUFFER_FLAG_END_OF_STREAM); son = true }
             }
           }
