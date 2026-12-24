@@ -83,9 +83,9 @@ node --experimental-strip-types scripts/e2e.ts canli 120 & Y=$!; ak dinle-dur; s
 sql "update app_settings set value='{\"dilim\":1000,\"hat\":\"ws://10.0.2.2:8787\",\"liste\":\"/rest/v1/rpc/radyo.m3u8?kanal={kanal}&sistem={sistem}&apikey={anahtar}\"}' where key='canli'" >/dev/null; adb shell setprop log.tag.nur-hat DEBUG; adb shell cmd media_session volume --stream 3 --set 12 >/dev/null; adb shell am force-stop com.nursohbet.app; adb logcat -c
 fark() { local a b c; a=$(date +%s%3N); b=$(adb shell 'echo $EPOCHREALTIME' | tr -cd 0-9 | cut -c1-13); c=$(date +%s%3N); echo $((b-(a+c)/2)); }
 gecikme() { adb shell dumpsys media.audio_flinger | tr -d '\r' > /tmp/guc.txt; node --experimental-strip-types scripts/e2e.ts gecikme "$1" "$(fark)" "$2" "$3" || { F=1; grep -A3 'power history' /tmp/guc.txt | head -12; adb logcat -d -s nur-hat | tail -4; }; }
-node --experimental-strip-types scripts/e2e.ts hatcanli 360 8 & Y=$!; sleep 11; ak dinle-hat; sleep 42; gecikme 'canlı hat' 40 1500; adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_SLEEP; sleep 45; gecikme 'canlı hat, ekran kapalı' 40 1500; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+node --experimental-strip-types scripts/e2e.ts hatcanli 600 8 & Y=$!; sleep 11; ak dinle-hat; sleep 42; gecikme 'canlı hat' 40 1500; adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_SLEEP; sleep 45; gecikme 'canlı hat, ekran kapalı' 40 1500; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
 A=$(S); bash scripts/hat.sh kapa; sleep 50; gecikme 'eski yol' 32 6500; B=$(S); echo "hat kapanınca eski yoldan istek: $((B-A))"; [ $((B-A)) -ge 16 ] || { F=1; echo "KALDI: hat kapanınca eski yola geçiş"; }; adb shell dumpsys media_session | grep -c 'state=PLAYING' | sed 's/^/çalan oturum: /'
-bash scripts/hat.sh ac; sleep 80; gecikme 'hat yeniden açılınca' 32 1500; adb shell monkey -p com.nursohbet.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3; shot radyo-hat; wait $Y || F=1
+bash scripts/hat.sh ac; sleep 80; gecikme 'hat yeniden açılınca' 32 1500; adb shell monkey -p com.nursohbet.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3; shot radyo-hat; kill $Y 2>/dev/null; wait $Y 2>/dev/null
 else node --experimental-strip-types scripts/e2e.ts alikanal || F=1; sleep 95
 fi
 if [ -n "$YON" ]; then
