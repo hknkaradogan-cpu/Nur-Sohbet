@@ -14,4 +14,11 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: npm ci
       - run: APP_VARIANT=user EXPO_PUBLIC_VARIANT=user npx expo prebuild --platform android --no-install
-      - run: cd android && ./gradlew :nur-mikser:compileReleaseKotlin --console=plain 2>&1 | grep -vE "^w: .*node_modules" | tail -60; exit ${PIPESTATUS[0]}
+      - name: Kotlin derle
+        run: |
+          cd android
+          set -o pipefail
+          ./gradlew :nur-mikser:compileReleaseKotlin --console=plain 2>&1 | tee ../motor.log | tail -5
+      - name: Hatalar
+        if: failure()
+        run: grep -E "^e: |error:|FAILURE|What went wrong" -A3 motor.log | head -80
