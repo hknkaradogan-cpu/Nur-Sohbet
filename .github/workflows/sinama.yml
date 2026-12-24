@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: supabase/setup-cli@v1
-        with: { version: latest }
+        with: { version: 3.8.0 } # sabit: "latest" araması GitHub sınırına takılıp sınamayı düşürüyordu
       - run: npm ci
       - name: ffmpeg
         run: npm i --no-save ffmpeg-static && sudo ln -sf "$(node -p "require('ffmpeg-static')")" /usr/local/bin/ffmpeg && ffmpeg -version | head -1 && psql --version
