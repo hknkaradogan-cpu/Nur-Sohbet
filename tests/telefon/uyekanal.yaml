@@ -34,8 +34,8 @@ appId: com.nursohbet.app
 - tapOn: "Camiler"
 - tapOn: "Gece camisi"
 - tapOn: "Yayında göster"
-- extendedWaitUntil: { visible: "Görsel dinleyenlerin ekranında.", timeout: 15000 }
-- extendedWaitUntil: { notVisible: "Görsel dinleyenlerin ekranında.", timeout: 15000 }
+- extendedWaitUntil: { visible: "Görsel Seç", timeout: 15000 }
+- extendedWaitUntil: { notVisible: "Görsel dinleyenlerin ekranında.", timeout: 15000 } # kısa süren bilgi yazısı geri tuşunu örtmesin; görselin ulaştığı aşağıda dinleyici ekranında sınanır
 - tapOn: "Geri"
 - extendedWaitUntil: { visible: "Yayın masasına dön", timeout: 10000 }
 - tapOn: "Kanalıma gir"
