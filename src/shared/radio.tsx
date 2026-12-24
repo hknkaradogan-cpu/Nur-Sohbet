@@ -10,7 +10,7 @@ import { cursor, type Cursor, type Stream } from './queue';
 export type Channel = { id: string; slug: string; name: string; description: string | null; logo_url: string | null; listeners: number; stream: Stream | null;
   owner_id: string | null; owner_name: string | null; code: string | null; fallback_url: string | null; fallback_title: string | null; auto_category: string | null; followed: boolean };
 /** Bu telefon mikrofonla yayındaysa radyo çalmaz (ses geri beslemesi olmasın). */
-export const kilit = { yayinda: false };
+export const kilit: { yayinda: boolean; birak: (() => boolean) | null } = { yayinda: false, birak: null }; // birak: yayın yoksa konsolu kapatıp sesi radyoya verir
 /** Aynı anda tek ses: Kur'an çalar ile radyo birbirini susturur. */
 export const tekSes = { kuranDur: () => {} };
 let masa: string | null = null; export const setMasa = (id: string | null) => { masa = id; };
@@ -111,7 +111,7 @@ out.listen((s) => {
 export const radio = {
   on: () => st.on, current: () => st.current,
   async play(id = st.current) {
-    if (!id || kilit.yayinda) return;
+    if (!id || (kilit.yayinda && !kilit.birak?.())) return;
     tekSes.kuranDur();
     if (st.current !== id && st.on) await ping(true);
     key = ''; set({ current: id, on: true, phase: 'baglaniyor' });

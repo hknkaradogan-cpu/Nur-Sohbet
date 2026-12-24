@@ -17,7 +17,7 @@ import { ArsivSheet, djEkle, KuranSheet, TelefondanSheet } from '../yayin/Ekle';
 import { gorselKaynak, Resim } from './gorseller';
 import * as M from './motor';
 import { Anahtar, Cizgi, Dugme, Gosterge, Kaydirici, Panel, R, useDurum, useOlcu, Y } from './parcalar';
-import { AyarSheet, EfektSheet, FavoriSheet, GorselSheet, KayitIci, KayitSheet, ListeSheet, Oynatici, parcalar, SohbetSheet, TelefonSheet } from './Pencereler';
+import { AyarSheet, EfektSheet, FavoriSheet, GorselSheet, KayitIci, KayitSheet, ListeSheet, Oynatici, parcadan, parcalar, SohbetSheet, TelefonSheet } from './Pencereler';
 import { KANALLAR, type KanalAd, type Parca, PROFILLER } from './tur';
 
 type Istek = { id: number; author_name: string; body: string; created_at: string };
@@ -87,7 +87,7 @@ export function Konsol({ ch, ust, back, staff, arsivAc, sag }: { ch: Channel; us
   /** Yayın bu konsoldan yapılmıyorsa ne olduğunu ve ne yapılabileceğini söyler. */
   const serit = baska ? <Bilgi t={`Şu an ${d.kanalAd} kanalında yayındasın.`} s="Bu kanala geçmek için önce o yayını bitir."><Btn small kind="red" title="O yayını bitir" onPress={() => calis(M.yayiniBitir)} /></Bilgi> :
     uzak ? <Bilgi t={uzak.mode === 'youtube' ? 'YouTube videosu yayında' : uzak.mode === 'music' ? (np ? `Sunucudan çalıyor: ${np.item.title}` : 'Sunucudaki liste bitti') : 'Yayın açık ama ses bu konsoldan gitmiyor'} s={uzak.mode === 'music' ? 'Uygulamayı kapatsan da sürer.' : uzak.mode === 'youtube' ? 'Mikser, video yayındayken kapalıdır.' : 'Uygulama kapanmış ya da başka telefonda açılmış olabilir.'}>
-      {uzak.mode === 'music' && np ? <><Btn small kind="line" icon="skip-forward" title="Sonraki" onPress={async () => { await rpc('dj_edit', { p_stream: uzak.id, p_action: 'skip' }); await refresh(); }} /></> : null}<Btn small icon="faders" title={uzak.mode === 'mic' ? 'Buradan sürdür' : 'Konsola geç'} onPress={async () => { await hazirla(); await M.yayinaBasla(uzak.title, uzak.id); }} /></Bilgi> : null;
+      {uzak.mode === 'music' && np ? <><Btn small kind="line" icon="skip-forward" title="Sonraki" onPress={async () => { await rpc('dj_edit', { p_stream: uzak.id, p_action: 'skip' }); await refresh(); }} /></> : null}<Btn small icon="faders" title={uzak.mode === 'mic' ? 'Buradan sürdür' : 'Konsola geç'} onPress={async () => { const l = uzak.mode === 'music' && np && !d.liste.length ? { p: [...uzak.queue.slice(np.index), ...uzak.queue.slice(0, np.index)].map((x) => parcadan({ id: x.id, title: x.title, artist: x.artist, path: x.path, duration_ms: x.ms })), t: np.offsetMs } : null; await hazirla(); await M.yayinaBasla(uzak.title, uzak.id); if (l) M.listeDegis(l.p, l.t); }} /></Bilgi> : null;
   const banner = hataYazi ? <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: '#5a1a20', borderRadius: 11, paddingHorizontal: 11, paddingVertical: 7 }}><Icon n="warning-circle" s={18} k="#ffb4ae" /><T s={13} style={{ flex: 1 }}>{hataYazi}</T></View> : null;
 
   const pencereler = <>

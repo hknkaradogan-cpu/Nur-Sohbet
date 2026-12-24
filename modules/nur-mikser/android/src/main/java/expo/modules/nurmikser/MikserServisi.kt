@@ -31,8 +31,9 @@ class MikserServisi : Service() {
   }
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     if (intent?.action == SESSIZ) Motor.acilSessiz()
-    if (!Motor.calisiyor) { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY }
-    one(intent?.getBooleanExtra("mik", false) == true || Motor.konus || Motor.ortam.acik); return START_NOT_STICKY
+    one(Motor.konus || Motor.ortam.acik) // Android, başlatılan her ön plan servisinin hemen bildirim göstermesini ister
+    if (!Motor.calisiyor) { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE); stopSelf() }
+    return START_NOT_STICKY
   }
   private fun one(mik: Boolean) {
     val izin = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

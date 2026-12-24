@@ -7,6 +7,7 @@ import { radio, refresh, useRadio } from '../shared/radio';
 import { sor } from '../shared/sor';
 import { NamazVaktiBar } from '../shared/Reklam';
 import { useLoad } from '../shared/useLoad';
+import { durum as konsol } from '../shared/studyo/motor';
 import { gorselKaynak, Resim } from '../shared/studyo/gorseller';
 import { ago, Between, Btn, c, Card, Empty, Field, Live, Loading, Mut, Pill, Row, Screen, T, useToast } from '../shared/ui';
 import { Zil } from './Bildirimler';
@@ -62,7 +63,7 @@ function KanalDetay({ k, back, yenile }: { k: KL; back: () => void; yenile: () =
     <Card gold={canli(k)} style={{ gap: 8 }}><Between><View style={{ flex: 1 }}><T w={700} s={17}>{durum(k)}</T><Mut>{[canli(k) ? k.title : null, `${k.listeners} dinleyici`, canli(k) && k.started_at ? `${ago(k.started_at)} süredir` : null].filter(Boolean).join(' · ')}</Mut></View>{canli(k) ? <Live /> : null}</Between>{k.description ? <T>{k.description}</T> : null}{k.owner_id ? <Mut>Sahibi {k.owner_name} · kod {k.code}</Mut> : null}
       {canli(k) && k.stream_id ? <YayinGorseli id={k.stream_id} /> : null}{dinliyor ? <Mut>{r.phase === 'caliyor' ? 'Dinliyorsun, dinleyicinin duyduğu ses bu.' : r.phase === 'baglaniyor' ? 'Bağlanıyor' : 'Şu an ses gelmiyor'}</Mut> : null}</Card>
     <Row style={{ flexWrap: 'wrap' }} gap={8}>
-      {calar ? <Btn small kind={dinliyor ? 'line' : 'gold'} icon={dinliyor ? 'pause' : 'headphones'} title={dinliyor ? 'Dinlemeyi bırak' : 'Dinle'} onPress={() => (dinliyor ? radio.stop() : radio.play(k.id))} /> : null}
+      {calar ? <Btn small kind={dinliyor ? 'line' : 'gold'} icon={dinliyor ? 'pause' : 'headphones'} title={dinliyor ? 'Dinlemeyi bırak' : 'Dinle'} onPress={() => { if (dinliyor) return radio.stop(); if (konsol().yayin) return toast('Yayındayken başka kanal dinlenemez.', true); return radio.play(k.id); }} /> : null}
       {k.owner_id ? null : <>{k.is_active ? <Btn small kind={calar ? 'line' : 'gold'} icon="broadcast" title={canli(k) ? 'Yayın masasını aç' : 'Yayına başla'} onPress={() => { setKanal(k.id); nav.navigate('Yayın'); }} /> : null}<Btn small kind="line" icon="pencil-simple" title="Düzenle" onPress={() => setDuz(true)} /></>}
       {canli(k) ? <Btn small kind="red" icon="stop" title="Yayını kes" onPress={() => sor('Yayın kesilsin mi?', k.owner_id ? 'Yayın hemen biter. Kanal açık kalır, sahibi yeniden yayın başlatabilir.' : 'Yayın bütün dinleyiciler için biter.', 'Yayını kes', () => yap(() => rpc('stream_end', { p_stream: k.stream_id }), 'Yayın kesildi.'))} /> : null}
       {k.owner_id ? <><Btn small kind={k.is_active ? 'red' : 'line'} icon={k.is_active ? 'prohibit' : 'check-circle'} title={k.is_active ? 'Kanalı durdur' : 'Kanalı yeniden aç'} onPress={() => sor(k.is_active ? 'Kanal durdurulsun mu?' : 'Kanal açılsın mı?', k.is_active ? 'Yayını kesilir, listeden kalkar, sen açana kadar yayın yapamaz.' : 'Sahibi yeniden yayın yapabilir.', k.is_active ? 'Durdur' : 'Aç', () => yap(() => rpc('staff_kanal', { p_channel: k.id, p_active: !k.is_active }), k.is_active ? 'Kanal durduruldu.' : 'Kanal açıldı.'))} />

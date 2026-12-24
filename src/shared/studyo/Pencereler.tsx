@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Application from 'expo-application';
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import * as IntentLauncher from 'expo-intent-launcher';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -97,7 +99,7 @@ export function AyarSheet({ open, onClose, birak }: P & { birak?: React.ReactNod
     <Toggle title="Konuşunca müziği kıs" sub="Konuşman bitince eski sesine yumuşakça döner." value={a.kis} onChange={(v) => M.ayarla({ kis: v })} />{a.kis ? <Surgu baslik="Konuşurken müzik" deger={a.kisSeviye} degis={(v) => M.ayarla({ kisSeviye: v })} /> : null}
     <Toggle title="Gürültü azaltma" sub="Telefonun kendi süzgeci, destekliyorsa çalışır." value={a.gurultu} onChange={(v) => M.ayarla({ gurultu: v })} /><Toggle title="Yankı engelleme" sub="Hoparlörden çıkan ses mikrofona dönmesin." value={a.yankiEngel} onChange={(v) => M.ayarla({ yankiEngel: v })} />
     <Toggle title="Sustuğumda arka sesi kes" sub="Mikrofon açıkken konuşmadığın anlarda çevre sesi kısılır." value={a.kapi} onChange={(v) => M.ayarla({ kapi: v })} /><Toggle title="Sesimi dengele" sub="Kısık konuşursan yükseltir." value={a.otoSes} onChange={(v) => M.ayarla({ otoSes: v })} />
-    <Surgu baslik="Cami yankısı" alt="Kur'an tilaveti ve kaside için." deger={a.yanki} enCok={60} degis={(v) => M.ayarla({ yanki: v })} /><Surgu baslik="Telefondaki ses" alt="Yalnızca senin duyduğun ses. Yayını etkilemez." deger={d.yerel} degis={M.yerelSes} />{birak}<Btn small kind="text" title={`${ad} profilini ilk hâline getir`} onPress={M.profilSifirla} /></Sheet>;
+    <Surgu baslik="Cami yankısı" alt="Kur'an tilaveti ve kaside için." deger={a.yanki} enCok={60} degis={(v) => M.ayarla({ yanki: v })} /><Surgu baslik="Telefondaki ses" alt="Yalnızca senin duyduğun ses. Yayını etkilemez." deger={d.yerel} degis={M.yerelSes} />{Platform.OS === 'android' ? <Btn small kind="line" icon="lightning" title="Ekran kapanınca kesiliyorsa pil iznini aç" onPress={() => IntentLauncher.startActivityAsync('android.settings.APPLICATION_DETAILS_SETTINGS', { data: `package:${Application.applicationId}` }).then(() => {})} /> : null}{birak}<Btn small kind="text" title={`${ad} profilini ilk hâline getir`} onPress={M.profilSifirla} /></Sheet>;
 }
 const Sec = <X extends number>({ l, v, on }: { l: [X, string][]; v: X; on: (x: X) => void }) => <Row gap={7}>{l.map(([x, t]) => <Pill key={x} title={t} on={x === v} onPress={() => on(x)} />)}</Row>;
 /** Kayıt ve kalite. Yatay ekranda sağ panelde, dik ekranda pencerede açılır. */

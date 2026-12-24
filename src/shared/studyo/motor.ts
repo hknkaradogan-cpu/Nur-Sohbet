@@ -3,6 +3,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { getRecordingPermissionsAsync, requestNotificationPermissionsAsync, requestRecordingPermissionsAsync } from 'expo-audio';
 import { File } from 'expo-file-system';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { AppState } from 'react-native';
 import { db, rpc } from '../api';
 import { kilit, radio, refresh, serverNow, tekSes } from '../radio';
 import { ayarOku, gecikmeMs, KANALLAR, type Ayar, type Durum, type KanalAd, type Kalite, type KayitKalite, type Olcu, type Parca, type ProfilAd, sinir, VARSAYILAN } from './tur';
@@ -52,7 +53,7 @@ export async function hazirla(kanalId: string, kanalAd: string) {
   if (!M) throw new Error('Yayın stüdyosu bu cihazda çalışmıyor.');
   await oku(); if (d.hazir && d.kanalId === kanalId) return; if (d.hazir) { if (d.yayin) throw new Error(`Şu an ${d.kanalAd} kanalında yayındasın. Önce o yayını bitir.`); await kapat(); }
   await requestNotificationPermissionsAsync().catch(() => {});
-  kilit.yayinda = true; radio.stop(); tekSes.kuranDur(); aboneler.forEach((a) => a.remove()); aboneler = [
+  kilit.yayinda = true; kilit.birak = () => { if (d.yayin || d.kayitta) return false; void kapat(); return true; }; radio.stop(); tekSes.kuranDur(); aboneler.forEach((a) => a.remove()); aboneler = [
     M.addListener('olcu', (e: Olcu & { konus: boolean; acikMik: boolean; kayit: number }) => { olcu = e; os.forEach((f) => f(e)); uyandir(); if (e.konus !== d.konus || e.acikMik !== d.mikAcik || e.kulaklik !== d.kulaklik || e.caliyor !== d.caliyor) { const kapandi = d.konus && !e.konus; set({ konus: e.konus, mikAcik: e.acikMik, kulaklik: e.kulaklik, caliyor: e.caliyor }); if (kapandi) bildirDurum({ mik: false }); } }),
     M.addListener('dilim', (e: { yol: string; ms: number }) => { sirada.push({ yol: e.yol, ms: e.ms, disc, at: Date.now() }); if (sirada.length > EN_COK) { const at = sirada.splice(0, sirada.length - 2); at.forEach((x) => sil(x.yol)); disc++; sirada.forEach((x) => { x.disc = disc; }); } set({ bekleyen: sirada.length }); void pompa(nesil); }),
     M.addListener('parca', (e: { durum: string; kimlik?: string; mesaj?: string }) => parca(e)),
@@ -65,10 +66,12 @@ export async function hazirla(kanalId: string, kanalAd: string) {
 }
 const ortamKapandi = () => { if (d.ayar.kanal.ortam.acik) set({ ayar: { ...d.ayar, kanal: { ...d.ayar.kanal, ortam: { ...d.ayar.kanal.ortam, acik: false } } } }); };
 export async function kapat() {
-  if (!M || !d.hazir) return; if (d.kayitta) await kayitBitir().catch(() => null); nesil++; await M.durdur().catch(() => {}); aboneler.forEach((a) => a.remove()); aboneler = []; sirada.forEach((x) => sil(x.yol)); sirada = []; deactivateKeepAwake('konsol'); kilit.yayinda = false; olcu = BOS; os.forEach((f) => f(BOS)); ortamKapandi();
+  if (!M || !d.hazir) return; if (d.kayitta) await kayitBitir().catch(() => null); nesil++; await M.durdur().catch(() => {}); aboneler.forEach((a) => a.remove()); aboneler = []; sirada.forEach((x) => sil(x.yol)); sirada = []; deactivateKeepAwake('konsol'); kilit.yayinda = false; kilit.birak = null; olcu = BOS; os.forEach((f) => f(BOS)); ortamKapandi();
   set({ hazir: false, kanalId: null, yayin: null, konus: false, mikAcik: false, caliyor: false, yukleniyor: false, bekleyen: 0, koptu: false, gecikme: null, kayitta: false, gorsel: null });
 }
 
+// Yayın ve kayıt yokken uygulama bir dakika arkada kalırsa mikser kapanır, pil ve bildirim boşuna harcanmaz.
+let arka = 0; if (M) AppState.addEventListener('change', (s) => { const n = ++arka; const bos = () => d.hazir && !d.yayin && !d.kayitta; if (s === 'background' && bos()) void bekle(60000).then(() => { if (n === arka && bos()) void kapat(); }); });
 // ---- Yayın -----------------------------------------------------------------
 const EN_COK = 6; // 24 saniyeden fazla geride kalınırsa canlıya dönülür
 let sirada: { yol: string; ms: number; disc: number; at: number }[] = [], nesil = 0, seq = 0, disc = 0, mesgul = -1, kopus = 0;
@@ -150,7 +153,7 @@ export function listeEkle(p: Parca[], nasil: 'simdi' | 'sonra' | 'sona') {
   else { const y = p.filter((x) => !l.some((z) => z.k === x.k)); l = nasil === 'sonra' && !bos ? [...l.slice(0, i + 1), ...y, ...l.slice(i + 1)] : [...l, ...y]; }
   set({ liste: l.slice(0, 500) }); if (nasil === 'simdi' || bos) { if (!d.ayar.kanal.muzik.acik) kanalAyar('muzik', { acik: true }); cal(Math.max(0, i)); } else siradaki();
 }
-export const listeDegis = (p: Parca[]) => { set({ liste: p.slice(0, 500), sira: -1 }); if (p.length) { if (!d.ayar.kanal.muzik.acik) kanalAyar('muzik', { acik: true }); cal(0); } };
+export const listeDegis = (p: Parca[], konum = 0) => { set({ liste: p.slice(0, 500), sira: -1 }); if (p.length) { if (!d.ayar.kanal.muzik.acik) kanalAyar('muzik', { acik: true }); cal(0, konum); } };
 export function listeCikar(k: string) { const i = d.liste.findIndex((x) => x.k === k); if (i < 0) return; const calan = i === d.sira; set({ liste: d.liste.filter((x) => x.k !== k), sira: i < d.sira ? d.sira - 1 : d.sira }); if (!d.liste.length) { M?.sus(); set({ sira: -1, caliyor: false }); void bildirDurum({}); } else if (calan) cal(d.sira % d.liste.length); else siradaki(); }
 export const listeTemizle = () => { M?.sus(); set({ liste: [], sira: -1, caliyor: false, yukleniyor: false }); void bildirDurum({}); };
 export const parcaCal = (i: number) => cal(i);
