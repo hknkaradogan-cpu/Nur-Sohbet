@@ -62,7 +62,8 @@ async function hazirlaIc(kanalId: string, kanalAd: string) {
     M.addListener('dilim', (e: { yol: string; ms: number }) => {
       sirada.push({ yol: e.yol, ms: e.ms, disc, at: Date.now() }); const ilk = sirada.findIndex((x) => x.n === undefined); // gönderilmeye başlanan parça atılmaz: numaralar arada boşluk bırakmasın
       if (ilk >= 0 && sirada.reduce((a, x) => a + x.ms, 0) > EN_COK && sirada.length - ilk > 2) { sirada.splice(ilk, sirada.length - ilk - 2).forEach((x) => sil(x.yol)); disc++; sirada.slice(ilk).forEach((x) => { x.disc = disc; }); }
-      set({ bekleyen: d.yayin ? sirada.length : 0 }); void pompa(nesil); }),
+      set({ bekleyen: d.yayin ? sirada.length : 0 }); void pompa(nesil);
+      if (d.yayin && canliAyar.hat !== hatAdres) { M!.hatKapat(); set({ hat: false }); void hatBagla(d.yayin); } }), // hattın adresi yayın sürerken açıldı ya da değişti
     M.addListener('parca', (e: { durum: string; kimlik?: string; mesaj?: string }) => parca(e)),
     M.addListener('mikrofon', (e: { acik: boolean; hata?: string }) => { if (e.acik) set({ mikHata: null }); else { set({ konus: false, mikAcik: false, mikHata: e.hata === 'izin verilmedi' ? 'Mikrofon izni verilmedi. Adres çubuğundaki simgeye dokun, mikrofona izin ver, sonra yeniden KONUŞ’a bas.' : `Mikrofon açılamadı (${e.hata ?? 'bilinmiyor'}). Başka bir uygulama kullanıyor olabilir, tekrar dokun.` }); ortamKapandi(); bildirDurum({ mik: false }); } }),
     M.addListener('durum', (e: { neden: string }) => { set({ konus: false, ...(e.neden === 'arama' ? { uyari: 'Telefon görüşmesi başladı, mikrofon kapatıldı. Müzik yayında sürüyor.' } : {}) }); if (e.neden === 'acil') ortamKapandi(); bildirDurum({ mik: false }); }),
@@ -125,8 +126,8 @@ async function pompa(g: number) {
   } } finally { if (mesgul === g) mesgul = -1; }
 }
 /** Canlı hat: ses, dosya parçalarından ayrı olarak dinleyicilere anında da gider. Hat yoksa ya da koparsa yayın eski yoldan sürer, kendiliğinden yeniden bağlanılır. */
-let hatSay = 0;
-async function hatBagla(id: string) { if (!canliAyar.hat || !M || d.yayin !== id) return; const j = (await db.auth.getSession().catch(() => null))?.data.session?.access_token; if (j && d.yayin === id) M.hatAc(`${canliAyar.hat}/y/${id}`, j); }
+let hatSay = 0, hatAdres: string | null = null;
+async function hatBagla(id: string) { hatAdres = canliAyar.hat; if (!canliAyar.hat || !M || d.yayin !== id) return; const j = (await db.auth.getSession().catch(() => null))?.data.session?.access_token; if (j && d.yayin === id) M.hatAc(`${canliAyar.hat}/y/${id}`, j); }
 /**
  * Yayına girer. İlk altı saniyenin sesi önce telefonda hazırlanır, sonra kanal bu yayına geçer:
  * o ana dek dinleyicide kanalın çalan müziği sürer, geçişte uzun bir sessizlik olmaz.

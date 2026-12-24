@@ -89,6 +89,7 @@ bash scripts/hat.sh ac; sleep 80; gecikme 'hat yeniden açılınca' 32 1500; adb
 else node --experimental-strip-types scripts/e2e.ts alikanal || F=1; sleep 95
 fi
 if [ -n "$YON" ]; then
+[ -z "$KUL" ] || node --experimental-strip-types scripts/e2e.ts muzik || F=1 # dinleyici denemeleri ana kanalın yayınını bitirdi
 ak yonetim; shot 9-yonetim; U=$(sql "select count(*) from auth.users where email='ali@test.dev'"); K=$(sql "select count(*) from radio_channels where owner_id is not null"); echo "silinen uye: $U, kanali: $K"; [ "$U$K" = 00 ] || { echo "KALDI: hesap silme"; F=1; }
 adb shell input keyevent KEYCODE_HOME; sleep 3; node --experimental-strip-types scripts/e2e.ts yeniuye || F=1; sleep 9; H=$(adb shell dumpsys notification --noredact | tr -d '\r' | grep -c 'Yeni üye: Zeynep'); echo "yöneticinin telefonuna düşen haber: $H"; [ "$H" -ge 1 ] || { echo "KALDI: yönetici haberi"; F=1; }
 adb shell cmd statusbar expand-notifications; sleep 2; shot 9b-yonetici-haber; ak haber

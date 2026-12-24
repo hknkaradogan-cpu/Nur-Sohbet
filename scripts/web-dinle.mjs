@@ -25,7 +25,7 @@ const gor = async (t, ms = 40000) => { const s = Date.now(); while (!await yer(t
 /** Son `sn` saniyede duyulan seslerin gecikmesi. */
 const olc = async (ad, sn, enCok) => { const an = JSON.parse(readFileSync('/tmp/hat-an.json', 'utf8')), esik = Date.now() - sn * 1000; const l = (await g.evaluate(() => window.__ses)).filter((t) => t > esik).map((t) => t - (an.filter((x) => x < t).pop() ?? 0)).sort((x, z) => x - z); const o = l[l.length >> 1]; de(l.length >= sn / P - 2 && o < enCok, `${ad}: gecikme orta ${o} ms, en az ${l[0]}, en çok ${l[l.length - 1]} (${l.length} ölçüm)`); };
 try {
-  await g.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' }); await dokun('Zaten üyeyim, giriş yap', 60000); await dokun('E-posta'); await g.keyboard.type('ali@test.dev'); await dokun('Şifre'); await g.keyboard.type(process.env.TEST_PW); await dokun('Giriş yap');
+  await g.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load' }); for (let i = 0; i < 20 && !await yer('Şifremi unuttum'); i++) { await dokun('Zaten üyeyim, giriş yap', 60000); await B(1500); } await dokun('E-posta'); await g.keyboard.type('ali@test.dev'); await dokun('Şifre'); await g.keyboard.type(process.env.TEST_PW); await dokun('Giriş yap');
   await dokun('Radyo'); await dokun('Radyoyu çal'); await gor('Yayıncının mikrofonu açık', 30000); await B(42000); await olc('canlı hat', 34, 1200); de(liste === 0, `hat açıkken eski yola istek yok (${liste})`); await g.screenshot({ path: `${K}/dinleyici-hat.png` });
   hat('kapa'); liste = 0; await B(52000); await olc('eski yol (HLS)', 34, 5500); de(liste >= 15, `hat kapanınca eski yola geçti (${liste} istek)`);
   hat('ac'); await B(80000); await olc('hat yeniden açıldı', 34, 1200);
