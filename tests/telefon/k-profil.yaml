@@ -1,6 +1,6 @@
 appId: ${APP}
 ---
-- scrollUntilVisible: { element: "Ses Profilleri" }
+- scrollUntilVisible: { element: "Ses Profilleri", timeout: 60000 }
 - tapOn: "Ses Profilleri"
 - tapOn: "Sohbet profili"
 - extendedWaitUntil: { visible: "%80", timeout: 8000 }

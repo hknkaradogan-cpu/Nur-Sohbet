@@ -27,7 +27,7 @@ const UZUN = 52; // en çok 1,2 saniye gecikme
 /** Hoparlörden çıkıp mikrofona kaçan müziği öğrenir; bu ses konuşma sanılmaz. */
 export class KacakTahmini {
   constructor(SN) { this.SN = SN; this.x = new Float64Array(UZUN); this.ex = new Float64Array(UZUN); this.exx = new Float64Array(UZUN); this.exy = new Float64Array(UZUN); this.i = 0; this.oran = 0; this.gecikme = 0; this.baslat(); }
-  baslat() { this.ex.fill(0); this.exx.fill(0); this.exy.fill(0); this.ey = this.eyy = 0; this.say = 0; this.iz = 0; }
+  baslat() { this.ex.fill(0); this.exx.fill(0); this.exy.fill(0); this.ey = this.eyy = 0; this.say = 0; this.iz = this.xS = this.yS = 0; }
   isle(calinan, y) {
     const { x, ex, exx, exy } = this; this.i = (this.i + 1) % UZUN; x[this.i] = calinan; const u = 1 - Math.exp(-this.SN / 2.5);
     this.ey += (y - this.ey) * u; this.eyy += (y * y - this.eyy) * u; if (this.say < 100000) this.say++;
@@ -37,8 +37,11 @@ export class KacakTahmini {
       const vx = exx[k] - ex[k] * ex[k], c = exy[k] - ex[k] * this.ey;
       if (c > 0 && vx > 1e-16 && vy > 1e-18 && vx > .06 * ex[k] * ex[k]) { const r = c * c / (vx * vy); if (r > enIyi) { enIyi = r; d = k; } }
     }
-    if (d >= 0 && this.say > 24 && enIyi > .55) { const c = exy[d] - ex[d] * this.ey, a = c / (exx[d] - ex[d] * ex[d]); this.oran += (a - this.oran) * .12; this.gecikme = d; }
+    if (d >= 0 && this.say > 60 && enIyi > .55) { const c = exy[d] - ex[d] * this.ey, a = c / (exx[d] - ex[d] * ex[d]); this.oran += (a - this.oran) * .12; this.gecikme = d; }
     else if (calinan < 1e-9) this.oran *= .9999;
+    // Mikrofon, kaçan müzikten daha sessiz olamaz: beklenenden sessizse tahmin hemen indirilir (yankı önleyici kaçağı zaten silmiştir).
+    this.xS += (x[(this.i - this.gecikme + UZUN) % UZUN] - this.xS) * .15; this.yS += (y - this.yS) * .15;
+    if (this.say > 12 && this.xS > 1e-9 && this.oran * this.xS > this.yS * 1.8) this.oran += (this.yS * 1.2 / this.xS - this.oran) * .3;
     let t = 0; for (let k = Math.max(0, this.gecikme - 2); k <= Math.min(UZUN - 1, this.gecikme + 3); k++) t = Math.max(t, x[(this.i - k + UZUN) % UZUN]);
     this.iz = Math.max(t * this.oran, this.iz * .74); return this.iz;
   }

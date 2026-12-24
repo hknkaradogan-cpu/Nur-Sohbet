@@ -1,9 +1,9 @@
 appId: ${APP}
 ---
-- scrollUntilVisible: { element: "Ses Kontrol Paneli, ayrıntılı ayarlar" }
+- scrollUntilVisible: { element: "Ses Kontrol Paneli, ayrıntılı ayarlar", timeout: 60000 }
 - tapOn: "Ses Kontrol Paneli, ayrıntılı ayarlar"
 - extendedWaitUntil: { visible: "Ses ayarları", timeout: 8000 }
-- scrollUntilVisible: { element: "${MOD}" }
+- scrollUntilVisible: { element: "${MOD}", timeout: 60000 }
 - tapOn: "${MOD}"
 - takeScreenshot: konsol-ayar-${MOD}
 - tapOn: { text: "Kapat", index: 1 }

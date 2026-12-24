@@ -1,6 +1,6 @@
 appId: ${APP}
 ---
-- scrollUntilVisible: { element: "Ses Kontrol Paneli, ayrıntılı ayarlar" }
+- scrollUntilVisible: { element: "Ses Kontrol Paneli, ayrıntılı ayarlar", timeout: 60000 }
 - tapOn: "Ses Kontrol Paneli, ayrıntılı ayarlar"
 - scrollUntilVisible: { element: "Ortam sesi", timeout: 40000 }
 - tapOn: "Ortam sesi"

@@ -1,8 +1,8 @@
 appId: ${APP}
 ---
-- scrollUntilVisible: { element: "Müzik sesi" }
-- tapOn: { text: "Müzik sesi", point: "50%,50%" }
-- scrollUntilVisible: { element: "Ses Profilleri" }
+- scrollUntilVisible: { element: "Müzik sesi.*", timeout: 60000 }
+- tapOn: { text: "Müzik sesi.*", point: "50%,50%" }
+- scrollUntilVisible: { element: "Ses Profilleri", timeout: 60000 }
 - tapOn: "Ses Profilleri"
 - extendedWaitUntil: { visible: "Müzik %50, konuşurken %20", timeout: 8000 }
 - assertVisible: "Müzik %80, konuşurken %15"

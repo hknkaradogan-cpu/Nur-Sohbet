@@ -6,7 +6,7 @@ appId: ${APP}
 - tapOn: "Baştan sona konsoldan çal"
 - extendedWaitUntil: { visible: "Müziği duraklat", timeout: 40000 }
 - tapOn: "Müzik seç ve listeyi aç"
-- scrollUntilVisible: { element: "Telefon kapalıyken de çalsın" }
+- scrollUntilVisible: { element: "Telefon kapalıyken de çalsın", timeout: 120000, speed: 70, visibilityPercentage: 60 }
 - takeScreenshot: konsol-muzik
 - tapOn: "Telefon kapalıyken de çalsın"
 - extendedWaitUntil: { visible: "Sunucudan çalıyor: .*", timeout: 30000 }

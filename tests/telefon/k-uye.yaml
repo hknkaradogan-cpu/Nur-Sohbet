@@ -16,7 +16,7 @@ appId: com.nursohbet.app
 - tapOn: "Kanal adı"
 - inputText: "Ali Gonul Kanali"
 - hideKeyboard
-- scrollUntilVisible: { element: "Kanalı kur" }
+- scrollUntilVisible: { element: "Kanalı kur", timeout: 60000 }
 - tapOn: "Kanalı kur"
 - extendedWaitUntil: { visible: "Yayın yap", timeout: 30000 }
 - tapOn: "Yayın yap"

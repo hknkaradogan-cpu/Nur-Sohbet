@@ -6,11 +6,12 @@ import path from 'node:path';
 import { devices, webkit } from 'playwright';
 const dir = path.resolve('dist-user'), port = 8183, TUR = { '.js': 'text/javascript', '.html': 'text/html', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ttf': 'font/ttf', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 http.createServer((q, r) => { let f = path.join(dir, decodeURIComponent(q.url.split('?')[0])); if (!existsSync(f) || statSync(f).isDirectory()) f = path.join(dir, 'index.html'); r.writeHead(200, { 'content-type': TUR[path.extname(f)] ?? 'application/octet-stream' }); createReadStream(f).pipe(r); }).listen(port);
-if (!existsSync('/tmp/Telefon_Ilahisi.mp3')) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=500:duration=300', '-af', 'volume=8dB', '-b:a', '64k', '/tmp/Telefon_Ilahisi.mp3']);
+if (!existsSync('/tmp/Telefon_Ilahisi.mp3')) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=500:duration=3000', '-af', 'volume=8dB', '-b:a', '64k', '/tmp/Telefon_Ilahisi.mp3']);
 const b = await webkit.launch(); const c = await b.newContext({ ...devices['iPhone 13'], locale: 'tr-TR' }); const g = await c.newPage(); let F = 0; const de = (x, m) => { console.log(x ? 'GECTI' : 'KALDI', m); if (!x) F = 1; };
 g.on('pageerror', (e) => { console.log('SAYFA HATASI', e.message.slice(0, 300)); F = 1; }); g.on('console', (m) => { if (m.type() === 'error') console.log('konsol:', m.text().slice(0, 240)); }); g.on('dialog', (d) => void d.accept());
 const foto = (a) => g.screenshot({ path: `kanit/iphone-${a}.png` }); const bul = (t) => g.locator(`[aria-label="${t}"]:visible, [placeholder="${t}"]:visible`).last(); const dokun = async (t, ms = 30000) => { await bul(t).waitFor({ timeout: ms }); await g.waitForTimeout(350); await bul(t).tap(); await g.waitForTimeout(450); };
 const sql = (x) => execFileSync('psql', [process.env.DB_URL, '-Atc', x]).toString().trim();
+sql("update radio_streams set status='ended', ended_at=now() where status<>'ended' and not is_auto");
 try {
   await g.goto(`http://127.0.0.1:${port}/`); await dokun('Zaten üyeyim, giriş yap', 60000); await bul('Şifremi unuttum').waitFor({ timeout: 10000 }); await bul('E-posta').fill('ali@test.dev'); await bul('Şifre').fill(process.env.TEST_PW); await dokun('Giriş yap'); await dokun('Sohbet', 40000);
   if (!sql('select 1 from radio_channels where owner_id is not null limit 1')) { await dokun('Kanalımı kur', 40000); await bul('Kanal adı').fill('Ali Gonul Kanali'); await dokun('Kanalı kur'); } await dokun('Yayın yap', 40000); await bul('Yayını Başlat').waitFor({ timeout: 30000 }); await foto('konsol'); const slug = sql('select slug from radio_channels where owner_id is not null limit 1');

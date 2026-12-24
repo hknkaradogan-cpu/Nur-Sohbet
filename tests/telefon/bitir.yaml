@@ -1,5 +1,6 @@
 appId: ${APP}
 ---
+- scrollUntilVisible: { element: "Yayını Durdur", direction: UP, timeout: 60000, speed: 70 }
 - tapOn: "Yayını Durdur"
 - extendedWaitUntil: { visible: "Yayın bitsin mi.*", timeout: 15000 }
 - tapOn: "YAYINI B[Iİ]T[Iİ]R"

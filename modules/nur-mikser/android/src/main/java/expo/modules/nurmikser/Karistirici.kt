@@ -22,11 +22,11 @@ private const val SN = BLOK / SR.toFloat() // bir bloğun süresi, saniye
 class KacakTahmini {
   private val x = DoubleArray(UZUN); private var i = 0
   private val ex = DoubleArray(UZUN); private val exx = DoubleArray(UZUN); private val exy = DoubleArray(UZUN); private var ey = 0.0; private var eyy = 0.0; private var say = 0
-  private var iz = 0.0
+  private var iz = 0.0; private var xS = 0.0; private var yS = 0.0
   /** Mikrofona ulaşan güç payı ve gecikme (blok). Mikrofon kapanıp açılsa da korunur. */
   var oran = 0.0; private set
   var gecikme = 0; private set
-  fun baslat() { for (k in 0 until UZUN) { ex[k] = 0.0; exx[k] = 0.0; exy[k] = 0.0 }; ey = 0.0; eyy = 0.0; say = 0; iz = 0.0 }
+  fun baslat() { for (k in 0 until UZUN) { ex[k] = 0.0; exx[k] = 0.0; exy[k] = 0.0 }; ey = 0.0; eyy = 0.0; say = 0; iz = 0.0; xS = 0.0; yS = 0.0 }
   /** calinan: o blokta hoparlöre giden güç. mik: mikrofonun gücü. Döner: mikrofonda beklenen kaçak gücü. */
   fun isle(calinan: Float, mik: Float): Float {
     i = (i + 1) % UZUN; x[i] = calinan.toDouble(); val y = mik.toDouble(); val u = 1 - exp(-SN / 2.5)
@@ -37,8 +37,12 @@ class KacakTahmini {
       val vx = exx[k] - ex[k] * ex[k]; val vy = eyy - ey * ey; val c = exy[k] - ex[k] * ey
       if (c > 0 && vx > 1e-16 && vy > 1e-18 && vx > .06 * ex[k] * ex[k]) { val r = c * c / (vx * vy); if (r > enIyi) { enIyi = r; d = k } }
     }
-    if (d >= 0 && say > 24 && enIyi > .55) { val c = exy[d] - ex[d] * ey; val a = c / (exx[d] - ex[d] * ex[d]); oran += (a - oran) * .12; gecikme = d }
+    if (d >= 0 && say > 60 && enIyi > .55) { val c = exy[d] - ex[d] * ey; val a = c / (exx[d] - ex[d] * ex[d]); oran += (a - oran) * .12; gecikme = d }
     else if (calinan < 1e-9f) oran *= .9999
+    // Mikrofon, kaçan müzikten daha sessiz olamaz. Müzik çalarken mikrofon beklenenden sessizse kaçak sanıldığı kadar büyük değildir (yankı önleyici onu zaten silmiştir ya da ses kısılmıştır): tahmin hemen indirilir.
+    // Yoksa konuşma ile kısmanın rastgele denk gelişi kaçak sanılır ve asıl konuşma duyulmaz.
+    val xg = x[(i - gecikme + UZUN) % UZUN]; xS += (xg - xS) * .15; yS += (y - yS) * .15
+    if (say > 12 && xS > 1e-9 && oran * xS > yS * 1.8) oran += (yS * 1.2 / xS - oran) * .3
     var t = 0.0; for (k in max(0, gecikme - 2)..min(UZUN - 1, gecikme + 3)) t = max(t, x[(i - k + UZUN) % UZUN])
     iz = max(t * oran, iz * .74) // odanın çınlaması
     return iz.toFloat()
