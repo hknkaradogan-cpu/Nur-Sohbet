@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
@@ -55,12 +56,12 @@ export function Konsol({ ch, ust, back, staff, arsivAc, sag }: { ch: Channel; us
   // Kanal bilgisi, istekler, sohbet
   useEffect(() => { setMasa(ch.id); void refresh(); return () => setMasa(null); }, [ch.id]);
   const il = useLoad(() => q<Istek[]>(db.from('radio_requests').select('id,author_name,body,created_at').eq('channel_id', ch.id).eq('status', 'new').order('id', { ascending: false }).limit(30)), [ch.id]); const { reload } = il; const istekler = il.data ?? [];
-  const cal = useRef(0); const can = useCallback((n: string) => { if (Date.now() - cal.current < 6000 || !M.durum().hazir) return; cal.current = Date.now(); M.efekt(n); }, []);
+  const cal = useRef(0); const can = useCallback((n: 'mesaj' | 'istek') => { if (Date.now() - cal.current < (n === 'mesaj' ? 25000 : 6000) || !M.durum().hazir) return; cal.current = Date.now(); M.efekt(n); }, []);
   useEffect(() => { const x = db.channel('istek-' + Math.random()).on('postgres_changes', { event: '*', schema: 'public', table: 'radio_requests', filter: `channel_id=eq.${ch.id}` }, (p) => { if (p.eventType === 'INSERT') can('istek'); void reload(); }).subscribe(); return () => { void db.removeChannel(x); }; }, [ch.id, reload, can]);
   const sohbet = useChat(ch.id); const enSon = sohbet.msgs[0]?.id ?? 0; const gordu = useRef(0); const onceki = useRef(0); const [rozet, setRozet] = useState(0);
   useEffect(() => { const yeni = sohbet.msgs.filter((m) => m.id > gordu.current && m.user_id !== uid); if (!gordu.current && enSon) { gordu.current = enSon; onceki.current = enSon; return; } if (w === 'sohbet') { gordu.current = enSon; setRozet(0); } else setRozet(yeni.length); if (enSon > onceki.current && sohbet.msgs[0]?.user_id !== uid) can('mesaj'); onceki.current = Math.max(onceki.current, enSon); }, [enSon, w, uid, can]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ekran yönü yalnızca konsolda serbest
-  useEffect(() => { if (Platform.OS === 'web') return; void ScreenOrientation.unlockAsync().catch(() => {}); return () => { void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {}); }; }, []);
+  const odak = useIsFocused(); useEffect(() => { if (Platform.OS === 'web' || !odak) return; void ScreenOrientation.unlockAsync().catch(() => {}); return () => { void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {}); }; }, [odak]);
   // Masadan çıkınca yayın yoksa mikser kapanır; yayındaysa arkada sürer
   useEffect(() => () => { const x = M.durum(); if (x.hazir && !x.yayin && x.kanalId === ch.id) void M.kapat(); }, [ch.id]);
   useEffect(() => { if (d.uyari) { toast(d.uyari, /kopt|çalınamadı|kapatıldı/.test(d.uyari)); M.uyariSil(); } }, [d.uyari, toast]);
