@@ -4,7 +4,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { AppState, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { AppState, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { db, hata, Mesaj, q, rpc } from '../api';
 import { useAuth } from '../auth';
@@ -136,6 +136,17 @@ export function PilSheet({ open, onClose, yayin }: P & { /** Pencere yayına gir
     {adim({ n: 1, t: p.serbest ? 'Arka plan izni verildi' : 'Arka planda çalışma izni', s: p.serbest ? 'Telefon bu uygulamayı pil için durdurmayacak.' : 'Açılan pencerede “İzin ver”e dokun.', ok: p.serbest, b: p.serbest ? null : <Btn small icon="lightning" title="İzin ver" onPress={M.pilIste} /> })}
     {p.xiaomi ? adim({ n: 2, t: 'Pil ayarı: Kısıtlama yok', s: 'Xiaomi, Redmi ve Poco telefonlarda bu da gerekir. Açılan sayfada “Kısıtlama yok” seçeneğini seç.', ok: ac, b: <Btn small kind={ac ? 'line' : 'gold'} icon="gear-six" title="Pil ayarını aç" onPress={async () => { await M.miAc(); setAc(true); }} /> }) : null}
     <Btn kind={p.serbest ? 'gold' : yayin ? 'line' : 'text'} icon={yayin ? 'broadcast' : undefined} title={yayin ? 'Yayına gir' : p.serbest ? 'Tamam' : 'Şimdi değil'} onPress={onClose} /></Sheet>;
+}
+/** Paylaş: dinleyiciye davet yazısı; TikTok gibi canlı yayın programları için de kanalın tam ekran sayfası (sahne/). */
+export function PaylasSheet({ open, onClose, davet, kanal }: P & { davet: string; /** Yönetici kanalında kısa ad, üye kanalında kimlik. */ kanal: string }) {
+  const toast = useToast(); const [sohbet, setSohbet] = useState(true); const url = `https://hknkaradogan-cpu.github.io/Nur-Sohbet/sahne/?kanal=${kanal}${sohbet ? '' : '&sohbet=0'}`;
+  const kopyala = (t: string, m: string) => navigator.clipboard.writeText(t).then(() => toast(m)).catch(() => toast('Kopyalanamadı. Yazıyı seçip kendin kopyala.', true)); const gonder = (message: string) => Share.share({ message }).then(() => {}).catch(() => {});
+  return <Sheet open={open} onClose={onClose} title="Paylaş"><Btn icon="share-network" title="Dinleyici çağır" onPress={() => (WEB && !navigator.share ? kopyala(davet, 'Davet yazısı kopyalandı, istediğin yere yapıştır.') : gonder(davet))} />
+    <H s={17}>TikTok bağlantısı</H><T>Yayınını TikTok’ta tam ekran gösterir: görsel, ses ve sohbet. Giriş istemez.</T>
+    <View style={{ borderWidth: 1, borderColor: '#a9853f', borderRadius: 12, backgroundColor: '#0a1740', padding: 12 }}><T s={14} w={600} selectable>{url}</T></View>
+    <Btn icon="broadcast" title={WEB ? 'TikTok bağlantısını kopyala' : 'TikTok bağlantısını gönder'} onPress={() => (WEB ? kopyala(url, 'Kopyalandı. TikTok’ta “Bağlantı” kutusuna yapıştır.') : gonder(url))} />
+    <Toggle title="Sohbet de görünsün" sub="Yazanların yalnızca ilk adı görünür." value={sohbet} onChange={setSohbet} />
+    <Mut>{WEB ? 'TikTok LIVE Studio’da: Kaynak ekle, Bağlantı, yapıştır, Ekle. Sonra köşesinden çekip ekranı doldur.' : 'Bağlantıyı bilgisayarına gönder. TikTok LIVE Studio’da: Kaynak ekle, Bağlantı, yapıştır, Ekle.'}</Mut></Sheet>;
 }
 /** Kanalın önceki yayınları. */
 export function GecmisSheet({ open, onClose, kanal }: P & { kanal: string }) {

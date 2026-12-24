@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ImageBackground, Platform, Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
+import { ImageBackground, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { db, hata, Mesaj, q, rpc } from '../api';
 import { useAuth } from '../auth';
@@ -21,11 +21,11 @@ import { gorselKaynak, Resim } from './gorseller';
 import * as M from './motor';
 import { AcilSessiz, AltCubuk, AltIzgara, type AltOge, Konus, MIKSER_U, MikserPaneli, SohbetPaneli, UstDik, UstSerit, YayinPaneli, type YayinDurumu } from './Paneller';
 import { Kilit, Olcer, R, useDurum, Y } from './parcalar';
-import { AyarSheet, EfektSheet, FavoriSheet, GecmisSheet, GorselSheet, HakkindaSheet, KayitSheet, type Kaynak, MuzikSheet, parcadan, parcalar, PilSheet, ProfilSheet, SohbetSheet, TelefonSheet, UygulamaSheet } from './Pencereler';
+import { AyarSheet, EfektSheet, FavoriSheet, GecmisSheet, GorselSheet, HakkindaSheet, KayitSheet, type Kaynak, MuzikSheet, parcadan, parcalar, PaylasSheet, PilSheet, ProfilSheet, SohbetSheet, TelefonSheet, UygulamaSheet } from './Pencereler';
 import { KANALLAR, type Parca } from './tur';
 
 type Istek = { id: number; author_name: string; body: string; created_at: string };
-type Pencere = Kaynak | 'muzik' | 'yukle' | 'gorsel' | 'efekt' | 'ayar' | 'profil' | 'kayit' | 'sohbet' | 'basla' | 'pil' | 'hediye' | 'gecmis' | 'hakkinda' | 'cikis' | 'kanal' | null;
+type Pencere = Kaynak | 'muzik' | 'yukle' | 'gorsel' | 'efekt' | 'ayar' | 'profil' | 'kayit' | 'sohbet' | 'basla' | 'pil' | 'hediye' | 'paylas' | 'gecmis' | 'hakkinda' | 'cikis' | 'kanal' | null;
 export type KonsolP = { ch: Channel; ust?: React.ReactNode; back?: () => void; staff: boolean; arsivAc?: () => void; sag?: React.ReactNode; /** Profil ya da yönetim sayfasını açar. */ profil?: () => void };
 let pilSoruldu = false;
 
@@ -66,8 +66,7 @@ export function Konsol({ ch, ust, back, staff, arsivAc, sag, profil }: KonsolP) 
   const konus = () => calis(async () => { if (!d.konus) await hazirla(); await M.konus(!d.konus); }); const acil = () => { M.acilSessiz(); toast('Mikrofon anında kapatıldı.'); };
   const ortam = () => { if (d.ayar.kanal.ortam.acik) { calis(() => M.ortamAc(false)); return; } sor('Çevrendeki sesler yayına gitsin mi?', 'Ortam açıkken mikrofonun yakınındaki her ses, konuşmasan da dinleyiciye gider.', 'Ortamı aç', () => calis(async () => { await hazirla(); await M.ortamAc(true); })); };
   const ytAc = async () => { const v = youtubeId(yt); if (!v) return toast('Geçerli bir YouTube bağlantısı yapıştır.', true); const id = s?.id ?? await rpc<string>('stream_start', { p_channel: ch.id, p_title: `${ch.name} yayını`, p_mode: 'music' }); if (canli) await M.yayinKes(); await M.kapat(); await rpc('stream_mode', { p_stream: id, p_mode: 'youtube', p_youtube: v }); await refresh(); setYt(''); kapat(); };
-  const paylas = () => { const message = `“${ch.name}” ${canli || uzak ? 'şu an yayında' : 'kanalı'}. Nur Dini Sohbet uygulamasında dinle${ch.code ? ` (kanal kodu ${ch.code})` : ''}: https://hknkaradogan-cpu.github.io/Nur-Sohbet/`;
-    if (Platform.OS === 'web' && !navigator.share) void navigator.clipboard.writeText(message).then(() => toast('Davet yazısı kopyalandı, istediğin yere yapıştır.')).catch(() => {}); else void Share.share({ message }).catch(() => {}); };
+  const davet = `“${ch.name}” ${canli || uzak ? 'şu an yayında' : 'kanalı'}. Nur Dini Sohbet uygulamasında dinle${ch.code ? ` (kanal kodu ${ch.code})` : ''}: https://hknkaradogan-cpu.github.io/Nur-Sohbet/`;
   const cik = () => { if (canli || giriyor) setW('cikis'); else if (back) back(); else yonSec('dik'); };
 
   const bag: YayinDurumu['bag'] = !canli ? { t: giriyor ? 'Hazırlanıyor' : 'Hazır', r: '#8b97bb', n: 'wifi-high' as IconName } : d.koptu ? { t: 'Koptu', r: '#ff5a5a', n: 'wifi-slash' } : d.bekleyen > 1 ? { t: 'Zayıf', r: '#ffd24a', n: 'wifi-high' } : { t: 'Aktif', r: R.yesil, n: 'wifi-high' };
@@ -90,7 +89,7 @@ export function Konsol({ ch, ust, back, staff, arsivAc, sag, profil }: KonsolP) 
     <TelefondanSheet open={w === 'yukle'} onClose={() => setW('arsiv')} staff={staff} done={refresh} />
     <GorselSheet open={w === 'gorsel'} onClose={kapat} canli={canli} /><EfektSheet open={w === 'efekt'} onClose={kapat} hazirla={hazirla} /><ProfilSheet open={w === 'profil'} onClose={kapat} detay={() => setW('ayar')} /><PilSheet open={w === 'pil'} yayin={!!pilSonra.current} onClose={() => { M.kesildiSil(); kapat(); const f = pilSonra.current; pilSonra.current = null; f?.(); }} />
     <AyarSheet open={w === 'ayar'} onClose={kapat} ortam={ortam} pil={() => setW('pil')} birak={arsivAc ? <Btn small kind="line" icon="folder" title="Yüklediğim dosyaları düzenle" onPress={() => { kapat(); arsivAc(); }} /> : null} /><KayitSheet open={w === 'kayit'} onClose={kapat} hazirla={hazirla} canli={canli} />
-    <SohbetSheet open={w === 'sohbet'} onClose={kapat} kanal={ch.id} msgs={sohbet.msgs} istekler={istekler} istekBitti={reload} bul={(x) => { setIstek(x); setW('arsiv'); }} /><HediyeSheet open={w === 'hediye'} onClose={kapat} kanal={ch.id} gelen={hediyeler} /><GecmisSheet open={w === 'gecmis'} onClose={kapat} kanal={ch.id} /><HakkindaSheet open={w === 'hakkinda'} onClose={kapat} />
+    <SohbetSheet open={w === 'sohbet'} onClose={kapat} kanal={ch.id} msgs={sohbet.msgs} istekler={istekler} istekBitti={reload} bul={(x) => { setIstek(x); setW('arsiv'); }} /><HediyeSheet open={w === 'hediye'} onClose={kapat} kanal={ch.id} gelen={hediyeler} /><PaylasSheet open={w === 'paylas'} onClose={kapat} davet={davet} kanal={ch.owner_id ? ch.id : ch.slug} /><GecmisSheet open={w === 'gecmis'} onClose={kapat} kanal={ch.id} /><HakkindaSheet open={w === 'hakkinda'} onClose={kapat} />
     <Sheet open={w === 'yt'} onClose={kapat} title="YouTube'dan aç"><Field placeholder="YouTube bağlantısı" value={yt} onChangeText={setYt} autoCapitalize="none" /><Mut>Video, dinleyicinin uygulamasında YouTube'un kendi oynatıcısında açılır. Bu sırada mikrofon ve diğer kanallar çalışmaz.</Mut><Btn title="Videoyu yayına al" onPress={ytAc} /></Sheet>
     <Sheet open={w === 'kanal'} onClose={kapat} title="Hangi kanalda yayın yapacaksın?">{ust}<Mut>Seçince konsol o kanala geçer. Yayındaysan önce yayını bitir.</Mut></Sheet>
     <Sheet open={w === 'cikis'} onClose={kapat} title="Konsoldan çık"><Mut>Şu an yayındasın.</Mut><Btn icon="broadcast" title="Yayın sürsün, konsoldan çık" onPress={() => { kapat(); if (back) back(); else yonSec('dik'); }} /><Btn kind="red" icon="stop" title="Yayını bitir ve çık" onPress={async () => { await M.yayiniBitir(); kapat(); if (back) back(); else yonSec('dik'); }} /></Sheet>
@@ -98,7 +97,7 @@ export function Konsol({ ch, ust, back, staff, arsivAc, sag, profil }: KonsolP) 
       {kanalda ? <Toggle title="Kanalda çalan müzik sürsün" sub={kanalda} value={surdur} onChange={setSurdur} /> : null}<T>Yayına gidecek: <T w={700} k={R.altin}>{kanalda && surdur ? `Müzik${d.konus ? ', Mikrofon' : ''}` : giden}</T></T><Olcer o="c" n={26} h={12} /><Mut>{d.konus ? 'Mikrofonun açık. Yayın başlar başlamaz sesin gider.' : 'Mikrofonun kapalı. KONUŞ düğmesine basınca açılır.'}</Mut><Btn icon="broadcast" title="Yayına gir" onPress={() => yayinaGir(basla)} /></Sheet></>;
   const zemin = (icerik: React.ReactNode) => <ImageBackground source={require('../../../assets/bg.jpg')} resizeMode="cover" imageStyle={{ width: '100%', height: '100%' }} style={{ flex: 1, backgroundColor: R.zemin }}><LinearGradient colors={['#081a4fb8', '#030817e6', '#030817f7']} style={{ flex: 1 }}><Kilit.Provider value={setKilit}>{icerik}</Kilit.Provider></LinearGradient>{pencereler}</ImageBackground>;
   const sol: AltOge[] = [{ n: 'user', t: staff ? 'Yönetim' : 'Profilim', on: () => { if (!back) yonSec('dik'); profil?.(); } }, { n: 'star', t: 'Favorilerim', on: () => setW('fav') }, { n: 'clock', t: 'Geçmiş Yayınlar', on: () => setW('gecmis') }], sagda: AltOge[] = [{ n: 'gear-six', t: 'Ayarlar', on: () => setW('ayar') }, { n: 'info', t: 'Hakkında', on: () => setW('hakkinda') }, { n: 'sign-out', t: 'Çıkış', on: cik, kirmizi: true }];
-  const panel = { ad: ch.name, gorsel, dinleyen: ch.listeners, d: durum, giden, mesgul: is, gorselAc: () => setW('gorsel'), basla: () => setW('basla'), bitir, paylas, hediye: () => setW('hediye'), muzik: () => setW('muzik'), efekt: () => setW('efekt'), kayit: () => setW('kayit'), onceki: gec(M.geri), sonraki: gec(M.ileri), oynat, kart };
+  const panel = { ad: ch.name, gorsel, dinleyen: ch.listeners, d: durum, giden, mesgul: is, gorselAc: () => setW('gorsel'), basla: () => setW('basla'), bitir, paylas: () => setW('paylas'), hediye: () => setW('hediye'), muzik: () => setW('muzik'), efekt: () => setW('efekt'), kayit: () => setW('kayit'), onceki: gec(M.geri), sonraki: gec(M.ileri), oynat, kart };
   const sohbetP = { kanal: ch.id, sahip: ch.owner_id, uid, msgs: sohbet.msgs, dinleyen: ch.listeners, istek: istekler.length, istekAc: () => setW('sohbet'), mesajAc: () => setW('sohbet'), cal: (p: Parca) => calis(() => ekle([p], 'simdi')) };
 
   if (yatay) {
