@@ -45,7 +45,8 @@ function posta({ data }: MessageEvent<{ pcm?: ArrayBuffer; olcu?: Olc }>) {
 type Calar = { el: HTMLAudioElement; dugum: MediaElementAudioSourceNode; k: string | null; acildi: boolean; ister: boolean; dene: number };
 const SESSIZ = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 let calarlar: Calar[] = [], ak = 0, caliyor = false, yukleniyor = false, bekleyen = false;
-const akis = (c: boolean, y: boolean) => { caliyor = c; yukleniyor = y; yolla({ akiyor: c }); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = c || y ? 'playing' : 'paused'; };
+/** Kısa süreli beklemede (tarayıcı veri beklerken) kanal kapatılmaz: müzik geldiği an, yeniden açılma beklenmeden sürer. */
+const akis = (c: boolean, y: boolean) => { caliyor = c; yukleniyor = y; yolla({ akiyor: c || y }); if ('mediaSession' in navigator) navigator.mediaSession.playbackState = c || y ? 'playing' : 'paused'; };
 function calar(c: AudioContext): Calar {
   const el = new Audio(); el.crossOrigin = 'anonymous'; el.preload = 'auto'; const x: Calar = { el, dugum: c.createMediaElementSource(el), k: null, acildi: false, ister: false, dene: 0 }; const ben = () => x.k !== null && calarlar[ak] === x;
   el.addEventListener('playing', () => { if (!ben()) return; setTimeout(() => { if (!el.paused) x.dene = 0; }, 8000); akis(true, false); bildir('parca', { durum: 'caliyor' }); });
