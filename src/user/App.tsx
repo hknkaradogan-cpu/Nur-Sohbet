@@ -34,7 +34,7 @@ function Intro({ onEnd, lite }: { onEnd: () => void; lite: boolean }) {
     <View style={{ position: 'absolute', left: (w - W) / 2, top: (h - H) / 2, width: W, height: H }}>{parts.map(([t, b], i) => <Animated.View key={i} style={{ position: 'absolute', top: t * H, width: W, height: (b - t) * H, overflow: 'hidden', opacity: a[i] }}><Image source={require('../../assets/splash-full.jpg')} style={{ width: W, height: H, marginTop: -t * H }} /></Animated.View>)}</View></Pressable></Animated.View>;
 }
 const Tab = createBottomTabNavigator(); const Stack = createNativeStackNavigator<Routes>();
-const Bar = tabBar({ 'Ana Sayfa': 'house', Radyo: 'radio', Sohbet: 'chats-circle', "Kur'an": 'headphones', Öğren: 'graduation-cap', Profil: 'user' }, <MiniPlayer />);
+const Bar = tabBar({ 'Ana Sayfa': 'house', Radyo: 'radio', Sohbet: 'chats-circle', "Kur'an": 'headphones', Öğren: 'graduation-cap', Profil: 'user' }, (s) => <MiniPlayer sekme={s} />);
 const Tabs = () => <Tab.Navigator tabBar={(p) => <Bar {...p} />} screenOptions={{ headerShown: false }}><Tab.Screen name="Ana Sayfa" component={AnaSayfa} /><Tab.Screen name="Radyo" component={RadyoScreen} /><Tab.Screen name="Sohbet" component={SohbetScreen} /><Tab.Screen name="Kur'an" component={KuranDinleScreen} /><Tab.Screen name="Öğren" component={OgrenScreen} /><Tab.Screen name="Profil" component={ProfilScreen} /></Tab.Navigator>;
 function Giris() { const nav = useNavigation(); const r = useRoute<RouteProp<Routes, 'Giris'>>(); const { session } = useAuth(); useEffect(() => { if (session && nav.canGoBack()) nav.goBack(); }, [session, nav]); return <AuthScreen back={nav.goBack} reason={r.params?.reason} />; }
 function Main() {

@@ -31,10 +31,11 @@ export function PlayBtn({ size = 66, id }: { size?: number; id?: string }) {
   const r = useRadio(); const on = r.on && (!id || r.current === id);
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.gold, alignItems: 'center', justifyContent: 'center' }}><IconBtn n={on ? 'pause' : 'play'} s={size * 0.42} k={c.ink} label={on ? 'Radyoyu durdur' : 'Radyoyu çal'} onPress={() => (on ? radio.stop() : void radio.play(id))} /></View>;
 }
-export function MiniPlayer() {
+/** Alttaki küçük oynatıcı. Büyük oynatıcının zaten göründüğü sekmede yer kaplamaz. */
+export function MiniPlayer({ sekme }: { sekme: string }) {
   const r = useRadio(); const k = useKuran(); const nav = useNav();
-  if (k.on) return <Between style={{ backgroundColor: '#16274f', borderTopWidth: 1, borderColor: '#a9853f', paddingLeft: 14, height: 54 }}><Pressable accessibilityRole="button" accessibilityLabel="Kur'an Dinle ekranını aç" style={{ flex: 1 }} onPress={() => nav.navigate("Kur'an")}><T w={600} s={14} numberOfLines={1}>{k.canli ? RADYO.find((x) => x[0] === k.canli)?.[1] : `${KURAN[k.sure! - 1].n} Suresi`}</T><Mut s={12} numberOfLines={1}>{k.canli ? "Kur'an Dinle" : OKUYAN.find((x) => x[0] === k.okuyan)?.[1]}</Mut></Pressable><IconBtn n="pause" label="Kur'an tilavetini durdur" onPress={kuran.dur} /></Between>;
-  if (!r.on) return null; const ch = r.channel;
+  if (k.on) return sekme === "Kur'an" ? null : <Between style={{ backgroundColor: '#16274f', borderTopWidth: 1, borderColor: '#a9853f', paddingLeft: 14, height: 54 }}><Pressable accessibilityRole="button" accessibilityLabel="Kur'an Dinle ekranını aç" style={{ flex: 1 }} onPress={() => nav.navigate("Kur'an")}><T w={600} s={14} numberOfLines={1}>{k.canli ? RADYO.find((x) => x[0] === k.canli)?.[1] : `${KURAN[k.sure! - 1].n} Suresi`}</T><Mut s={12} numberOfLines={1}>{k.canli ? "Kur'an Dinle" : OKUYAN.find((x) => x[0] === k.okuyan)?.[1]}</Mut></Pressable><IconBtn n="pause" label="Kur'an tilavetini durdur" onPress={kuran.dur} /></Between>;
+  const ch = r.channel; if (!r.on || (sekme === 'Radyo' && !ch?.owner_id)) return null;
   return <Between style={{ backgroundColor: '#16274f', borderTopWidth: 1, borderColor: '#a9853f', paddingLeft: 14, height: 54 }}><Pressable accessibilityRole="button" accessibilityLabel="Dinlediğin kanalı aç" style={{ flex: 1 }} onPress={() => (ch?.owner_id ? nav.navigate('Kanal', { id: ch.id }) : nav.navigate('Radyo'))}><T w={600} s={14} numberOfLines={1}>{titleOf(ch) ?? ch?.name}</T><Mut s={12} numberOfLines={1}>{r.phase === 'caliyor' ? ch?.name : PHASE[r.phase]}</Mut></Pressable><IconBtn n="stop" label="Radyoyu kapat" onPress={radio.stop} /></Between>;
 }
 const CAT = [['kendim', 'Kendim'], ['ailem', 'Ailem'], ['hasta', 'Hasta'], ['vefat', 'Vefat eden yakınım'], ['diger', 'Diğer']] as const;
