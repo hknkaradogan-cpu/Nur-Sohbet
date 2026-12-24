@@ -5,7 +5,7 @@ import { useAuth } from '../shared/auth';
 import { Avatar } from '../shared/avatar';
 import type { IconName } from '../shared/icons';
 import { useRadio } from '../shared/radio';
-import { checkUpdate, enableNotifications, myVersion } from '../shared/update';
+import { enableNotifications, guncellemeBak, myVersion } from '../shared/update';
 import { useLoad } from '../shared/useLoad';
 import { ago, Between, Btn, c, Card, Empty, Field, H, Icon, Loading, Mut, Pill, Row, Screen, Sheet, T, Toggle, useToast } from '../shared/ui';
 import { Zil } from './Bildirimler';
@@ -25,7 +25,7 @@ export function DahaScreen() {
   return <Screen title="Yönetim" onRefresh={s.reload} right={<Zil />}><Card gold><Row gap={13}><Avatar url={a.profile?.avatar_url} name={a.profile?.display_name ?? '?'} /><View><T w={700} s={17}>{a.profile?.display_name}</T><Mut>{ROL[me?.role ?? '']}</Mut></View></Row></Card>
     {d ? <Card><Row style={{ flexWrap: 'wrap', rowGap: 14 }} gap={0}>{([['Dinleyici', d.listeners], ['Açık yayın', d.live], ['Üye', d.members], ['Bu hafta katılan', d.new_members], ['Bekleyen dua', d.duas], ['Arşiv parçası', d.tracks]] as const).map(([t, v]) => <View key={t} style={{ width: '33.3%' }}><T w={700} s={21} k={c.goldL}>{num(v)}</T><Mut s={12}>{t}</Mut></View>)}</Row></Card> : s.error ? <Mut>{s.error}</Mut> : <Loading />}
     <Card style={{ paddingVertical: 4 }}><L n="flag" t="Şikâyetler" k="sikayet" sub={d?.reports ? `${d.reports} açık şikâyet` : undefined} /><L n="hands-praying" t="Dua istekleri" k="dualar" min={3} sub={d?.duas ? `${d.duas} dua bekliyor` : undefined} /><L n="music-notes" t="İlahi ve Kur'an arşivi" k="arsiv" min={3} /><L n="calendar-dots" t="Yayın programı" k="program" min={2} /><L n="book-open-text" t="Günün ayeti, hadisi, duası" k="icerik" min={3} /><L n="house" t="Ana sayfa ve duyuru" k="anasayfa" min={3} /><L n="shield-check" t="Güvenlik kayıtları" k="kayit" min={3} /><L n="download-simple" t="Ekip uygulaması sürümü" k="surum" min={4} sub={`Bu telefonda ${myVersion()}`} /></Card>
-    <Btn kind="line" icon="download-simple" title="Güncellemeleri denetle" onPress={async () => { const u = await checkUpdate(); toast(u ? `Yeni sürüm hazır: ${u.version}. Uygulamayı kapatıp aç.` : 'En güncel sürümü kullanıyorsun.'); }} /><Btn kind="line" icon="bell" title="Güncelleme bildirimlerini aç" onPress={async () => { toast((await enableNotifications()) ? 'Bildirimler açık.' : 'Bildirim izni verilmedi.'); }} />
+    <Btn kind="line" icon="download-simple" title="Güncellemeleri denetle" onPress={async () => { if (!(await guncellemeBak())) toast('En güncel sürümü kullanıyorsun.'); }} /><Btn kind="line" icon="bell" title="Güncelleme bildirimlerini aç" onPress={async () => { toast((await enableNotifications()) ? 'Bildirimler açık.' : 'Bildirim izni verilmedi.'); }} />
     <Btn kind="line" icon="sign-out" title="Çıkış yap" onPress={a.signOut} /></Screen>;
 }
 type P = { id?: string; channel_id: string; title: string; host: string | null; days: number[]; start_time: string; end_time: string }; const G = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];

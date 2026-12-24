@@ -56,7 +56,8 @@
     "user": "APP_VARIANT=user EXPO_PUBLIC_VARIANT=user expo start",
     "admin": "APP_VARIANT=admin EXPO_PUBLIC_VARIANT=admin expo start",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "postinstall": "node scripts/yama.mjs"
   },
   "private": true
 }

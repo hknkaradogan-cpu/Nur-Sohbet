@@ -7,7 +7,7 @@ import { useAuth } from '../shared/auth';
 import { bildirimYukle, okundu, useBildirim } from '../shared/bildirim';
 import { Avatar, pickImage } from '../shared/avatar';
 import type { IconName } from '../shared/icons';
-import { checkUpdate, enableNotifications, myVersion } from '../shared/update';
+import { enableNotifications, guncellemeBak, myVersion } from '../shared/update';
 import { useLoad } from '../shared/useLoad';
 import { ago, Btn, c, Card, Empty, Field, Icon, Loading, Mut, Row, Screen, T, Toggle, useToast } from '../shared/ui';
 import { METIN } from '../shared/metinler';
@@ -24,7 +24,7 @@ export function ProfilScreen() {
     <Card style={{ paddingVertical: 4 }}>{a.session ? <><Satir n="broadcast" t="Kanalım" on={() => nav.navigate('Sohbet')} /><Satir n="hands-praying" t="Dualarım" on={() => nav.navigate('Dualarim')} /><Satir n="bell" t="Bildirimler" on={() => nav.navigate('Bildirimler')} /></> : null}
       <Satir n="mosque" t="Namaz vakitleri" on={() => nav.navigate('Namaz')} /><Satir n="map-pin" t="Yer" sub={p.yer.ad} on={() => nav.navigate('Yer')} /><Satir n="calendar-dots" t="Yayın akışı" on={() => nav.navigate('Akis')} />
       <Satir n="megaphone" t="Telefon bildirimlerini aç" sub="Takip ettiğin kanallar, dua ve yeni sürüm" on={() => { void enableNotifications().then((ok) => toast(ok ? 'Bildirimler açık.' : 'Bildirim izni verilmedi. Telefon ayarlarından açabilirsin.', !ok)); }} />
-      <Satir n="download-simple" t="Güncellemeleri denetle" sub={`Sürüm ${myVersion()}`} on={() => { checkUpdate().then((u) => toast(u ? `Yeni sürüm hazır: ${u.version}. Uygulamayı kapatıp açınca kurabilirsin.` : 'En güncel sürümü kullanıyorsun.')).catch((e) => toast(hata(e), true)); }} /></Card>
+      <Satir n="download-simple" t="Güncellemeleri denetle" sub={`Sürüm ${myVersion()}`} on={() => { guncellemeBak().then((u) => { if (!u) toast('En güncel sürümü kullanıyorsun.'); }).catch((e) => toast(hata(e), true)); }} /></Card>
     <Card><Toggle title="Hareketleri azalt" sub="Eski telefonlarda daha akıcı çalışır." value={p.lite} onChange={(v) => setPref({ lite: v })} /></Card>
     <Card style={{ paddingVertical: 4 }}><Satir n="shield-check" t="Topluluk kuralları" on={() => nav.navigate('Metin', { doc: 'kurallar' })} /><Satir n="lock-simple" t="Gizlilik politikası" on={() => nav.navigate('Metin', { doc: 'gizlilik' })} /><Satir n="info" t="Kullanım koşulları" on={() => nav.navigate('Metin', { doc: 'kosullar' })} /><Satir n="book-open-text" t="Kaynaklar" on={() => nav.navigate('Metin', { doc: 'kaynaklar' })} /></Card>
     {a.session ? <Btn kind="line" icon="sign-out" title="Çıkış yap" onPress={a.signOut} /> : null}</Screen>;

@@ -10,7 +10,7 @@ import { AppState, Platform, View } from 'react-native';
 import { db, q } from './api';
 import { goster, kanallariKur, yeniHaberler } from './bildirim';
 import { IS_ADMIN, UPDATE_URL } from './config';
-import { Btn, c, Mut, Sheet, T } from './ui';
+import { Btn, c, Mut, Sheet, T, useToast } from './ui';
 
 export type Release = { version: string; code: number; notes?: string; url: string; force?: boolean };
 export const myCode = () => Number(Application.nativeBuildVersion ?? 0);
@@ -69,15 +69,20 @@ export async function apkKur(url: string, ad: string, ilerleme: (oran: number | 
   await IntentLauncher.startActivityAsync('android.intent.action.VIEW', { data: new File(Paths.cache, ad).contentUri, flags: 1, type: 'application/vnd.android.package-archive' });
 }
 
+let ac: ((r: Release) => void) | null = null;
+/** "Güncellemeleri denetle": yeni sürüm varsa güncelleme penceresini hemen açar. Yoksa false döner. */
+export async function guncellemeBak(): Promise<boolean> { const r = await checkUpdate(); if (r) ac?.(r); return !!r; }
+
 export function UpdateGate({ children }: { children: React.ReactNode }) {
-  const [u, setU] = useState<Release | null>(null); const [open, setOpen] = useState(false); const [pct, setPct] = useState<number | null>(null);
+  const [u, setU] = useState<Release | null>(null); const [open, setOpen] = useState(false); const [pct, setPct] = useState<number | null>(null); const toast = useToast();
+  useEffect(() => { ac = (r) => { setU(r); setOpen(true); }; return () => { ac = null; }; }, []);
   const look = useCallback(() => void checkUpdate().then((r) => { if (r) { setU(r); setOpen(true); } }).catch(() => {}), []);
   useEffect(() => {
     look(); let last = Date.now();
     const s = AppState.addEventListener('change', (x) => { if (x === 'active' && Date.now() - last > 3600000) { last = Date.now(); look(); } });
     return () => s.remove();
   }, [look]);
-  const install = () => apkKur(u!.url, `nur-sohbet-${u!.code}.apk`, setPct);
+  const install = async () => { if (pct !== null) return; try { await apkKur(u!.url, `nur-sohbet-${u!.code}.apk`, setPct); } catch (e) { toast('Güncelleme indirilemedi. İnternetini denetleyip yeniden dokun.', true); console.warn('guncelleme', String(e)); } };
   return <>{children}<Sheet open={open && !!u} onClose={() => { if (!u?.force) setOpen(false); }} title="Yeni güncelleme var">
     <T w={600}>Sürüm {u?.version}</T>{u?.notes ? <T k={c.mut}>{u.notes}</T> : null}
     {pct !== null ? <View accessibilityLabel={`İndirildi yüzde ${Math.round(pct * 100)}`} style={{ height: 10, borderRadius: 5, backgroundColor: '#26365c', overflow: 'hidden' }}><View style={{ height: 10, width: `${pct * 100}%`, backgroundColor: c.gold }} /></View> : null}

@@ -54,19 +54,26 @@ async function sweep(keep: string) {
   for (const d of data ?? []) if (d.name !== keep) { const { data: s } = await db.from('radio_streams').select('status').eq('id', d.name).maybeSingle(); if (s && s.status !== 'ended') continue;
     const { data: f } = await db.storage.from('radio-live').list(d.name, { limit: 1000 }); if (f?.length) await db.storage.from('radio-live').remove(f.map((x) => `${d.name}/${x.name}`)); }
 }
+const ses = (arka: boolean) => setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: true, allowsBackgroundRecording: arka, interruptionMode: 'mixWithOthers', shouldRouteThroughEarpiece: false });
 async function begin(id: string) {
   if (!(await requestRecordingPermissionsAsync()).granted && !(await getRecordingPermissionsAsync()).granted) throw new Error('mikrofon-izni');
   await requestNotificationPermissionsAsync().catch(() => {});
   kilit.yayinda = true; radio.stop();
-  await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: true, allowsBackgroundRecording: true, interruptionMode: 'mixWithOthers', shouldRouteThroughEarpiece: false });
+  await ses(true);
   await rpc('stream_mode', { p_stream: id, p_mode: 'mic' });
   const { data } = await db.from('radio_streams').select('started_at').eq('id', id).single();
   gen++; stream = id; disc = 0; queue = []; seg = new AdtsSegmenter();
   seq = Math.max(seq + 1, Math.floor((Date.now() - Date.parse(data!.started_at)) / 1000) + 5); // aynı yayında dosya adları hiç çakışmaz
-  rec = new AudioModule.AudioRecorder(REC); await rec.prepareToRecordAsync(REC); rec.record();
+  let not: string | null = null;
+  try { rec = new AudioModule.AudioRecorder(REC); await rec.prepareToRecordAsync(REC); }
+  catch (e) { // arka plan kayıt servisi bu telefonda açılmıyorsa yayını yine de başlat, ekranı açık tutmasını iste
+    if (!/service/i.test((e as Error)?.message ?? '')) throw e;
+    await ses(false); rec = new AudioModule.AudioRecorder(REC); await rec.prepareToRecordAsync(REC); not = 'Yayındasın. Bu telefonda ekran kapanırsa sesin kesilebilir, uygulamayı açık tut.';
+  }
+  rec.record();
   file = new File(rec.uri!); fh = null;
   await activateKeepAwakeAsync('yayin').catch(() => {});
-  set({ on: true, sent: 0, pending: 0, weak: false, error: null, level: 0 });
+  set({ on: true, sent: 0, pending: 0, weak: false, error: null, not, level: 0 });
   timer = setInterval(read, 400);
   saat = createAudioPlayer(require('../../../assets/sessiz.mp3'), { updateInterval: 1000 }); saat.loop = true; saat.addListener('playbackStatusUpdate', read); saat.play();
   void sweep(id).catch(() => {});
