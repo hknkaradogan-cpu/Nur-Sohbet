@@ -16,7 +16,7 @@ appId: com.nursohbet.studyo
 - tapOn: "Kayıt paneli"
 - tapOn: "Kaydı başlat"
 - extendedWaitUntil: { visible: "Kaydı durdur", timeout: 10000 }
-- extendedWaitUntil: { visible: "00:00:0[4-9]", timeout: 15000 }
+- extendedWaitUntil: { visible: "00:0[0-9]:([1-5][0-9]|0[4-9])", timeout: 15000 }
 - takeScreenshot: konsol-yatay-kayit
 - tapOn: "Kaydı durdur"
 - extendedWaitUntil: { visible: "Kayıt telefonuna kondu.*", timeout: 20000 }

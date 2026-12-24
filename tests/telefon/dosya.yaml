@@ -20,5 +20,5 @@ appId: com.nursohbet.studyo
 - extendedWaitUntil: { visible: "Telefon Ilahisi", timeout: 40000 }
 - takeScreenshot: arsiv
 - tapOn: "Çal"
-- tapOn: "Kapat"
+- back
 - extendedWaitUntil: { visible: "Müziği duraklat", timeout: 30000 }

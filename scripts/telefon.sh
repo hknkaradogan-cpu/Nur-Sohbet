@@ -15,7 +15,7 @@ adb logcat -c
 sql "insert into radio_tracks(title,artist,category,path,duration_ms,rights_confirmed,shared) select n||'. '||t,'Mişari Raşid el-Afâsî','kuran','https://cdn.mp3quran.net/audio/mishary-alafasy/r1/'||lpad(n::text,3,'0')||'.mp3',ms,true,true from (values (1,'Fâtiha',45000),(112,'İhlâs',21000)) v(n,t,ms) on conflict do nothing" >/dev/null
 olc() { node --experimental-strip-types scripts/e2e.ts olc "$1" || F=1; }
 if [ "${TARAF:-}" = konsol ]; then # yayın stüdyosunun sekiz denemesi: dinleyicinin duyduğu ses ölçülür
-ak yonetici; sleep 18; olc muzik
+adb emu avd hostmicon; ak yonetici; sleep 18; olc muzik
 ( while :; do paplay --device=mik tests/ses/konusma.wav 2>/dev/null || sleep 1; done ) & KON=$!; sleep 17; olc mik-kapali
 ak konus; sleep 18; olc konusurken; ak sus; sleep 20; olc konusma-bitti
 ak ortam; sleep 18; olc ortam; ak acil; sleep 18; olc acil
