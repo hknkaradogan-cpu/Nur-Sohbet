@@ -18,7 +18,7 @@ export const resmi = (l: Channel[]) => l.filter((c) => !c.owner_id);
 /** Açık duran kanal ekranı: başka kanala kendiliğinden geçilmez. */
 let bakilan: string | null = null; export const setBakilan = (id: string | null) => { bakilan = id; };
 /** Sunucudan yönetilen canlı yayın ayarları: parça süresi (ms) ve canlı hattın adresi. Hat boşsa ses yalnızca eski yoldan gider. */
-export const canliAyar: { dilim: number; hat: string | null } = { dilim: 1000, hat: null };
+export const canliAyar: { dilim: number; hat: string | null; liste: string | null } = { dilim: 1000, hat: null, liste: null };
 export type Phase = 'kapali' | 'baglaniyor' | 'caliyor' | 'ara' | 'yayin_yok' | 'video';
 type State = { channels: Channel[]; loaded: boolean; failed: boolean; current: string | null; on: boolean; phase: Phase; volume: number };
 
@@ -51,8 +51,8 @@ export async function refresh() {
   lastRefresh = Date.now();
   try {
     const t0 = Date.now();
-    const r = await rpc<{ now: number; channels: Channel[]; canli?: { dilim?: number; hat?: string | null } | null }>('radio_now', { p_extra: masa && !resmi(st.channels).some((c) => c.id === masa) ? masa : st.current, p_full: masa });
-    offset = r.now - (t0 + Date.now()) / 2; if (r.canli) { canliAyar.dilim = Math.max(500, Math.min(6000, Number(r.canli.dilim) || 1000)); canliAyar.hat = typeof r.canli.hat === 'string' && /^wss?:\/\//.test(r.canli.hat) ? r.canli.hat.replace(/\/+$/, '') : null; }
+    const r = await rpc<{ now: number; channels: Channel[]; canli?: { dilim?: number; hat?: string | null; liste?: string | null } | null }>('radio_now', { p_extra: masa && !resmi(st.channels).some((c) => c.id === masa) ? masa : st.current, p_full: masa });
+    offset = r.now - (t0 + Date.now()) / 2; if (r.canli) { canliAyar.dilim = Math.max(500, Math.min(6000, Number(r.canli.dilim) || 1000)); canliAyar.hat = typeof r.canli.hat === 'string' && /^wss?:\/\//.test(r.canli.hat) ? r.canli.hat.replace(/\/+$/, '') : null; canliAyar.liste = typeof r.canli.liste === 'string' && /^\/(rest|functions)\/v1\/\S*\{kanal\}/.test(r.canli.liste) ? r.canli.liste : null; }
     const open = st.current && st.on ? channelOf(st.current) : null; // dinlenen kanal kapandıysa söyle
     if (open?.owner_id && !r.channels.some((c) => c.id === open.id) && !masa) r.channels.push({ ...open, stream: null });
     const cur = channelOf(st.current, { ...st, channels: r.channels });
@@ -89,7 +89,7 @@ function apply(force = false) {
   if (s.mode === 'youtube') { key = ''; out.pause(); set({ phase: 'video' }); return; }
   if (s.mode === 'mic') {
     const k = `mic:${s.id}`;
-    if (k !== key || force) { key = k; waitingSince = Date.now(); out.canli(hatAdresi(s.id), hlsUrl(c.slug)); out.meta(metaOf(c)); set({ phase: 'baglaniyor' }); }
+    if (k !== key || force) { key = k; waitingSince = Date.now(); out.canli(hatAdresi(s.id), hlsUrl(c.slug, canliAyar.liste)); out.meta(metaOf(c)); set({ phase: 'baglaniyor' }); }
     return;
   }
   const n = cursor(s, serverNow() + 1200); // parça bitişindeki küçük süre farklarını tolere et

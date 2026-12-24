@@ -28,3 +28,15 @@ create or replace function public.radio_now(p_extra uuid default null, p_full uu
     'stream', private.stream_json(private.live_stream(c.id), c.id = p_full)) order by c.owner_id is not null, c.sort, c.name), '[]'))
   from public.radio_channels c left join public.profiles p on p.id=c.owner_id
   where c.is_active and (c.owner_id is null or c.id = p_extra) $$;
+
+-- Ses listesinin ikinci adresi: /rest/v1/rpc/radyo.m3u8?kanal=<kanal>. Dinleyiciler listeyi saniyede bir sorar; buradan sorulunca
+-- sunucunun aylık işlev çağrısı sınırı harcanmaz. Oynatıcılar türü adresin ".m3u8" sonundan tanır.
+do $$ begin create domain public."*/*" as bytea; exception when duplicate_object then null; end $$;
+-- apikey: ağ geçidi anahtarı adresten ayıklamazsa işlev yine bulunsun diye; değeri kullanılmaz
+create function public."radyo.m3u8"(kanal text, apikey text default null) returns public."*/*" language plpgsql stable security definer set search_path = '' as $$
+declare t text := public.radio_playlist(kanal); begin
+  perform set_config('response.headers', '[{"Content-Type":"application/vnd.apple.mpegurl"},{"Cache-Control":"no-store"}]', true);
+  if t is null then perform set_config('response.status', '404', true); end if;
+  return convert_to(coalesce(replace(t, '{BASE}', '/storage/v1/object/public/radio-live'), 'Yayın yok'), 'UTF8');
+end $$;
+grant execute on function public."radyo.m3u8"(text, text) to anon, authenticated;
