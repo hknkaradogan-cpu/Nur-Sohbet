@@ -1,6 +1,6 @@
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, Animated, Easing, ImageBackground, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
@@ -97,7 +97,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       <View style={{ backgroundColor: '#101d3c', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, borderColor: '#a9853f', maxHeight: '88%', width: '100%', maxWidth: 760, alignSelf: 'center' }}>
         <Between style={{ paddingLeft: 20, paddingRight: 8, paddingTop: 8 }}><H s={18}>{title}</H><IconBtn n="x" label="Kapat" onPress={onClose} /></Between>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingTop: 6, paddingBottom: 22 + i.bottom, gap: 12 }}>{children}</ScrollView>
-      </View></KeyboardAvoidingView></Modal>;
+      </View></KeyboardAvoidingView><ToastKutu /></Modal>;
 }
 export const Loading = () => <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={c.gold} size="large" /></View>;
 export const Empty = ({ icon, title, sub, action }: { icon: IconName; title: string; sub?: string; action?: React.ReactNode }) => (
@@ -115,13 +115,19 @@ export const Wave = React.memo(function Wave({ on, n = 30, h = 42 }: { on: boole
 });
 
 const errText = (e: unknown) => (require('./api') as typeof import('./api')).hata(e);
-const TC = createContext<(m: string, bad?: boolean) => void>(() => {});
+const TC = createContext<(m: string, bad?: boolean) => void>(() => {}); const TM = createContext<{ t: string; bad?: boolean; kapat: () => void } | null>(null);
 export const useToast = () => useContext(TC);
+/** Uyarı kutusu. Açık pencere (Sheet) ayrı bir katman olduğu için orada da çizilir, yoksa pencerenin arkasında kalır. */
+function ToastKutu() {
+  const m = useContext(TM); const i = useSafeAreaInsets(); if (!m) return null;
+  return <Pressable accessibilityRole="alert" onPress={m.kapat} style={{ position: 'absolute', top: i.top + 8, left: 14, right: 14, maxWidth: 720, alignSelf: 'center', zIndex: 99, elevation: 12, backgroundColor: '#f3e4b8', borderRadius: 14, padding: 13, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+    <Icon n={m.bad ? 'warning-circle' : 'check-circle'} k={m.bad ? '#a3271d' : '#7a5a1c'} /><T w={600} k="#17233f" s={14} style={{ flex: 1 }}>{m.t}</T></Pressable>;
+}
 export function ToastHost({ children }: { children: React.ReactNode }) {
-  const [m, setM] = useState<{ t: string; bad?: boolean } | null>(null); const i = useSafeAreaInsets(); const t = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [m, setM] = useState<{ t: string; bad?: boolean } | null>(null); const t = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const show = useCallback((s: string, bad?: boolean) => { setM({ t: s, bad }); clearTimeout(t.current); t.current = setTimeout(() => setM(null), 4200); }, []);
-  return <TC.Provider value={show}>{children}{m ? <Pressable accessibilityRole="alert" onPress={() => setM(null)} style={{ position: 'absolute', top: i.top + 8, left: 14, right: 14, maxWidth: 720, alignSelf: 'center', zIndex: 99, elevation: 12, backgroundColor: '#f3e4b8', borderRadius: 14, padding: 13, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-    <Icon n={m.bad ? 'warning-circle' : 'check-circle'} k={m.bad ? '#a3271d' : '#7a5a1c'} /><T w={600} k="#17233f" s={14} style={{ flex: 1 }}>{m.t}</T></Pressable> : null}</TC.Provider>;
+  const v = useMemo(() => (m ? { ...m, kapat: () => setM(null) } : null), [m]);
+  return <TC.Provider value={show}><TM.Provider value={v}>{children}<ToastKutu /></TM.Provider></TC.Provider>;
 }
 export const ago = (d: string) => { const s = (Date.now() - Date.parse(d)) / 1000; return s < 60 ? 'şimdi' : s < 3600 ? `${Math.floor(s / 60)} dk` : s < 86400 ? `${Math.floor(s / 3600)} sa` : s < 604800 ? `${Math.floor(s / 86400)} gün` : new Date(d).toLocaleDateString('tr-TR'); };
 export const mmss = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600); return `${h ? h + ':' + String(Math.floor((s % 3600) / 60)).padStart(2, '0') : Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };

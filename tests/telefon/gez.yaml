@@ -1,5 +1,7 @@
 appId: com.nursohbet.app
 ---
+- launchApp
+- extendedWaitUntil: { visible: "Öğren", timeout: 40000 }
 - tapOn: "Öğren"
 - extendedWaitUntil: { visible: "Harfler 1", timeout: 15000 }
 - tapOn: "Harfler 1"

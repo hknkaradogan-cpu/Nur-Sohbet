@@ -11,6 +11,7 @@ import { useTick } from '../shared/useLoad';
 import { Ar, Between, Btn, c, Card, Empty, Field, H, Icon, IconBtn, Mut, Pill, Row, Screen, Sheet, T, trUp, useToast } from '../shared/ui';
 import { ezanAcik, yerel, type Durum, type Mod } from './ezan/ezan';
 import { uzaklik, type VakitK } from './ezan/hesap';
+import { konumAl } from './ezan/konum';
 import { dilim, enYakin, iller, trYer, turkiye, ulkeYerleri, ULKELER, type YerSecenek } from './ezan/yerler';
 import { useNav } from './nav';
 import { Note, sor } from './parts';
@@ -37,7 +38,7 @@ export function EzanScreen() {
     {yerel && bildirimli && d ? <Hazirlik d={d} izin={izin} acik={acik} /> : null}
     <Card style={{ paddingVertical: 4, paddingHorizontal: 6 }}>{g.map((v, i) => { const m = e.vakitler[v.k]; const M = MODLAR.find((x) => x[0] === m.mod)!; return <Pressable key={v.k} accessibilityRole="button" accessibilityLabel={`${v.ad} ${v.saat}, ${KISAAD[m.mod]}`} onPress={() => setSec(v.k)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 9, borderRadius: 12, backgroundColor: v.k === su ? '#24386d' : 'transparent', borderTopWidth: i ? 1 : 0, borderColor: '#22325c' }}>
       <Icon n={VSIM[v.k]} s={21} k={v.k === su ? c.gold : c.mut} /><T w={700} s={16} style={{ flex: 1 }}>{v.ad}</T><T w={700} s={19} k={v.k === s.k ? c.goldL : c.text}>{v.saat}</T>{yerel ? <View style={{ width: 82, alignItems: 'center' }}><Icon n={M[3]} s={19} k={m.mod === 'KAPALI' ? '#5a6a90' : c.goldL} /><Mut s={10.5} numberOfLines={1}>{KISAAD[m.mod]}{m.once ? `, ${m.once} dk` : ''}</Mut></View> : null}</Pressable>; })}</Card>
-    <Row style={{ flexWrap: 'wrap' }} gap={9}>{([['calendar-dots', 'Aylık vakitler', 'Aylik'], ['navigation-arrow', 'Kıble', 'Kible'], ['calendar-check', 'Dini günler', 'Gunler'], ['book-open', 'Dualar', 'DuaKitabi'], ['star', 'Esmaü’l-hüsnâ', 'Esma'], ['list-checks', 'Namaz rehberi', 'Rehber']] as const).map(([n, t, r]) => <Pressable key={r} accessibilityRole="button" accessibilityLabel={t} onPress={() => nav.navigate(r)} style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', alignItems: 'center', gap: 7, paddingVertical: 14, borderRadius: 15, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? '#223668' : '#14234a' })}><Icon n={n} k={c.goldL} s={25} /><T s={13} w={600}>{t}</T></Pressable>)}</Row>
+    <Row style={{ flexWrap: 'wrap' }} gap={9}>{([['calendar-dots', 'Aylık vakitler', 'Aylik'], ['navigation-arrow', 'Kıble', 'Kible'], ['mosque', 'Yakın camiler', 'Camiler'], ['check-circle', 'Namaz takibi', 'NamazTakip'], ['list-checks', 'Namaz rehberi', 'Rehber'], ['book-open', 'Dualar', 'DuaKitabi'], ['moon-stars', 'Ramazan', 'Ramazan'], ['calendar-check', 'Dini günler', 'Gunler'], ['hand-heart', 'Zekât', 'Zekat'], ['star', 'Esmaü’l-hüsnâ', 'Esma'], ['repeat', 'Tesbihat', 'Tesbih'], ['book-open-text', 'Kur’an oku', 'Sureler']] as const).map(([n, t, r]) => <Pressable key={r} accessibilityRole="button" accessibilityLabel={t} onPress={() => nav.navigate(r)} style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', alignItems: 'center', gap: 7, paddingVertical: 14, borderRadius: 15, borderWidth: 1, borderColor: c.line, backgroundColor: pressed ? '#223668' : '#14234a' })}><Icon n={n} k={c.goldL} s={25} /><T s={13} w={600}>{t}</T></Pressable>)}</Row>
     {yerel ? <Btn kind="line" icon="squares-four" title="Ana ekrana ezan widget’ı ekle" onPress={async () => { if (!(await yerel!.widgetEkle(true).catch(() => false))) toast('Telefonun bunu desteklemiyor. Ana ekrana basılı tutup Widget’lardan ekleyebilirsin.', true); }} /> : null}
     <Note>Vakitler telefonda, Diyanet yöntemiyle hesaplanır. İlçenin yüksekliğine göre takvimden 1-2 dakika farklı olabilir; ayarlardan düzeltebilirsin.</Note>
     <VakitSheet k={sec} onClose={() => setSec(null)} yaz={yaz} izin={izin} /><AyarSheet open={ayar} onClose={() => setAyar(false)} izin={izin} d={d} /></Screen>;
@@ -110,11 +111,11 @@ export function YerScreen() {
   const konum = async () => {
     setAra(true);
     try {
-      if (!(await Location.requestForegroundPermissionsAsync()).granted) { toast('Konum izni verilmedi. Yerini listeden seçebilirsin.', true); return; }
-      const k = (await Location.getLastKnownPositionAsync({ maxAge: 600000 })) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })); const { latitude: lat, longitude: lon } = k.coords; const y = enYakin(lat, lon);
+      const k = await konumAl(); if (!k) { toast('Konum izni verilmedi. Yerini listeden seçebilirsin.', true); return; }
+      const { lat, lon } = k; const y = enYakin(lat, lon);
       if (y.km < 45) { sec({ ...trYer(y.y, true), lat, lon }); return; }
       const [g] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lon }).catch(() => []); sec({ ad: g?.city ?? g?.subregion ?? g?.region ?? 'Bulunduğum yer', bolge: g?.country ?? '', lat, lon, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul', ulke: g?.isoCountryCode ?? '', gps: true });
-    } catch { toast('Konum alınamadı. Telefonun konumunu aç ya da listeden seç.', true); } finally { setAra(false); }
+    } catch (e) { console.warn('konum', String(e)); toast('Konum alınamadı. Telefonun konumunu aç ya da listeden seç.', true); } finally { setAra(false); }
   };
   const ulkeAc = async (u: [string, string, string[]]) => { setUlke(u); setS(''); setListe(null); try { setListe(await ulkeYerleri(u[0])); } catch { toast('Şehirler yüklenemedi. İnterneti kontrol et.', true); setUlke(null); } };
   const q = duz(s.trim()); const sonuc = useMemo(() => { const l = dis ? liste ?? [] : turkiye(); if (!q) return dis ? l : il ? l.filter((x) => x.bolge === il || (x.ad === il && !x.bolge)) : []; return l.map((x) => ({ x, a: duz(x.ad), b: duz(x.bolge) })).filter(({ a, b }) => a.includes(q) || b.startsWith(q)).sort((m, n) => Number(n.a.startsWith(q)) - Number(m.a.startsWith(q))).slice(0, 120).map(({ x }) => x); }, [dis, liste, il, q]);

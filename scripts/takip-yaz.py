@@ -25,6 +25,7 @@ def sec(k,s,a,n):   # (kelime zamanları veya None, kaynak)
     x=KW.get(k); w=x and x['kelime'][s][a-1]; g=x and x['guven'][s][a-1]; w=w if w and len(w)==n else None
     if k not in BIL: return (w,'hizalama') if w and g is not None and g<=220 else (None,'yok')
     y=IK.get(k); v=y and y['kelime'][s][a-1]; q=y and y['guven'][s][a-1]; v=v if v and len(v)==n and q is not None and q<=220 else None
+    if k=='mishary-alafasy/r1' and v and q<=150: return v,'hizalama'   # bu okuyucunun tek ayet dosyaları başka bir kayıttan
     if w and g and g>0.3:
         if v and q<=100 and ort([abs(b-c) for b,c in zip(w,v)])>250: return v,'düzeltilen'
         return w,'taşınan'

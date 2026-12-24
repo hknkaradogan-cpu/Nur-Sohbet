@@ -7,7 +7,9 @@ Dua istekleri: İçinde sağlık ve inançla ilgili hassas bilgiler olabilir. Ya
 
 Sohbet kanalı ve mikrofon: Kanal kurarsan kanal adın, açıklaman ve yayının herkese açıktır. Mikrofon yalnızca sen “Mikrofonla konuş” dediğinde çalışır. Canlı ses parçaları yayından kısa süre sonra silinir.
 
-Konum: Yalnızca “Bulunduğum yeri kullan” dediğinde sorulur ve en yakın ilçeyi bulmak için telefonunda kullanılır. Bize gönderilmez, sunucuda tutulmaz. Yurt dışındaysan yerin adını telefonunun kendi konum hizmeti bulur. Yerini listeden de seçebilirsin; vakitler her durumda telefonunda hesaplanır.
+Konum: Yalnızca “Bulunduğum yeri kullan” dediğinde sorulur ve en yakın ilçeyi bulmak için telefonunda kullanılır. Bize gönderilmez, sunucuda tutulmaz. Yurt dışındaysan yerin adını telefonunun kendi konum hizmeti bulur. Yerini listeden de seçebilirsin; vakitler her durumda telefonunda hesaplanır. “Yakın camiler” sayfasını açarsan arama için yerin yaklaşık 100 metreye yuvarlanıp OpenStreetMap'in Overpass hizmetine gönderilir.
+
+Namaz ve oruç takibi: Kayıtların yalnızca telefonunda durur, sunucuya gönderilmez.
 
 Saklama: Verilerin Avrupa Birliği içinde (Frankfurt) barındırılan Supabase altyapısında tutulur. Yayın sohbeti mesajları 30 gün sonra silinir. Verilerini satmayız, reklam için kullanmayız.
 
@@ -47,6 +49,8 @@ Ezan sesi: “Beautiful adhan”, Adam-synagda, Wikimedia Commons, CC0.
 Ezan vakitleri: Diyanet İşleri Başkanlığı'nın yöntemiyle telefonunda hesaplanır, resmî takvim değildir. Birkaç dakika fark olabilir.
 
 Şehir listesi: Countries States Cities Database (dr5hn), ODbL 1.0; düzeltilmiş ve kısaltılmıştır.
+
+Yakın camiler: © OpenStreetMap katkıcıları (ODbL), Overpass API. Zekât fiyatları: gold-api.com ve Exchange Rate API (exchangerate-api.com).
 
 Simgeler: Phosphor (MIT). Yazı tipleri: Cinzel, Figtree, Amiri Quran (OFL).`],
 } as const;

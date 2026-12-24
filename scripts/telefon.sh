@@ -36,9 +36,10 @@ sleep 62; S=$(adb shell dumpsys activity services com.nursohbet.app | grep -c 'S
 adb shell input keyevent KEYCODE_WAKEUP; sleep 2; shot ezan-kilit; adb shell wm dismiss-keyguard; adb shell cmd statusbar expand-notifications; sleep 2; shot ezan-bildirim; ak ezandur; sleep 3; adb shell cmd statusbar collapse
 S=$(adb shell dumpsys activity services com.nursohbet.app | grep -c 'ServiceRecord.*EzanServisi'); echo "durdurulunca servis: $S"; [ "$S" = 0 ] || { echo "KALDI: ezan durmadı"; F=1; }
 sleep 4; echo "ezandan sonra tilavet: $(adb shell dumpsys media_session | grep -c 'state=PLAYING')"
-adb emu geo fix 32.8543 39.9208 >/dev/null 2>&1; sleep 2; ak konum; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 4; shot ezan-widget; echo "widget: $(adb shell dumpsys appwidget | tr -d '\r' | grep -c 'BuyukWidget')"
-adb shell monkey -p com.nursohbet.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3; adb shell input keyevent KEYCODE_BACK; sleep 1
-ak gez
+adb shell cmd location set-location-enabled true; adb shell settings put secure location_mode 3; (for i in $(seq 1 60); do adb emu geo fix 32.8543 39.9208 >/dev/null 2>&1; sleep 2; done) & G=$!
+ak konum; kill $G 2>/dev/null; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 4; shot ezan-widget; echo "widget: $(adb shell dumpsys appwidget | tr -d '\r' | grep -c 'BuyukWidget')"
+adb shell monkey -p com.nursohbet.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3
+ak ibadet; ak gez
 ak uyekanal; shot 6-uye-yayinda; sleep 22; S=$(sql "select slug from radio_channels where owner_id is not null"); echo "uye kanali: $S"; node --experimental-strip-types scripts/e2e.ts ses "$S" || F=1
 ak kanalmesaj; shot 7-kanal-mesaj
 echo "yayinda: $(sql "select c.name||' '||s.mode from radio_streams s join radio_channels c on c.id=s.channel_id where s.status<>'ended'" | tr '\n' ';')"
