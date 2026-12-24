@@ -1,6 +1,6 @@
 import http from 'node:http'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import { webkit, devices } from 'playwright';
 execFileSync('ffmpeg', ['-y','-loglevel','error','-f','lavfi','-i','sine=frequency=500:duration=120','-af','volume=8dB','-b:a','64k','/tmp/t.mp3']);
-const S = `<button id=b>x</button><script>
+const S = `<meta name=viewport content="width=device-width"><button id=b style="width:300px;height:300px">x</button><script>
 window.calis = async (tur) => { const c = new AudioContext({ latencyHint: 'playback' }); await c.audioWorklet.addModule('/mikser.js'); const d = new AudioWorkletNode(c, 'nur-mikser', { numberOfInputs: 5, numberOfOutputs: 1, outputChannelCount: [2] }); d.connect(c.destination); await c.resume();
  const p = []; let t0 = 0; d.port.onmessage = (e) => { if (e.data.pcm) p.push(new Float32Array(e.data.pcm)); };
  if (tur === 'osc') { const o = c.createOscillator(); o.frequency.value = 500; const g = c.createGain(); g.gain.value = .25; o.connect(g); g.connect(d, 0, 0); o.start(); } else { const a = new Audio(); a.crossOrigin = 'anonymous'; const b = await (await fetch('/t.mp3')).blob(); a.src = URL.createObjectURL(b); const n = c.createMediaElementSource(a); n.connect(d, 0, 0); await a.play(); }
