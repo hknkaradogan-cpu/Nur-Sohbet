@@ -15,8 +15,8 @@ begin perform private.my_stream(p_stream);
     gorsel = case when p_gorsel is null then gorsel else nullif(p_gorsel,'') end where id = p_stream; end $$;
 
 -- Dinleyici sayımı: üye girişi varsa ve kişi gizlenmek istemediyse adı yalnızca yayıncıya ve yönetime görünür.
-drop function public.radio_ping(uuid, uuid, boolean);
-create function public.radio_ping(p_channel uuid, p_session uuid, p_leave boolean default false, p_gizli boolean default true) returns int language plpgsql security definer set search_path = '' as $$
+-- Eski sürümler radio_ping'i kullanmayı sürdürür, orada herkes misafir sayılır.
+create function public.radio_ping_uye(p_channel uuid, p_session uuid, p_leave boolean default false, p_gizli boolean default true) returns int language plpgsql security definer set search_path = '' as $$
 declare n int; u uuid := case when p_gizli then null else auth.uid() end; begin
   if u is not null and not exists (select 1 from public.profiles where id=u) then u := null; end if;
   if p_leave then delete from public.radio_listeners where channel_id=p_channel and session_id=p_session;
@@ -40,6 +40,6 @@ create policy nur_gorsel_s on storage.objects for select to authenticated using 
 create policy nur_gorsel_d on storage.objects for delete to authenticated using (bucket_id='yayin-gorsel' and ((storage.foldername(name))[1]=(select auth.uid())::text or (select private.rank())>=3));
 
 revoke execute on function private.gorsel_yukler() from public; grant execute on function private.gorsel_yukler() to authenticated;
-revoke execute on function public.yayin_durum(uuid,boolean,text,text), public.dinleyenler(uuid), public.radio_ping(uuid,uuid,boolean,boolean) from public, anon;
+revoke execute on function public.yayin_durum(uuid,boolean,text,text), public.dinleyenler(uuid), public.radio_ping_uye(uuid,uuid,boolean,boolean) from public, anon;
 grant execute on function public.yayin_durum(uuid,boolean,text,text), public.dinleyenler(uuid) to authenticated;
-grant execute on function public.radio_ping(uuid,uuid,boolean,boolean) to anon, authenticated;
+grant execute on function public.radio_ping_uye(uuid,uuid,boolean,boolean) to anon, authenticated;

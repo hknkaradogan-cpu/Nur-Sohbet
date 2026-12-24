@@ -65,7 +65,7 @@ let gizli = false; export const gizliMi = () => gizli; export function setGizli(
 async function ping(leave = false) {
   if (!st.current) return; lastPing = Date.now();
   const id = st.current;
-  const n = await rpc<number>('radio_ping', { p_channel: id, p_session: session, p_leave: leave, p_gizli: gizli }).catch(() => null);
+  const n = await rpc<number>('radio_ping_uye', { p_channel: id, p_session: session, p_leave: leave, p_gizli: gizli }).catch(() => null);
   if (n !== null) set({ channels: st.channels.map((c) => (c.id === id ? { ...c, listeners: n } : c)) });
 }
 const metaOf = (c: Channel) => { const n = nowPlaying(c); return { title: n ? n.item.title : (c.stream?.mode === 'mic' ? c.stream.calan : null) ?? c.stream?.title ?? c.fallback_title ?? c.name, artist: n?.item.artist ? `${n.item.artist} · ${c.name}` : c.name }; };
