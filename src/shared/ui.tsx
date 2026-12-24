@@ -120,7 +120,7 @@ export const useToast = () => useContext(TC);
 /** Uyarı kutusu. Açık pencere (Sheet) ayrı bir katman olduğu için orada da çizilir, yoksa pencerenin arkasında kalır. */
 function ToastKutu() {
   const m = useContext(TM); const i = useSafeAreaInsets(); if (!m) return null;
-  return <Pressable accessibilityRole="alert" onPress={m.kapat} style={{ position: 'absolute', top: i.top + 8, left: 14, right: 14, maxWidth: 720, alignSelf: 'center', zIndex: 99, elevation: 12, backgroundColor: '#f3e4b8', borderRadius: 14, padding: 13, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+  return <Pressable accessibilityRole="alert" onPress={m.kapat} style={{ position: 'absolute', top: i.top + 54, left: 14, right: 14, maxWidth: 720, alignSelf: 'center', zIndex: 99, elevation: 12, backgroundColor: '#f3e4b8', borderRadius: 14, padding: 13, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
     <Icon n={m.bad ? 'warning-circle' : 'check-circle'} k={m.bad ? '#a3271d' : '#7a5a1c'} /><T w={600} k="#17233f" s={14} style={{ flex: 1 }}>{m.t}</T></Pressable>;
 }
 export function ToastHost({ children }: { children: React.ReactNode }) {

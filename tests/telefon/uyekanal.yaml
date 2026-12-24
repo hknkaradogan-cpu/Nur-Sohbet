@@ -32,6 +32,7 @@ appId: com.nursohbet.app
 - tapOn: "Gece camisi"
 - tapOn: "Yayında göster"
 - extendedWaitUntil: { visible: "Görsel dinleyenlerin ekranında.", timeout: 15000 }
+- extendedWaitUntil: { notVisible: "Görsel dinleyenlerin ekranında.", timeout: 15000 }
 - tapOn: "Geri"
 - extendedWaitUntil: { visible: "Yayın masasına dön", timeout: 10000 }
 - tapOn: "Kanalıma gir"

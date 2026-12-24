@@ -1,6 +1,7 @@
 appId: com.nursohbet.app
 ---
 - tapOn: "Yayını bitir"
+- extendedWaitUntil: { visible: "Yayın bitsin mi.*", timeout: 15000 }
 - tapOn: "YAYINI B[Iİ]T[Iİ]R"
 - extendedWaitUntil: { visible: "Yayını başlat", timeout: 30000 }
 - takeScreenshot: masa-alt

@@ -1,7 +1,7 @@
 appId: com.nursohbet.studyo
 ---
 - tapOn: "Ortam kapalı"
-- extendedWaitUntil: { visible: "ORTAMI A[ÇC]", timeout: 10000 }
+- extendedWaitUntil: { visible: "Çevrendeki sesler.*", timeout: 10000 }
 - takeScreenshot: konsol-ortam-onay
 - tapOn: "ORTAMI A[ÇC]"
 - extendedWaitUntil: { visible: "Ortam açık", timeout: 15000 }
