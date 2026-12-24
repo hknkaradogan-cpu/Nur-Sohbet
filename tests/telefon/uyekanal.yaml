@@ -18,6 +18,26 @@ appId: com.nursohbet.app
 - extendedWaitUntil: { visible: "Yayın yap", timeout: 30000 }
 - takeScreenshot: kanalim
 - tapOn: "Yayın yap"
-- extendedWaitUntil: { visible: "Mikrofonla konuş", timeout: 20000 }
-- tapOn: "Mikrofonla konuş"
-- extendedWaitUntil: { visible: "Sesin yayında.*", timeout: 60000 }
+- extendedWaitUntil: { visible: "Yayını başlat", timeout: 20000 }
+- takeScreenshot: uye-konsol
+- tapOn: "Yayını başlat"
+- tapOn: "Yayına gir"
+- extendedWaitUntil: { visible: "İyi", timeout: 60000 }
+- tapOn: "Konuş"
+- extendedWaitUntil: { visible: "Konuşmayı bitir", timeout: 15000 }
+- takeScreenshot: uye-konusuyor
+- tapOn: "Görsel"
+- extendedWaitUntil: { visible: "Camiler", timeout: 10000 }
+- tapOn: "Camiler"
+- tapOn: "Gece camisi"
+- tapOn: "Yayında göster"
+- extendedWaitUntil: { visible: "Görsel dinleyenlerin ekranında.", timeout: 15000 }
+- tapOn: "Geri"
+- extendedWaitUntil: { visible: "Yayın masasına dön", timeout: 10000 }
+- tapOn: "Kanalıma gir"
+- extendedWaitUntil: { visible: "Yayında paylaşılan görsel", timeout: 30000 }
+- assertVisible: "Yayıncının mikrofonu açık"
+- takeScreenshot: dinleyici-gorsel
+- tapOn: "Yayın yap"
+- extendedWaitUntil: { visible: "Konuşmayı bitir", timeout: 15000 }
+- takeScreenshot: uye-masaya-donus

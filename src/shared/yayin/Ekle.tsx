@@ -12,6 +12,8 @@ import { pickAudio, uploadTrack, type Picked } from './yukle';
 
 export const fold = (x: string) => x.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').replace(/ı/g, 'i');
 type Ekle = (ids: string[], how: 'now' | 'next' | 'add', loop?: boolean) => Promise<void>;
+/** Listeyi sunucudaki sıraya bırakır: yayın, uygulama kapansa da sürer. */
+type Sunucu = (ids: string[], tekrar: boolean) => Promise<void>;
 const SES = /\.(mp3|m4a|aac|ogg|wav)$/i;
 /** Seçilen klasörün (alt klasörleriyle) bütün ses dosyaları. */
 async function klasor(): Promise<Picked[]> {
@@ -44,24 +46,24 @@ export function TelefondanSheet({ open, onClose, staff, ekle, done }: { open: bo
   </Sheet>;
 }
 /** Yükleme gerektirmeyen 114 sure. */
-export function KuranSheet({ open, onClose, ekle }: { open: boolean; onClose: () => void; ekle: Ekle }) {
+export function KuranSheet({ open, onClose, ekle, sunucu }: { open: boolean; onClose: () => void; ekle: Ekle; sunucu?: Sunucu }) {
   const toast = useToast(); const [who, setWho] = useState<string | null>(null); const [s, setS] = useState('');
   const l = useLoad(async () => (open ? await q<Track[]>(db.from('radio_tracks').select('*').eq('category', 'kuran').like('path', 'https://%').order('path').limit(1000)) : null), [open]);
   const names = [...new Set((l.data ?? []).map((t) => t.artist!))]; const cur = who ?? names[0]; const list = (l.data ?? []).filter((t) => t.artist === cur); const show = s ? list.filter((t) => fold(t.title).includes(fold(s))) : list;
   const add = async (t: Track, how: 'now' | 'add') => { await ekle([t.id], how); toast(how === 'now' ? `${t.title} çalıyor.` : `${t.title} sıraya eklendi.`); };
   return <Sheet open={open} onClose={onClose} title="Hazır Kur'an listesi">{!l.data ? (l.error ? <Mut>{l.error}</Mut> : <Loading />) : !names.length ? <Empty icon="book-open-text" title="Liste henüz hazır değil" /> : <><Mut>Okuyan</Mut><Row style={{ flexWrap: 'wrap' }} gap={7}>{names.map((n) => <Pill key={n} title={n} on={n === cur} onPress={() => setWho(n)} />)}</Row>
-    <Btn icon="play" title="Baştan sona çal" onPress={async () => { await ekle(list.map((t) => t.id), 'now', true); toast('Hatim yayını başladı. Uygulamayı kapatsan da sürer.'); onClose(); }} /><Field icon="magnifying-glass" placeholder="Sure ara" value={s} onChangeText={setS} />
+    {sunucu ? <><Btn icon="play" title="Baştan sona konsoldan çal" onPress={async () => { await ekle(list.map((t) => t.id), 'now', true); toast('114 sure listeye alındı.'); onClose(); }} /><Btn small kind="line" icon="moon" title="Telefon kapalıyken de çalsın" onPress={async () => { await sunucu(list.map((t) => t.id), true); onClose(); }} /></> : <Btn icon="play" title="Baştan sona çal" onPress={async () => { await ekle(list.map((t) => t.id), 'now', true); toast('Hatim yayını başladı. Uygulamayı kapatsan da sürer.'); onClose(); }} />}<Field icon="magnifying-glass" placeholder="Sure ara" value={s} onChangeText={setS} />
     {show.map((t) => <Between key={t.id} style={{ borderBottomWidth: 1, borderColor: '#22325c', paddingBottom: 6 }}><View style={{ flex: 1 }}><T w={600}>{t.title}</T><Mut>{mmss(t.duration_ms)}</Mut></View><Btn small icon="play" title="Çal" onPress={() => add(t, 'now')} /><Btn small kind="line" icon="plus" title="Sıraya" onPress={() => add(t, 'add')} /></Between>)}</>}</Sheet>;
 }
 /** Yüklenmiş dosyalar (kendi dosyaların ve ortak arşiv). */
-export function ArsivSheet({ open, onClose, ekle, ara, telefon }: { open: boolean; onClose: () => void; ekle: Ekle; ara: string; telefon: () => void }) {
+export function ArsivSheet({ open, onClose, ekle, ara, telefon, sunucu }: { open: boolean; onClose: () => void; ekle: Ekle; ara: string; telefon: () => void; sunucu?: Sunucu }) {
   const toast = useToast(); const [s, setS] = useState(''); const [k, setK] = useState<string | null>(null); useEffect(() => { if (open) setS(ara); }, [open, ara]);
   const l = useLoad(async () => (open ? await q<Track[]>(db.from('radio_tracks').select('*').not('path', 'like', 'https://%').order('created_at', { ascending: false }).limit(1000)) : null), [open]);
   const words = fold(s).split(/\s+/).filter((w) => w.length > 1); const list = (l.data ?? []).filter((t) => !k || t.category === k).map((t) => ({ t, n: words.filter((w) => fold(`${t.title} ${t.artist ?? ''}`).includes(w)).length })).filter((x) => !words.length || x.n > 0).sort((a, b) => b.n - a.n).map((x) => x.t);
   const add = async (t: Track, how: 'now' | 'next' | 'add') => { await ekle([t.id], how); toast(how === 'now' ? 'Çalıyor.' : how === 'next' ? 'Sıradaki parça oldu.' : 'Sıraya eklendi.'); };
   return <Sheet open={open} onClose={onClose} title="Arşiv"><Btn icon="upload-simple" kind="line" title={Platform.OS === 'web' ? 'Bilgisayardan ekle' : 'Telefondan ekle'} onPress={telefon} />{!l.data ? (l.error ? <Mut>{l.error}</Mut> : <Loading />) : !l.data.length ? <Empty icon="music-notes" title="Henüz yüklenmiş parça yok" sub="Yukarıdaki düğmeyle telefonundaki ilahileri ekle." /> : <>
     <Field icon="magnifying-glass" placeholder="Parça ara" value={s} onChangeText={setS} /><Row style={{ flexWrap: 'wrap' }} gap={7}><Pill title="Hepsi" on={!k} onPress={() => setK(null)} />{KAT.map(([a, b]) => <Pill key={a} title={b} on={k === a} onPress={() => setK(a)} />)}</Row>
-    {list.length > 1 ? <Btn icon="play" title={`Listeyi çal (${Math.min(list.length, 300)} parça)`} onPress={async () => { await ekle(list.slice(0, 300).map((t) => t.id), 'now', true); onClose(); }} /> : !list.length ? <Empty icon="magnifying-glass" title="Eşleşen parça yok" /> : null}
+    {list.length > 1 ? <Btn icon="play" title={`Listeyi çal (${Math.min(list.length, 300)} parça)`} onPress={async () => { await ekle(list.slice(0, 300).map((t) => t.id), 'now', true); onClose(); }} /> : !list.length ? <Empty icon="magnifying-glass" title="Eşleşen parça yok" /> : null}{sunucu && list.length > 1 ? <Btn small kind="line" icon="moon" title="Telefon kapalıyken de çalsın" onPress={() => sunucu(list.slice(0, 300).map((t) => t.id), true)} /> : null}
     {list.slice(0, 100).map((t) => <View key={t.id} style={{ borderBottomWidth: 1, borderColor: '#22325c', paddingBottom: 8, gap: 6 }}><Between><T w={600} style={{ flex: 1 }} numberOfLines={2}>{t.title}</T><Mut>{mmss(t.duration_ms)}</Mut></Between><Row gap={7}><Btn small icon="play" title="Çal" onPress={() => add(t, 'now')} /><Btn small kind="line" title="Sıradaki" onPress={() => add(t, 'next')} /><Btn small kind="line" icon="plus" title="Sona ekle" onPress={() => add(t, 'add')} /></Row></View>)}</>}</Sheet>;
 }
 export async function djEkle(sid: string, ids: string[], how: 'now' | 'next' | 'add', loop = false) {

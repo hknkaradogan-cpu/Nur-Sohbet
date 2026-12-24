@@ -36,7 +36,7 @@ export function UyeDetay({ id, back }: { id: string; back: () => void }) {
   const sil = async () => {
     const yol = await rpc<string[]>('staff_hesap_sil', { p_user: u.id });
     // Hesap silindi; geride kalan ses dosyaları ve profil resmi de depodan temizlenir.
-    try { for (let i = 0; i < yol.length; i += 100) await db.storage.from('radio-library').remove(yol.slice(i, i + 100)); const { data } = await db.storage.from('avatars').list(u.id, { limit: 100 }); if (data?.length) await db.storage.from('avatars').remove(data.map((x) => `${u.id}/${x.name}`)); } catch { /* dosya temizliği hesabın silinmesini etkilemez */ }
+    try { for (let i = 0; i < yol.length; i += 100) await db.storage.from('radio-library').remove(yol.slice(i, i + 100)); const { data } = await db.storage.from('avatars').list(u.id, { limit: 100 }); if (data?.length) await db.storage.from('avatars').remove(data.map((x) => `${u.id}/${x.name}`)); const g = await db.storage.from('yayin-gorsel').list(u.id, { limit: 100 }); if (g.data?.length) await db.storage.from('yayin-gorsel').remove(g.data.map((x) => `${u.id}/${x.name}`)); } catch { /* dosya temizliği hesabın silinmesini etkilemez */ }
     toast('Hesap silindi.'); back();
   };
   const Bilgi = ({ t, v }: { t: string; v: string }) => <Between><Mut>{t}</Mut><T s={14} w={600} style={{ flexShrink: 1, textAlign: 'right' }}>{v}</T></Between>;

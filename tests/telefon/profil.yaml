@@ -1,0 +1,17 @@
+appId: com.nursohbet.studyo
+---
+- tapOn: "Sohbet profili"
+- extendedWaitUntil: { visible: "%40", timeout: 5000 }
+- tapOn: "Kur'an profili"
+- extendedWaitUntil: { visible: "Müzik kapalı", timeout: 5000 }
+- takeScreenshot: konsol-kuran-profili
+- tapOn: "Müzik profili"
+- extendedWaitUntil: { visible: "%75", timeout: 5000 }
+- tapOn: "Efekt"
+- tapOn: "Ney"
+- takeScreenshot: konsol-efekt
+- tapOn: "Kapat"
+- tapOn: "Ses ayarları"
+- extendedWaitUntil: { visible: "Gürültü azaltma", timeout: 5000 }
+- takeScreenshot: konsol-ayar
+- back

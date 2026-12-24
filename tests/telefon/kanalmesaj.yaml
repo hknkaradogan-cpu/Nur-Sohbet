@@ -2,10 +2,13 @@ appId: com.nursohbet.app
 ---
 - tapOn: "Yayını bitir"
 - tapOn: "YAYINI B[Iİ]T[Iİ]R"
-- extendedWaitUntil: { visible: ".*şu an kapalı", timeout: 20000 }
+- extendedWaitUntil: { visible: "Yayını başlat", timeout: 30000 }
 - takeScreenshot: masa-alt
 - tapOn: "Geri"
-- tapOn: "Kanalıma gir"
+- runFlow:
+    when: { notVisible: "Sohbete katıl" }
+    commands:
+      - tapOn: "Kanalıma gir"
 - extendedWaitUntil: { visible: "Sohbete katıl", timeout: 20000 }
 - assertVisible: "Namaz Vakti uygulamasını aç"
 - takeScreenshot: kanal-alt

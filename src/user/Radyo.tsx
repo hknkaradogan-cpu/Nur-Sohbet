@@ -4,6 +4,7 @@ import { db, hata, q, rpc } from '../shared/api';
 import { useAuth } from '../shared/auth';
 import { KIND, useChat, type Msg } from '../shared/chat';
 import { enIyi, nowPlaying, onAir, radio, refresh, resmi, useRadio, type Channel } from '../shared/radio';
+import { gorselKaynak, Resim } from '../shared/studyo/gorseller';
 import { fold } from '../shared/yayin/Ekle';
 import { useLoad, useTick } from '../shared/useLoad';
 import { Between, Btn, c, Card, Empty, Field, H, Icon, IconBtn, Live, Loading, mmss, Mut, Pill, Row, Screen, Sheet, T, useToast, Wave } from '../shared/ui';
@@ -27,14 +28,17 @@ export function Dinle({ ch, ust, baslik, back, right, alt }: { ch: Channel; ust?
   const r = useRadio(); const mine = r.current === ch.id; const on = mine && r.on; const phase = mine ? r.phase : 'kapali'; const chat = useChat(ch.id); const auth = useAuth(); const uid = auth.session?.user.id; const member = useMember(); const toast = useToast(); const nav = useNav(); const pref = usePrefs(); const sahip = !!uid && ch.owner_id === uid;
   const [text, setText] = useState(''); const [yaziyor, setYaziyor] = useState(false); const [kind, setKind] = useState('mesaj'); const [dua, setDua] = useState(false); const [song, setSong] = useState(false); const [sel, setSel] = useState<Msg | null>(null); const [rep, setRep] = useState<{ type: string; id: string } | null>(null);
   const L = useWindowDimensions().height < 940 ? 122 : 170; // küçük ekranda sohbete yer kalsın
+  const gorsel = ch.stream?.status === 'live' ? gorselKaynak(ch.stream.gorsel) : null; const studyo = ch.stream?.mode === 'mic' && ch.stream.status === 'live';
   const np = nowPlaying(ch); useTick(1000, phase === 'caliyor' && !!np); const next = np ? ch.stream!.queue.slice(np.index + 1).filter((x) => x.by).slice(0, 3) : [];
   const msgs = chat.msgs.filter((m) => !m.user_id || !pref.blocked.includes(m.user_id));
   const send = () => member('Sohbete yazmak için üye ol.', () => { const b = text; if (!b.trim()) return; setText(''); rpc('radio_send', { p_channel: ch.id, p_body: b, p_kind: kind }).then(() => setKind('mesaj')).catch((e) => { setText(b); toast(hata(e), true); }); });
   const mod = (a: string, t: string, m?: number) => async () => { const x = sel!; setSel(null); await rpc('radio_moderate', { p_message: x.id, p_action: a, ...(m ? { p_minutes: m } : {}) }); toast(t); };
   const head = <View style={{ gap: 13, paddingBottom: 10 }}>{ust}
     {ch.stream?.mode === 'youtube' && ch.stream.youtube_id && ch.stream.status === 'live' ? <YouTube id={ch.stream.youtube_id} at={ch.stream.youtube_at} /> :
+      gorsel ? <Resim etiket="Yayında paylaşılan görsel" src={gorsel} style={{ borderRadius: 15, borderWidth: 1, borderColor: '#a9853f' }} /> :
       <View style={{ height: L + 14, alignItems: 'center', justifyContent: 'center' }}><View style={{ position: 'absolute', left: -18, right: -18 }}><Wave on={phase === 'caliyor'} n={44} /></View>
         <View style={{ width: L, height: L, borderRadius: L / 2, borderWidth: 4, borderColor: c.gold, backgroundColor: '#122450', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><Image source={ch.logo_url ? { uri: ch.logo_url } : require('../../assets/mark.png')} style={ch.logo_url ? { width: L, height: L } : { width: L * 0.64, height: L * 0.64 }} /></View></View>}
+    {studyo ? <Row gap={6} style={{ alignSelf: 'center', marginTop: gorsel ? -26 : 0, backgroundColor: ch.stream?.mik_acik ? '#127a40' : '#0a1740', borderWidth: 1, borderColor: ch.stream?.mik_acik ? '#59e08c' : '#3a66d9', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4 }}><Icon n={ch.stream?.mik_acik ? 'microphone' : 'microphone-slash'} s={15} /><T w={600} s={12.5}>{ch.stream?.mik_acik ? 'Yayıncının mikrofonu açık' : 'Yayıncının mikrofonu kapalı'}</T></Row> : null}
     <View style={{ alignItems: 'center', gap: 3 }}><Row>{onAir(ch) ? <Live /> : null}<T w={700} s={18} style={{ textAlign: 'center', flexShrink: 1 }}>{titleOf(ch) ?? ch.name}</T></Row>
       <Mut>{[np?.item.by ? `${np.item.by} istedi` : np?.item.artist ?? ch.stream?.host, `${ch.listeners} dinleyici`].filter(Boolean).join(' · ')}</Mut>
       <Mut>{r.failed ? 'Sunucuya ulaşılamadı. Tekrar deneniyor.' : phase === 'caliyor' && np ? `${mmss(np.offsetMs)} / ${mmss(np.item.ms)}` : on ? PHASE[phase] : onAir(ch) ? PHASE.kapali : 'Şu an yayın yok'}</Mut></View>

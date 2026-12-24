@@ -10,7 +10,7 @@ import { kuran, OKUYAN, RADYO, useKuran } from './kuranCalar';
 import { useNav } from './nav';
 
 export const PHASE: Record<Phase, string> = { kapali: 'Dinlemek için dokun', baglaniyor: 'Bağlanıyor', caliyor: 'Çalıyor', ara: 'Yayına kısa bir ara verildi', yayin_yok: 'Şu an yayın yok, başlayınca kendiliğinden çalar', video: 'Video yayında' };
-export const titleOf = (ch: Channel | null) => nowPlaying(ch)?.item.title ?? ch?.stream?.title ?? ch?.fallback_title ?? null;
+export const titleOf = (ch: Channel | null) => nowPlaying(ch)?.item.title ?? (ch?.stream?.mode === 'mic' ? ch.stream.calan : null) ?? ch?.stream?.title ?? ch?.fallback_title ?? null;
 /** Üyelik gerektiren işlem: misafirse kayıt ekranına götürür. */
 export function useMember() { const { session } = useAuth(); const nav = useNav(); return (reason: string, fn: () => void) => { if (session) fn(); else nav.navigate('Giris', { reason }); }; }
 

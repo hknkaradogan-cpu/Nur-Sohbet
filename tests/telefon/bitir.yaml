@@ -2,4 +2,4 @@ appId: com.nursohbet.studyo
 ---
 - tapOn: "Yayını bitir"
 - tapOn: "YAYINI B[Iİ]T[Iİ]R"
-- extendedWaitUntil: { visible: "NUR FM şu an kapalı", timeout: 20000 }
+- extendedWaitUntil: { visible: "Yayını başlat", timeout: 30000 }

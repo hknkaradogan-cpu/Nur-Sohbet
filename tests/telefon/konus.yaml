@@ -1,0 +1,5 @@
+appId: com.nursohbet.studyo
+---
+- tapOn: "Konuş"
+- extendedWaitUntil: { visible: "Konuşmayı bitir", timeout: 15000 }
+- extendedWaitUntil: { visible: "Mikrofon açık", timeout: 10000 }

@@ -1,0 +1,4 @@
+appId: com.nursohbet.studyo
+---
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: "Yayını başlat", timeout: 60000 }

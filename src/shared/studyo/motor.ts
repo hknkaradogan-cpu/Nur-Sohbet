@@ -36,6 +36,8 @@ const oku = () => (okundu ??= AsyncStorage.getItem('konsol').then((x) => { const
 const sakla = () => { kayitli[d.profil] = d.ayar; clearTimeout(yaz); yaz = setTimeout(() => void AsyncStorage.setItem('konsol', JSON.stringify({ profil: kayitli, son: d.profil, kalite: d.kalite, kayitKalite: d.kayitKalite, yerel: d.yerel, tekrar: d.tekrar })).catch(() => {}), 400); };
 function uygula(a: Ayar) { if (!M || !d.hazir) return; for (const { ad } of KANALLAR) M.kanal(ad, a.kanal[ad].acik, a.kanal[ad].ses); M.kisma(a.kis, a.kisSeviye); M.mikrofonAyari(a.gurultu, a.yankiEngel, a.kapi, a.otoSes, a.yanki); M.yerelSes(d.yerel); }
 export function kanalAyar(ad: KanalAd, p: { acik?: boolean; ses?: number }) { const y = { ...d.ayar.kanal[ad], ...p }; y.ses = sinir(y.ses); set({ ayar: { ...d.ayar, kanal: { ...d.ayar.kanal, [ad]: y } } }); if (d.hazir) M?.kanal(ad, y.acik, y.ses); sakla(); }
+/** Kaydırıcı sürüklenirken sesi anında değiştirir; ayar parmak kalkınca saklanır. */
+export const sesCanli = (ad: KanalAd, ses: number) => { if (d.hazir) M?.kanal(ad, d.ayar.kanal[ad].acik, ses); };
 export function ayarla(p: Partial<Omit<Ayar, 'kanal'>>) { const a = { ...d.ayar, ...p }; set({ ayar: a }); if (d.hazir && M) { M.kisma(a.kis, a.kisSeviye); M.mikrofonAyari(a.gurultu, a.yankiEngel, a.kapi, a.otoSes, a.yanki); } sakla(); }
 /** Profil değişince ayarlar o yayın türü için kayıtlı hâline döner. Ortam sesi hiçbir profille kendiliğinden açılmaz. */
 export function profilSec(ad: ProfilAd) { if (ad === d.profil) return; kayitli[d.profil] = d.ayar; const a = ayarOku(kayitli[ad], ad); set({ profil: ad, ayar: a }); uygula(a); sakla(); }

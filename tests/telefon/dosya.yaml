@@ -1,6 +1,7 @@
 appId: com.nursohbet.studyo
 ---
-- tapOn: "Telefondan ilahi çal"
+- tapOn: "Uygulama müziği"
+- tapOn: "Telefondan ekle"
 - tapOn: "Dosyaları seç"
 - extendedWaitUntil: { visible: "Show roots", timeout: 20000 }
 - runFlow:
@@ -13,7 +14,11 @@ appId: com.nursohbet.studyo
 - tapOn: "Telefon_Ilahisi.*"
 - extendedWaitUntil: { visible: "1 parça seçildi", timeout: 20000 }
 - tapOn: "Eklediğim kayıtları yayınlama hakkım var"
-- scrollUntilVisible: { element: "Yükle ve çal" }
-- tapOn: "Yükle ve çal"
+- scrollUntilVisible: { element: "Yükle" }
+- tapOn: "Yükle"
+- extendedWaitUntil: { visible: "1 parça yüklendi.", timeout: 60000 }
 - extendedWaitUntil: { visible: "Telefon Ilahisi", timeout: 40000 }
-- extendedWaitUntil: { visible: "YAYINDA", timeout: 20000 }
+- takeScreenshot: arsiv
+- tapOn: "Çal"
+- tapOn: "Kapat"
+- extendedWaitUntil: { visible: "Müziği duraklat", timeout: 30000 }

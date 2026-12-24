@@ -60,13 +60,15 @@ export async function refresh() {
     apply();
   } catch { set({ failed: true, loaded: true }); }
 }
+/** Katılımcı listesi: kişi isterse adı yayıncıya görünmez, misafir sayılır. */
+let gizli = false; export const gizliMi = () => gizli; export function setGizli(v: boolean) { gizli = v; void AsyncStorage.setItem('gizli-dinle', v ? '1' : '0').catch(() => {}); if (st.on) void ping(); }
 async function ping(leave = false) {
   if (!st.current) return; lastPing = Date.now();
   const id = st.current;
-  const n = await rpc<number>('radio_ping', { p_channel: id, p_session: session, p_leave: leave }).catch(() => null);
+  const n = await rpc<number>('radio_ping', { p_channel: id, p_session: session, p_leave: leave, p_gizli: gizli }).catch(() => null);
   if (n !== null) set({ channels: st.channels.map((c) => (c.id === id ? { ...c, listeners: n } : c)) });
 }
-const metaOf = (c: Channel) => { const n = nowPlaying(c); return { title: n ? n.item.title : c.stream?.title ?? c.fallback_title ?? c.name, artist: n?.item.artist ? `${n.item.artist} · ${c.name}` : c.name }; };
+const metaOf = (c: Channel) => { const n = nowPlaying(c); return { title: n ? n.item.title : (c.stream?.mode === 'mic' ? c.stream.calan : null) ?? c.stream?.title ?? c.fallback_title ?? c.name, artist: n?.item.artist ? `${n.item.artist} · ${c.name}` : c.name }; };
 
 function apply(force = false) {
   const c = channelOf(st.current);
@@ -127,6 +129,7 @@ export const radio = {
 let started = false;
 function start() {
   if (started) return; started = true;
+  void AsyncStorage.getItem('gizli-dinle').then((x) => { gizli = x === '1'; }).catch(() => {});
   void AsyncStorage.getItem('kanal').then((id) => { if (id && !st.current) set({ current: id }); }).catch(() => {}).then(refresh);
   setInterval(() => { if (AppState.currentState === 'active' && Date.now() - lastRefresh > (masa ? 10000 : 30000)) void refresh(); }, 5000);
   AppState.addEventListener('change', (s) => { if (s === 'active' && Date.now() - lastRefresh > 5000) void refresh(); });

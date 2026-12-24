@@ -1,6 +1,6 @@
 name: Uçtan uca sınama
 on:
-  push: { branches: [main], paths: ['src/**', 'supabase/**', 'tests/**', 'scripts/**', 'package.json', '.github/workflows/sinama.yml'] }
+  push: { branches: [main], paths: ['src/**', 'modules/**', 'supabase/**', 'tests/**', 'scripts/**', 'package.json', '.github/workflows/sinama.yml'] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: sinama, cancel-in-progress: true }
@@ -34,7 +34,7 @@ jobs:
         with: { path: '~/.gradle/caches', key: 'gradle-sinama-${{ hashFiles(''package-lock.json'') }}', restore-keys: 'gradle-' }
       - uses: actions/cache/restore@v4
         id: apk
-        with: { path: '*.apk', key: 'sinama-apk-${{ hashFiles(''src/**'', ''assets/**'', ''package-lock.json'', ''app.config.ts'') }}' }
+        with: { path: '*.apk', key: 'sinama-apk-${{ hashFiles(''src/**'', ''modules/**'', ''assets/**'', ''package-lock.json'', ''app.config.ts'', ''scripts/yama.mjs'') }}' }
       - name: Sınama APK'ları
         if: steps.apk.outputs.cache-hit != 'true'
         env: { TEST_BUILD: '1', EXPO_PUBLIC_SUPABASE_URL: 'http://10.0.2.2:54321' }

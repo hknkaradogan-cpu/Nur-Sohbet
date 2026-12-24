@@ -1,0 +1,6 @@
+appId: com.nursohbet.studyo
+---
+- extendedWaitUntil: { visible: "İyi", timeout: 60000 }
+- assertVisible: "%75"
+- assertVisible: "Mikrofon kapalı"
+- takeScreenshot: konsol-geldi

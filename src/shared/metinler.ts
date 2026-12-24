@@ -5,7 +5,9 @@ Topladığımız bilgiler: Üye olursan e-posta adresin, adın ve istersen ekled
 
 Dua istekleri: İçinde sağlık ve inançla ilgili hassas bilgiler olabilir. Yalnızca seçtiğin izinlere göre kullanılır. “İsmimi gizle” dersen adın yayın ekibine de gösterilmez. “Yayında okunabilir” iznini vermezsen yayında okunmaz. İzinlerini istediğin zaman değiştirebilir, isteğini silebilirsin.
 
-Sohbet kanalı ve mikrofon: Kanal kurarsan kanal adın, açıklaman ve yayının herkese açıktır. Mikrofon yalnızca sen “Mikrofonla konuş” dediğinde çalışır. Canlı ses parçaları yayından kısa süre sonra silinir.
+Sohbet kanalı ve mikrofon: Kanal kurarsan kanal adın, açıklaman ve yayının herkese açıktır. Mikrofon yalnızca sen “Konuş” düğmesine bastığında ya da “Ortam” kanalını onaylayıp açtığında çalışır; kapalıyken telefonun mikrofonu hiç dinlenmez. Canlı ses parçaları yayından kısa süre sonra silinir. Yayında gösterdiğin fotoğraflar herkese açıktır, istediğin zaman silebilirsin. Yayın kayıtları yalnızca kendi telefonunda durur.
+
+Katılımcı listesi: Üye girişi yaptıysan, dinlediğin kanalın yayıncısı ve yönetim adını görür. Profil sayfasındaki “Dinlerken adımı gizle” ile bunu kapatabilirsin.
 
 Konum: Konum bilgisi toplamayız. Namaz vakitleri, listeden seçtiğin yere göre telefonunda hesaplanır.
 
@@ -41,6 +43,8 @@ Türkçe meal: Dr. Ali Özek ve arkadaşları, Rowad Tercüme Merkezi denetimind
 Tilavet ve ayet zamanları: mp3quran.net. Kayıtların hakları okuyuculara aittir.
 
 Kelime zamanları: quran-align (cpfair, CC BY 4.0) verisi bu kayıtlara uyarlandı; bazı okuyucularda ses karşılaştırmasıyla bulundu.
+
+Hazır yayın görselleri: Kanal sahibinin verdiği görseller ile bu uygulama için çizilenler. Yayın efektleri ve uyarı sesleri bu uygulama için üretildi.
 
 Namaz vakitleri: Diyanet İşleri Başkanlığı'nın yöntemiyle telefonunda hesaplanır, resmî takvim değildir. Birkaç dakika fark olabilir.
 

@@ -1,8 +1,8 @@
 appId: com.nursohbet.studyo
 ---
-- scrollUntilVisible: { element: "Hazır Kur'an listesi" }
-- tapOn: "Hazır Kur'an listesi"
-- extendedWaitUntil: { visible: "Baştan sona çal", timeout: 30000 }
+- tapOn: "Kur'an listesi"
+- extendedWaitUntil: { visible: "Telefon kapalıyken de çalsın", timeout: 30000 }
 - takeScreenshot: kuranliste
-- tapOn: "Baştan sona çal"
-- extendedWaitUntil: { visible: "1. Fâtiha.*", timeout: 30000 }
+- tapOn: "Telefon kapalıyken de çalsın"
+- extendedWaitUntil: { visible: "Sunucudan çalıyor: 1. Fâtiha.*", timeout: 30000 }
+- takeScreenshot: kuranliste-sunucudan

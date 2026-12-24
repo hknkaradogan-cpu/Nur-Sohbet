@@ -7,6 +7,7 @@ import { radio, refresh, useRadio } from '../shared/radio';
 import { sor } from '../shared/sor';
 import { NamazVaktiBar } from '../shared/Reklam';
 import { useLoad } from '../shared/useLoad';
+import { gorselKaynak, Resim } from '../shared/studyo/gorseller';
 import { ago, Between, Btn, c, Card, Empty, Field, Live, Loading, Mut, Pill, Row, Screen, T, useToast } from '../shared/ui';
 import { Zil } from './Bildirimler';
 import { useMe } from './ctx';
@@ -17,7 +18,7 @@ import { setKanal } from './Yayin';
 
 export type KL = { id: string; slug: string; name: string; code: string | null; description: string | null; logo_url: string | null; is_active: boolean; owner_id: string | null; owner_name: string | null; listeners: number; stream_id: string | null; title: string | null; mode: string | null; status: string | null; is_auto: boolean | null; started_at: string | null; yedek: boolean; mesaj: number };
 export const canli = (k: KL) => !!k.stream_id && !k.is_auto;
-const durum = (k: KL) => !k.is_active ? (k.owner_id ? 'Durduruldu' : 'Gizli') : canli(k) ? (k.status === 'paused' ? 'Ara verildi' : k.mode === 'mic' ? 'Mikrofonla yayında' : k.mode === 'youtube' ? 'YouTube yayında' : 'Yayında') : k.stream_id || k.yedek ? 'Kendi kendine çalıyor' : 'Kapalı';
+const durum = (k: KL) => !k.is_active ? (k.owner_id ? 'Durduruldu' : 'Gizli') : canli(k) ? (k.status === 'paused' ? 'Ara verildi' : k.mode === 'mic' ? 'Canlı yayında' : k.mode === 'youtube' ? 'YouTube yayında' : 'Yayında') : k.stream_id || k.yedek ? 'Kendi kendine çalıyor' : 'Kapalı';
 type Liste = { total: number; canli: number; rows: KL[] };
 /** Bütün kanallar; yayın başlayıp bitince kendiliğinden yenilenir. Kanal sayısında sınır yoktur, liste sayfa sayfa gelir. */
 export function useKanalListesi(on = true, arama = '', filtre = 'hepsi') {
@@ -46,6 +47,11 @@ export function KanallarScreen() {
     {l.daha ? <Btn kind="line" title="Daha fazla göster" onPress={l.daha} /> : null}
     <KanalForm id={null} open={yeni} onClose={() => setYeni(false)} done={async (id) => { setF('hepsi'); setS(''); setAc(id); }} /></Screen>;
 }
+/** Yayında paylaşılan görsel: uygunsuzsa yönetici yayını kesmeden kaldırır. */
+function YayinGorseli({ id }: { id: string }) {
+  const toast = useToast(); const l = useLoad(async () => (await db.from('radio_streams').select('gorsel').eq('id', id).maybeSingle()).data?.gorsel as string | null | undefined ?? null, [id]); const { reload } = l; useEffect(() => { const t = setInterval(() => void reload(), 15000); return () => clearInterval(t); }, [reload]); const g = gorselKaynak(l.data); if (!g) return null;
+  return <Row gap={12}><Resim src={g} style={{ width: 150, borderRadius: 10 }} /><View style={{ flex: 1, gap: 6, alignItems: 'flex-start' }}><Mut>Dinleyenlerin gördüğü görsel</Mut><Btn small kind="line" icon="x" title="Görseli kaldır" onPress={async () => { await rpc('yayin_durum', { p_stream: id, p_gorsel: '' }); await reload(); toast('Görsel yayından kaldırıldı.'); }} /></View></Row>;
+}
 function KanalDetay({ k, back, yenile }: { k: KL; back: () => void; yenile: () => Promise<unknown> }) {
   const r = useRadio(); const toast = useToast(); const nav = useNavigation<{ navigate: (n: string) => void }>(); const [uye, setUye] = useState<string | null>(null); const [duz, setDuz] = useState(false); const { me, reload } = useMe(); const dinliyor = r.on && r.current === k.id;
   useEffect(() => () => { if (radio.on()) radio.stop(); }, []);
@@ -54,7 +60,7 @@ function KanalDetay({ k, back, yenile }: { k: KL; back: () => void; yenile: () =
   const calar = k.is_active && (!!k.stream_id || k.yedek);
   const ust = <View style={{ gap: 11, paddingBottom: 12 }}>
     <Card gold={canli(k)} style={{ gap: 8 }}><Between><View style={{ flex: 1 }}><T w={700} s={17}>{durum(k)}</T><Mut>{[canli(k) ? k.title : null, `${k.listeners} dinleyici`, canli(k) && k.started_at ? `${ago(k.started_at)} süredir` : null].filter(Boolean).join(' · ')}</Mut></View>{canli(k) ? <Live /> : null}</Between>{k.description ? <T>{k.description}</T> : null}{k.owner_id ? <Mut>Sahibi {k.owner_name} · kod {k.code}</Mut> : null}
-      {dinliyor ? <Mut>{r.phase === 'caliyor' ? 'Dinliyorsun, dinleyicinin duyduğu ses bu.' : r.phase === 'baglaniyor' ? 'Bağlanıyor' : 'Şu an ses gelmiyor'}</Mut> : null}</Card>
+      {canli(k) && k.stream_id ? <YayinGorseli id={k.stream_id} /> : null}{dinliyor ? <Mut>{r.phase === 'caliyor' ? 'Dinliyorsun, dinleyicinin duyduğu ses bu.' : r.phase === 'baglaniyor' ? 'Bağlanıyor' : 'Şu an ses gelmiyor'}</Mut> : null}</Card>
     <Row style={{ flexWrap: 'wrap' }} gap={8}>
       {calar ? <Btn small kind={dinliyor ? 'line' : 'gold'} icon={dinliyor ? 'pause' : 'headphones'} title={dinliyor ? 'Dinlemeyi bırak' : 'Dinle'} onPress={() => (dinliyor ? radio.stop() : radio.play(k.id))} /> : null}
       {k.owner_id ? null : <>{k.is_active ? <Btn small kind={calar ? 'line' : 'gold'} icon="broadcast" title={canli(k) ? 'Yayın masasını aç' : 'Yayına başla'} onPress={() => { setKanal(k.id); nav.navigate('Yayın'); }} /> : null}<Btn small kind="line" icon="pencil-simple" title="Düzenle" onPress={() => setDuz(true)} /></>}

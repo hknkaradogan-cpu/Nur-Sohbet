@@ -5,6 +5,7 @@ export type Stream = {
   queue: QueueItem[]; queue_at: string | null; queue_loop: boolean;
   youtube_id: string | null; youtube_at: string | null; paused_at: string | null;
   started_at: string; ended_at: string | null; peak_listeners: number; is_auto?: boolean;
+  /** Yayın stüdyosu: paylaşılan görsel, yayıncının mikrofonu, o an çalan parça. */ gorsel?: string | null; mik_acik?: boolean; calan?: string | null;
 };
 export type Cursor = { index: number; item: QueueItem; offsetMs: number; startsAt: number };
 

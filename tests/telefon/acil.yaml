@@ -1,0 +1,6 @@
+appId: com.nursohbet.studyo
+---
+- tapOn: "Acil sessiz"
+- extendedWaitUntil: { visible: "Ortam kapalı", timeout: 5000 }
+- assertVisible: "Mikrofon kapalı"
+- takeScreenshot: konsol-acil

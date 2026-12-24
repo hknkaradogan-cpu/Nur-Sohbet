@@ -12,6 +12,7 @@ import { NamazVaktiBar } from '../shared/Reklam';
 import { useLoad } from '../shared/useLoad';
 import { Between, Btn, c, Card, Empty, Field, Icon, IconBtn, Live, Loading, Mut, Row, Screen, Sheet, T, useToast } from '../shared/ui';
 import { ArsivScreen } from '../shared/yayin/Arsiv';
+import { useDurum } from '../shared/studyo/parcalar';
 import { Masa, useCaster } from '../shared/yayin/Masa';
 import { useNav, type Routes } from './nav';
 import { Note, useMember } from './parts';
@@ -31,14 +32,14 @@ function KanalForm({ open, onClose, k, done }: { open: boolean; onClose: () => v
     {k ? <Btn kind="text" icon="trash" title="Kanalı sil" onPress={() => sor('Kanalın silinsin mi?', 'Takipçilerin ve sohbetin de silinir. Geri alınamaz.', 'Sil', () => { void rpc('kanal_sil').then(done).then(onClose).then(refresh).catch((e) => toast(hata(e), true)); })} /> : <Note>Kanalını herkes dinleyebilir. Topluluk kurallarına uymayan kanallar kapatılır.</Note>}</Sheet>;
 }
 export function SohbetScreen() {
-  const nav = useNav(); const member = useMember(); const { session } = useAuth(); const uid = session?.user.id; const [s, setS] = useState(''); const [form, setForm] = useState(false); const focus = useIsFocused(); const cast = useCaster();
+  const nav = useNav(); const member = useMember(); const { session } = useAuth(); const uid = session?.user.id; const [s, setS] = useState(''); const [form, setForm] = useState(false); const focus = useIsFocused(); const eski = useCaster().on; const studyo = useDurum(); const yayinda = eski || !!studyo.yayin;
   const l = useKanallar(s.trim()); const b = useLoad(async () => (uid ? await rpc<Benim | null>('kanalim') : null), [uid]); const { reload } = l;
   useEffect(() => { if (!focus) return; void reload(); const t = setInterval(() => void reload(), 20000); return () => clearInterval(t); }, [focus, reload]);
   const [ek, setEk] = useState<Kanal[]>([]); useEffect(() => setEk([]), [s]); const hepsi = [...(l.data ?? []), ...ek.filter((x) => !l.data?.some((y) => y.id === x.id))];
   const my = b.data; const list = hepsi.filter((x) => x.owner_id !== uid); const canli = list.filter((x) => x.live), kapali = list.filter((x) => !x.live); const dahaVar = (l.data?.length ?? 0) >= 100 && ek.length % 100 === 0;
   return <Screen title="Sohbet kanalları" onRefresh={() => Promise.all([l.reload(), b.reload()])}>
     {my ? <Card gold style={{ gap: 11 }}><Row gap={13}><Avatar url={my.logo_url} name={my.name} s={54} /><View style={{ flex: 1 }}><T w={700} s={17}>{my.name}</T><Mut>{my.is_active ? `Kanal kodu ${my.code} · ${my.followers} takipçi` : 'Kanalın yönetim tarafından durduruldu.'}</Mut></View><IconBtn n="pencil-simple" label="Kanalı düzenle" onPress={() => setForm(true)} /></Row>
-      {my.is_active ? <><Btn icon="broadcast" title={cast.on ? 'Yayın masasına dön' : 'Yayın yap'} onPress={() => nav.navigate('Masa', { id: my.id })} /><Row gap={8}><Btn small kind="line" icon="chats-circle" title="Kanalıma gir" style={{ flex: 1 }} onPress={() => nav.navigate('Kanal', { id: my.id })} /><Btn small kind="line" icon="paper-plane-right" title="Davet et" style={{ flex: 1 }} onPress={() => void paylas(my.name, my.code)} /></Row></> : null}</Card> :
+      {my.is_active ? <><Btn icon="broadcast" title={yayinda ? 'Yayın masasına dön' : 'Yayın yap'} onPress={() => nav.navigate('Masa', { id: my.id })} /><Row gap={8}><Btn small kind="line" icon="chats-circle" title="Kanalıma gir" style={{ flex: 1 }} onPress={() => nav.navigate('Kanal', { id: my.id })} /><Btn small kind="line" icon="paper-plane-right" title="Davet et" style={{ flex: 1 }} onPress={() => void paylas(my.name, my.code)} /></Row></> : null}</Card> :
       <Card gold style={{ gap: 9 }}><T w={700} s={17}>Kendi kanalını kur</T><Mut>Mikrofonla konuş, telefonundan ilahi ya da Kur'an çal. İsteyen herkes kanalına girip seni dinler.</Mut><Btn icon="plus" title="Kanalımı kur" onPress={() => member('Kendi kanalını kurmak için üye ol.', () => setForm(true))} /></Card>}
     <Field icon="magnifying-glass" placeholder="Kanal adı ya da kodu ara" value={s} onChangeText={setS} />
     {l.loading ? <Loading /> : !list.length ? <Empty icon="chats-circle" title={l.error ?? (s ? 'Kanal bulunamadı' : 'Henüz başka kanal yok')} sub={l.error || s ? undefined : 'İlk kanallardan birini sen kur.'} /> : <>{canli.length ? <><T w={700} k={c.goldL}>Şu an yayında, {canli.length} kanal</T>{canli.map((k) => <KanalKart key={k.id} k={k} />)}</> : null}{kapali.length ? <><T w={700} k={c.mut}>Diğer kanallar</T>{kapali.map((k) => <KanalKart key={k.id} k={k} />)}</> : null}
@@ -47,8 +48,8 @@ export function SohbetScreen() {
 }
 const paylas = (ad: string, kod: string) => Share.share({ message: `Nur Dini Sohbet uygulamasında “${ad}” kanalıma gel. Sohbet bölümünde bu kodu ara: ${kod}` }).catch(() => {});
 export function KanalScreen() {
-  const nav = useNav(); const { id } = useRoute<RouteProp<Routes, 'Kanal'>>().params; const r = useRadio(); const uid = useAuth().session?.user.id; const member = useMember(); const toast = useToast(); const cast = useCaster(); const [yok, setYok] = useState(false); const [f, setF] = useState<boolean | null>(null);
-  useEffect(() => { setBakilan(id); if (cast.on) radio.select(id); else void radio.play(id); const t = setTimeout(() => setYok(true), 6000); return () => { clearTimeout(t); setBakilan(null); if (radio.on() && radio.current() === id && !onAir(channelOf(id))) radio.stop(); void refresh(); }; }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nav = useNav(); const { id } = useRoute<RouteProp<Routes, 'Kanal'>>().params; const r = useRadio(); const uid = useAuth().session?.user.id; const member = useMember(); const toast = useToast(); const eski = useCaster().on; const studyo = useDurum(); const yayinda = eski || !!studyo.yayin; const [yok, setYok] = useState(false); const [f, setF] = useState<boolean | null>(null);
+  useEffect(() => { setBakilan(id); if (yayinda) radio.select(id); else void radio.play(id); const t = setTimeout(() => setYok(true), 6000); return () => { clearTimeout(t); setBakilan(null); if (radio.on() && radio.current() === id && !onAir(channelOf(id))) radio.stop(); void refresh(); }; }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const ch = channelOf(id, r); const takip = f ?? ch?.followed ?? false;
   if (!ch) return <Screen title="Kanal" back={nav.goBack}>{yok ? <Empty icon="chats-circle" title="Kanala ulaşılamadı" sub="Kapatılmış olabilir." /> : <Loading />}</Screen>;
   const benim = ch.owner_id === uid;
