@@ -1,5 +1,6 @@
 appId: ${APP}
 ---
+- runFlow: yukari.yaml
 - tapOn: "Görsel Seç"
 - scrollUntilVisible: { element: "Rahlede Kur'an", timeout: 60000, speed: 60 }
 - takeScreenshot: konsol-galeri

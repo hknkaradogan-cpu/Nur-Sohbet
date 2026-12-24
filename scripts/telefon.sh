@@ -26,15 +26,15 @@ ses test.ses; sleep 42; shot baska-uygulama; olc odak; adb shell am force-stop t
 ak bitir
 else export OLC_ATLA=devral,mik-kapali,akilli,konusma-bitti,elle,odak
 ak k-muzik; ak k-basla; sleep 40; olc muzik
-ak k-uygulama; adb logcat -c; ses test.ses; sleep 42; olc uygulama 900; adb shell cmd media_session volume --stream 3 --set 1 >/dev/null; sleep 40; olc uygulama-kisik 900; adb shell cmd media_session volume --stream 3 --set 10 >/dev/null
-one; ak k-konus; sleep 46; olc uygulama-konus 900; ak k-sus; adb logcat -d -s nur-sinama | tail -3; adb logcat -d -s nur-sinama | grep -q DURDU && { F=1; echo "KALDI: çalan uygulama duraklatıldı"; }
-adb shell am force-stop test.ses; ses test.yasak; sleep 14; one; ak k-izinsiz; adb shell am force-stop test.yasak
-ak k-duzey; ak bitir; adb shell am force-stop $APP; sleep 2; ak k-ac; ak k-kaldi; ak k-muzik; ak k-basla; sleep 40; olc kalici; ak k-profil
 ak k-ortam; sleep 40; olc ortam; ak k-acil; sleep 40; olc acil
 ak k-gorsel; adb shell content query --uri content://media/external/audio/media --projection _display_name:duration:relative_path:_size | grep -a "Nur Dini" || { echo "KALDI: kayıt dosyası"; F=1; }
 ak k-konus; adb shell svc wifi disable; adb shell svc data disable; ak k-koptu; adb shell svc wifi enable; adb shell svc data enable; ak k-geldi; sleep 40; olc baglanti-geldi
 A=$(sql 'select coalesce(max(seq),0) from radio_segments'); adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_SLEEP; sleep 45; B=$(sql 'select coalesce(max(seq),0) from radio_segments'); echo "ekran kapalıyken yayın: $A -> $B"; [ $((B-A)) -ge 8 ] || { F=1; echo "KALDI: ekran kapalıyken yayın"; }
-adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; one; ak bitir
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; one
+ak k-duzey; ak bitir; adb shell am force-stop $APP; sleep 2; ak k-ac; ak k-kaldi; ak k-muzik; ak k-basla; sleep 40; olc kalici; ak k-profil
+ak k-uygulama; adb logcat -c; ses test.ses; sleep 42; olc uygulama 900; adb shell cmd media_session volume --stream 3 --set 1 >/dev/null; sleep 40; olc uygulama-kisik 900; adb shell cmd media_session volume --stream 3 --set 10 >/dev/null
+one; ak k-konus; sleep 46; olc uygulama-konus 900; ak k-sus; adb logcat -d -s nur-sinama | tail -3; adb logcat -d -s nur-sinama | grep -q DURDU && { F=1; echo "KALDI: çalan uygulama duraklatıldı"; }
+adb shell am force-stop test.ses; ses test.yasak; sleep 14; one; ak k-izinsiz; adb shell am force-stop test.yasak; ak bitir
 i=0; for e in "1080x1920 480" "1080x2400 440" "1440x3200 600" "1600x2560 320"; do i=$((i+1)); set -- $e; adb shell wm size $1; adb shell wm density $2; sleep 3; ak k-ac; N=$i; ak k-ekran; done; adb shell wm size reset; adb shell wm density reset
 fi
 echo; node --experimental-strip-types scripts/e2e.ts olc-karar || F=1

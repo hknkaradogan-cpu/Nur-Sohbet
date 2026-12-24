@@ -1,4 +1,5 @@
 appId: ${APP}
 ---
+- runFlow: yukari.yaml
 - extendedWaitUntil: { visible: "Bağlantı Aktif", timeout: 60000 }
 - assertVisible: "Konuş"

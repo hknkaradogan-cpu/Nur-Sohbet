@@ -8,4 +8,5 @@ appId: ${APP}
 - takeScreenshot: konsol-ortam-onay
 - tapOn: "ORTAMI A[ÇC]"
 - tapOn: { text: "Kapat", index: 1 }
+- runFlow: yukari.yaml
 - extendedWaitUntil: { visible: "Yayına giden: .*Ortam.*", timeout: 15000 }

@@ -1,5 +1,6 @@
 appId: ${APP}
 ---
 - tapOn: "Acil sessiz"
+- runFlow: yukari.yaml
 - extendedWaitUntil: { visible: "Yayına giden: Müzik", timeout: 8000 }
 - takeScreenshot: konsol-acil

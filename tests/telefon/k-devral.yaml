@@ -1,5 +1,6 @@
 appId: ${APP}
 ---
+- runFlow: yukari.yaml
 - tapOn: "Müzik seç ve listeyi aç"
 - tapOn: "Kur'an listesi"
 - extendedWaitUntil: { visible: "Baştan sona konsoldan çal", timeout: 30000 }

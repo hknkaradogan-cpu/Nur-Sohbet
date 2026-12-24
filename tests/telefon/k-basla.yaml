@@ -1,5 +1,6 @@
 appId: ${APP}
 ---
+- runFlow: yukari.yaml
 - tapOn: "Yayını Başlat"
 - extendedWaitUntil: { visible: "Yayına gir", timeout: 10000 }
 - takeScreenshot: konsol-basla

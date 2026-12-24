@@ -6,6 +6,9 @@ appId: ${APP}
 - tapOn: "Diğer uygulama"
 - extendedWaitUntil: { visible: "Çalan uygulama sesini paylaşmaya izin vermiyor.*", timeout: 10000 }
 - tapOn: "Uygulama sesini kapat"
+- extendedWaitUntil: { notVisible: "Uygulama sesini kapat", timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 1500 }
+- runFlow: yukari.yaml
 - extendedWaitUntil: { visible: "Müziği çal", timeout: 15000 }
 - tapOn: "Müziği çal"
 - extendedWaitUntil: { visible: "Müziği duraklat", timeout: 15000 }

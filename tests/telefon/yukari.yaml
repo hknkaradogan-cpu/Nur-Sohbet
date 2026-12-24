@@ -1,0 +1,3 @@
+appId: ${APP}
+---
+- scrollUntilVisible: { element: "Görsel Seç", direction: UP, timeout: 60000, speed: 80 }

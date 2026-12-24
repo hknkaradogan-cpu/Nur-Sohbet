@@ -1,5 +1,6 @@
 appId: ${APP}
 ---
+- runFlow: yukari.yaml
 - extendedWaitUntil: { visible: "Bağlantı Koptu", timeout: 30000 }
 - assertVisible: "Konuş"
 - takeScreenshot: konsol-koptu

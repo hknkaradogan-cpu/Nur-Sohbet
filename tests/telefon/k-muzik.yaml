@@ -1,5 +1,6 @@
 appId: ${APP}
 ---
+- runFlow: yukari.yaml
 - tapOn: "Müzik seç ve listeyi aç"
 - tapOn: "Telefonum"
 - tapOn: "Dosyaları seç"
