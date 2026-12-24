@@ -1,5 +1,5 @@
 export type Abone = { remove(): void };
-/** Ses mikserinin komutları. Telefonda Kotlin, tarayıcıda WebAudio aynı komutlarla çalışır; konsolun geri kalanı ortaktır. */
+/** Ses mikserinin komutları. Telefonda Kotlin (modules/nur-mikser), tarayıcıda WebAudio (public/ses/mikser.js) aynı komutlarla çalışır; konsolun geri kalanı ortaktır. */
 export type Yerli = {
   basla(baslik: string): Promise<void>; durdur(): Promise<void>; calisiyor(): boolean; yayinBasla(bit: number): Promise<void>; yayinDurdur(): Promise<void>;
   kanal(ad: string, acik: boolean, ses: number): void; konus(ac: boolean): void; acilSessiz(): void; kisma(acik: boolean, seviye: number): void; algilama(akilli: boolean, hassasiyet: number, atak: number, birak: number, bekle: number): void;
