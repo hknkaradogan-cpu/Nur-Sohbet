@@ -17,7 +17,7 @@ if [[ "${TARAF:-}" == konsol* ]]; then # ses mikseri: iki uygulamada da aynı de
 adb install -r test.ses.apk && adb install -r test.yasak.apk || exit 1
 if [[ "$TARAF" != konsolu* ]]; then APP=com.nursohbet.studyo; ak yonetici; SLUG=nur-fm; else APP=com.nursohbet.app; ak k-uye; SLUG=$(sql "select slug from radio_channels where owner_id is not null"); fi; echo "kanal: $SLUG"
 olc() { node --experimental-strip-types scripts/e2e.ts olc "$1" "$SLUG" "${2:-500}" || F=1; }; one() { adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3; }; ses() { adb shell am start -n "$1/test.ses.Ses" >/dev/null; }
-HATAYAR() { sql "update app_settings set value='{\"dilim\":1000,\"hat\":$1}' where key='canli'" >/dev/null; }; HATAYAR '"ws://10.0.2.2:8787"'; hatolc() { node --experimental-strip-types scripts/e2e.ts hatolc "$SLUG" "${1:-500}" || F=1; }
+HATAYAR() { sql "update app_settings set value='{\"dilim\":1000,\"hat\":$1,\"liste\":\"/rest/v1/rpc/radyo.m3u8?kanal={kanal}&apikey={anahtar}\"}' where key='canli'" >/dev/null; }; HATAYAR '"ws://10.0.2.2:8787"'; hatolc() { node --experimental-strip-types scripts/e2e.ts hatolc "$SLUG" "${1:-500}" || F=1; }
 if [[ "$TARAF" != *2 ]]; then export OLC_ATLA=uygulama,uygulama-kisik,uygulama-konus,kalici,ortam,acil,baglanti-geldi
 ak k-devral; sleep 6; olc devral
 ak k-muzik; sleep 4; hatolc; olc muzik; olc mik-kapali
@@ -80,7 +80,7 @@ adb shell am force-stop com.nursohbet.app; node --experimental-strip-types scrip
 wait $Y || F=1; ak dinle-bitti; sleep 12; A=$(S); sleep 45; B=$(S); echo "yayın bittikten sonra 45 sn'de istek: $((B-A))"; [ $((B-A)) -le 1 ] || { F=1; echo "KALDI: yayın bitince istek sürüyor"; }
 node --experimental-strip-types scripts/e2e.ts canli 120 & Y=$!; ak dinle-dur; sleep 6; A=$(S); sleep 30; B=$(S); echo "durdurduktan sonra 30 sn'de istek: $((B-A))"; [ $((B-A)) -le 1 ] || { F=1; echo "KALDI: durdurunca istek sürüyor"; }; wait $Y || F=1
 # Canlı hat: telefondaki dinleyici sesi kaç milisaniye sonra duyuyor? Ekran kapalıyken de ölçülür. Hat kapanınca eski yola, açılınca yeniden hatta geçiyor mu?
-sql "update app_settings set value='{\"dilim\":1000,\"hat\":\"ws://10.0.2.2:8787\"}' where key='canli'" >/dev/null; adb shell setprop log.tag.nur-hat DEBUG; adb shell am force-stop com.nursohbet.app; adb logcat -c
+sql "update app_settings set value='{\"dilim\":1000,\"hat\":\"ws://10.0.2.2:8787\",\"liste\":\"/rest/v1/rpc/radyo.m3u8?kanal={kanal}&apikey={anahtar}\"}' where key='canli'" >/dev/null; adb shell setprop log.tag.nur-hat DEBUG; adb shell am force-stop com.nursohbet.app; adb logcat -c
 fark() { local a b c; a=$(date +%s%3N); b=$(adb shell date +%s%3N | tr -d '\r'); c=$(date +%s%3N); echo $((b-(a+c)/2)); }
 gecikme() { adb logcat -d -s nur-hat > /tmp/hat-ses.txt; node --experimental-strip-types scripts/e2e.ts hatgecikme "$(fark)" "$1" || F=1; }
 node --experimental-strip-types scripts/e2e.ts hatcanli 330 & Y=$!; sleep 11; ak dinle-hat; sleep 30; gecikme 1500; adb logcat -c; adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_SLEEP; sleep 45; echo "ekran kapalı:"; gecikme 1500; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard

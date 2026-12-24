@@ -232,6 +232,7 @@ set role anon; select t.su(''); select t.fails($$select public.yayin_tani('dondu
 set role authenticated; select t.su(:patron); select public.stream_start(:'nur','Gecikme','','','mic') as gs \gset
 select public.push_segment(:'gs',g,998,0) from generate_series(5,40) g;
 select t.ok((select x like E'#EXTM3U%TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:25\n%' and (select count(*)=16 from regexp_matches(x,'EXTINF','g')) from public.radio_playlist('nur-fm') x),'bir saniyelik parçalarla liste son 16 saniyeyi verir');
+select t.ok(convert_from(public."radyo.m3u8"('nur-fm')::bytea,'UTF8') like E'#EXTM3U%\n/storage/v1/object/public/radio-live/%/40.aac\n' and current_setting('response.headers') like '%mpegurl%' and convert_from(public."radyo.m3u8"('olmayan','x')::bytea,'UTF8')='Yayın yok' and current_setting('response.status')='404','ses listesinin ikinci adresi');
 select t.ok(public.yayin_izni(:'gs') and public.radio_now()->'canli'->>'dilim'='1000' and public.radio_now()->'canli'->>'hat' is null,'yayıncı kendi yayını için hatta izinli, ayarlar sunucudan gelir');
 select t.su(:ali); select t.ok(not public.yayin_izni(:'gs'),'üye başkasının yayınına hattan ses veremez'); reset role;
 set role anon; select t.su(''); select t.fails(format('select public.yayin_izni(%L)',:'gs'),'permission denied'); reset role; set role authenticated; select t.su(:patron); select public.stream_end(:'gs'); select t.ok(not public.yayin_izni(:'gs'),'bitmiş yayın için izin yok'); reset role;
