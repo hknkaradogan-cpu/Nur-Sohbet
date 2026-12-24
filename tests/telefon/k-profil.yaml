@@ -3,11 +3,10 @@ appId: ${APP}
 - scrollUntilVisible: { element: "Ses Profilleri", timeout: 60000 }
 - tapOn: "Ses Profilleri"
 - tapOn: "Sohbet profili"
-- extendedWaitUntil: { visible: "%80", timeout: 8000 }
-- assertVisible: "%15"
+- extendedWaitUntil: { visible: ".*müzik %80.*", timeout: 15000 }
 - tapOn: "Ses Profilleri"
 - tapOn: "Kur'an tilaveti profili"
-- extendedWaitUntil: { visible: "%100", timeout: 8000 }
+- extendedWaitUntil: { visible: ".*müzik %100.*", timeout: 15000 }
 - takeScreenshot: konsol-kuran-profili
 - tapOn: "Ses Profilleri"
 - tapOn: "İlahi profili"

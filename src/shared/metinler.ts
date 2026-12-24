@@ -5,7 +5,7 @@ Topladığımız bilgiler: Üye olursan e-posta adresin, adın ve istersen ekled
 
 Dua istekleri: İçinde sağlık ve inançla ilgili hassas bilgiler olabilir. Yalnızca seçtiğin izinlere göre kullanılır. “İsmimi gizle” dersen adın yayın ekibine de gösterilmez. “Yayında okunabilir” iznini vermezsen yayında okunmaz. İzinlerini istediğin zaman değiştirebilir, isteğini silebilirsin.
 
-Sohbet kanalı ve mikrofon: Kanal kurarsan kanal adın, açıklaman ve yayının herkese açıktır. Mikrofon yalnızca sen “Konuş” düğmesine bastığında ya da “Ortam” kanalını onaylayıp açtığında çalışır; kapalıyken telefonun mikrofonu hiç dinlenmez. Canlı ses parçaları yayından kısa süre sonra silinir. Yayında gösterdiğin fotoğraflar herkese açıktır, istediğin zaman silebilirsin. Yayın kayıtları yalnızca kendi telefonunda durur.
+Sohbet kanalı ve mikrofon: Kanal kurarsan kanal adın, açıklaman ve yayının herkese açıktır. Mikrofon yalnızca sen “Konuş” düğmesine bastığında ya da “Ortam” kanalını onaylayıp açtığında çalışır; kapalıyken telefonun mikrofonu hiç dinlenmez. Canlı ses parçaları yayından kısa süre sonra silinir. Yayında gösterdiğin fotoğraflar herkese açıktır, istediğin zaman silebilirsin. Yayın kayıtları yalnızca kendi telefonunda durur. Telefonun yayını arkada yarıda keserse, nedenini bulabilmek için telefon modelin ve kesinti süresi kaydedilir; bu bilgi 30 gün sonra silinir.
 
 Katılımcı listesi: Üye girişi yaptıysan, dinlediğin kanalın yayıncısı ve yönetim adını görür. Profil sayfasındaki “Dinlerken adımı gizle” ile bunu kapatabilirsin.
 

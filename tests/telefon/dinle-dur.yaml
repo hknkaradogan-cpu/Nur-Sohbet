@@ -1,0 +1,6 @@
+appId: com.nursohbet.app
+---
+- extendedWaitUntil: { visible: "Yayın açık, yayıncı şu an konuşmuyor", timeout: 40000 }
+- takeScreenshot: radyo-yeni-yayin
+- tapOn: "Radyoyu durdur"
+- extendedWaitUntil: { visible: "Dinlemek için dokun", timeout: 15000 }

@@ -1,0 +1,4 @@
+appId: com.nursohbet.app
+---
+- extendedWaitUntil: { visible: "Şu an yayın yok, başlayınca kendiliğinden çalar", timeout: 30000 }
+- takeScreenshot: radyo-yayin-bitti

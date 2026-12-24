@@ -187,7 +187,7 @@ object Motor {
   private fun odakBirak() { if (Build.VERSION.SDK_INT >= 26) odakIst?.let { am.abandonAudioFocusRequest(it) } else @Suppress("DEPRECATION") am.abandonAudioFocus(odakDinle); odakKat = 1f; odakYok = false }
   @Volatile private var yerelKat = 0f
   /** Yayıncının kendi telefonunda duyduğu müzik. Kulaklık yokken mikrofon açılınca kısılır. */
-  private fun sesYaz() { val v = (kazanc(k.anlik) * (yerel / 100f) * (if (k.muzik.acik) 1f else 0f) * (if (konus && !kulaklik) .2f else 1f) * odakKat).coerceIn(0f, 1f); yerelKat = v; calar?.volume = v }
+  private fun sesYaz() { val v = (kazanc(k.anlik) * (yerel / 100f) * (if (k.muzik.acik) 1f else 0f) * (if (konus && !kulaklik) .2f else 1f) * odakKat).coerceIn(0f, 1f); yerelKat = v; calar?.volume = if (v < .0005f && yayin != null) .0005f else v }
 
   // ---- Müzik ------------------------------------------------------------
   private val halka = Halka(SR * 3)
@@ -247,6 +247,10 @@ object Motor {
   fun efektSus() = kisa.sus()
 
   // ---- Döngü ------------------------------------------------------------
+  // Mikrofon kapalı, müzik de duyulmuyorken bu telefonun hoparlörüne yalnızca sıfır yazılır. Bazı telefonlar (Xiaomi HyperOS)
+  // böyle bir uygulamayı ses çıkarmıyor sayıp arkadayken yirmi saniyede dondurur ve yayın kesilir. Yayın ya da kayıt sürerken
+  // hoparlöre insan kulağının duyamayacağı kadar kısık 20 Hz yazılır. Yayına ve kayda gitmez.
+  private val diri = IntArray(SR / 20) { (56 * kotlin.math.sin(2 * Math.PI * it / (SR / 20))).toInt() }
   @Volatile private var kulaklik = false
   @Volatile private var izVar = false
   private fun izAc(): AudioTrack {
@@ -259,7 +263,7 @@ object Motor {
     Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
     var iz: AudioTrack? = try { izAc() } catch (e: Exception) { null }; izVar = iz != null
     val mus = FloatArray(BLOK * 2); val uygB = FloatArray(BLOK * 2); val ses = FloatArray(BLOK); val ef = FloatArray(BLOK * 2); val uy = FloatArray(BLOK * 2); val cik = FloatArray(BLOK * 2); val yerRef = FloatArray(BLOK); val yer = ShortArray(BLOK * 2); val ham = ShortArray(8192); val hamU = ShortArray(16384)
-    val tek = TekHalka(SR); var akiyor = false; var uygAkiyor = false; var say = 0L; var cikTepe = 0f; val sure1 = BLOK * 1000000000L / SR; var beklenen = System.nanoTime(); var yokla = 0L; var ariza = 0; var sonTur = 0L; var akisKat = 1f; var algiSon = 0L; var uygYazi = "kapali"
+    val tek = TekHalka(SR); var akiyor = false; var uygAkiyor = false; var say = 0L; var cikTepe = 0f; val sure1 = BLOK * 1000000000L / SR; var beklenen = System.nanoTime(); var yokla = 0L; var ariza = 0; var sonTur = 0L; var akisKat = 1f; var algiSon = 0L; var uygYazi = "kapali"; var dn = 0
     while (calisiyor) try {
       val simdi = SystemClock.elapsedRealtime()
       // Telefon uygulamayı arkada dondurduysa döngü saniyelerce uyumuştur: yayıncıya söylenir
@@ -286,7 +290,8 @@ object Motor {
       val hop = mikVar && !kulaklik
       if (hop) { val a = yerelKat * akisKat; val b = (if (uygAkiyor) akisKat else 0f); val c = yerel / 100f * akisKat; for (i in 0 until BLOK) { val x = mus[i * 2] - uygB[i * 2] * (if (uygAkiyor) 1f else 0f); yerRef[i] = x * a + uygB[i * 2] * b + (ef[i * 2] * k.efekt.g + uy[i * 2] * k.uyari.g) * c } }
       cikTepe = max(cikTepe, k.isle(mus, caliyor || uygAkiyor, ses, mikVar, uy, ef, if (hop) yerRef else null, cik)); if (k.algi.konusma) algiSon = simdi
-      for (i in 0 until BLOK) { val x = ((uy[i * 2] * k.uyari.g + ef[i * 2] * k.efekt.g).coerceIn(-1f, 1f) * 32000 * (yerel / 100f)).toInt().toShort(); yer[i * 2] = x; yer[i * 2 + 1] = x }
+      val ayakta = yayin != null || kayit != null
+      for (i in 0 until BLOK) { val x = (((uy[i * 2] * k.uyari.g + ef[i * 2] * k.efekt.g).coerceIn(-1f, 1f) * 32000 * (yerel / 100f)).toInt() + if (ayakta) diri[dn] else 0).toShort(); yer[i * 2] = x; yer[i * 2 + 1] = x; if (++dn == diri.size) dn = 0 }
       val y = yayin; val ky = kayit
       if (y != null || ky != null) { val p = ShortArray(BLOK * 2); for (i in p.indices) p[i] = (cik[i] * 32767f).toInt().toShort(); y?.ver(p); ky?.ver(p) }
       // Ölçüm: saniyede yaklaşık 11 kez

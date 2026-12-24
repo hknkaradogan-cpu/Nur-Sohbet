@@ -1,0 +1,16 @@
+appId: ${APP}
+---
+- runFlow: yukari.yaml
+- tapOn: "Yayını Başlat"
+- extendedWaitUntil: { visible: "Yayına gir", timeout: 10000 }
+- tapOn: "Yayına gir"
+- extendedWaitUntil: { visible: "Yayın arkada kesilmesin", timeout: 10000 }
+- takeScreenshot: pil-penceresi
+- tapOn: "İzin ver"
+- tapOn: "Allow"
+- extendedWaitUntil: { visible: "Arka plan izni verildi", timeout: 15000 }
+- takeScreenshot: pil-verildi
+- tapOn: "Yayına gir"
+- extendedWaitUntil: { visible: "Yayını Durdur", timeout: 60000 }
+- extendedWaitUntil: { visible: "Bağlantı Aktif", timeout: 40000 }
+- takeScreenshot: konsol-yayinda

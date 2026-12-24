@@ -25,7 +25,7 @@ export const out: Out = {
     void p.play().catch(() => send({ error: null, idle: true }));
   },
   resume() { void a?.play().catch(() => {}); },
-  pause() { a?.pause(); },
+  pause() { hls?.destroy(); hls = null; a?.pause(); }, // yok edilmezse canlı listeyi sorup durur
   end() { clearInterval(timer); hls?.destroy(); hls = null; if (a) { a.pause(); a.removeAttribute('src'); } },
   volume(v) { ensure().volume = v; },
 };

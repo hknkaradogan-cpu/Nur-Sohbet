@@ -1,0 +1,9 @@
+appId: ${APP}
+---
+- runFlow: yukari.yaml
+- tapOn: "Müziği duraklat"
+- extendedWaitUntil: { visible: "Yayındasın ama ses gitmiyor", timeout: 25000 }
+- takeScreenshot: konsol-ses-gitmiyor
+- tapOn: "Müziği çal"
+- extendedWaitUntil: { notVisible: "Yayındasın ama ses gitmiyor", timeout: 15000 }
+- extendedWaitUntil: { visible: "Müziği duraklat", timeout: 15000 }

@@ -30,6 +30,6 @@ export const out: Out = {
   load(url, _hls, startSec) { const p = ensure(); pendingSeek = startSec > 2 ? startSec : null; p.replace({ uri: url }); if (pendingSeek === null) p.play(); },
   resume() { want = true; player?.play(); clock?.play(); },
   pause() { pendingSeek = null; player?.pause(); },
-  end() { pendingSeek = null; player?.pause(); player?.clearLockScreenControls(); want = false; clock?.pause(); },
+  end() { pendingSeek = null; player?.pause(); player?.clearLockScreenControls(); player?.replace(null); want = false; clock?.pause(); }, // boşaltılmazsa oynatıcı durdurulmuşken de canlı listeyi sorup durur
   volume(v) { ensure().volume = v; },
 };

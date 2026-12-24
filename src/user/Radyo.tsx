@@ -11,7 +11,7 @@ import { Between, Btn, c, Card, Empty, Field, H, Icon, IconBtn, Live, Loading, m
 import { HediyeSheet } from '../shared/Hediye';
 import { YouTube } from '../shared/YouTube';
 import { useNav } from './nav';
-import { DuaForm, PHASE, PlayBtn, ReportSheet, titleOf, useMember } from './parts';
+import { DuaForm, PHASE, PlayBtn, ReportSheet, titleOf, useMember, fazYazi, sessizMi } from './parts';
 import { setPref, usePrefs } from './store';
 
 type Parca = { id: string; title: string; artist: string | null; duration_ms: number };
@@ -37,12 +37,12 @@ export function Dinle({ ch, ust, baslik, back, right, alt }: { ch: Channel; ust?
   const head = <View style={{ gap: 13, paddingBottom: 10 }}>{ust}
     {ch.stream?.mode === 'youtube' && ch.stream.youtube_id && ch.stream.status === 'live' ? <YouTube id={ch.stream.youtube_id} at={ch.stream.youtube_at} /> :
       gorsel ? <Resim etiket="Yayında paylaşılan görsel" src={gorsel} style={{ borderRadius: 15, borderWidth: 1, borderColor: '#a9853f' }} /> :
-      <View style={{ height: L + 14, alignItems: 'center', justifyContent: 'center' }}><View style={{ position: 'absolute', left: -18, right: -18 }}><Wave on={phase === 'caliyor'} n={44} /></View>
+      <View style={{ height: L + 14, alignItems: 'center', justifyContent: 'center' }}><View style={{ position: 'absolute', left: -18, right: -18 }}><Wave on={phase === 'caliyor' && !sessizMi(ch)} n={44} /></View>
         <View style={{ width: L, height: L, borderRadius: L / 2, borderWidth: 4, borderColor: c.gold, backgroundColor: '#122450', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><Image source={ch.logo_url ? { uri: ch.logo_url } : require('../../assets/mark.png')} style={ch.logo_url ? { width: L, height: L } : { width: L * 0.64, height: L * 0.64 }} /></View></View>}
     {studyo ? <Row gap={6} style={{ alignSelf: 'center', marginTop: gorsel ? -26 : 0, backgroundColor: ch.stream?.mik_acik ? '#127a40' : '#0a1740', borderWidth: 1, borderColor: ch.stream?.mik_acik ? '#59e08c' : '#3a66d9', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4 }}><Icon n={ch.stream?.mik_acik ? 'microphone' : 'microphone-slash'} s={15} /><T w={600} s={12.5}>{ch.stream?.mik_acik ? 'Yayıncının mikrofonu açık' : 'Yayıncının mikrofonu kapalı'}</T></Row> : null}
     <View style={{ alignItems: 'center', gap: 3 }}><Row>{onAir(ch) ? <Live /> : null}<T w={700} s={18} style={{ textAlign: 'center', flexShrink: 1 }}>{titleOf(ch) ?? ch.name}</T></Row>
       <Mut>{[np?.item.by ? `${np.item.by} istedi` : np?.item.artist ?? ch.stream?.host, `${ch.listeners} dinleyici`].filter(Boolean).join(' · ')}</Mut>
-      <Mut>{r.failed ? 'Sunucuya ulaşılamadı. Tekrar deneniyor.' : phase === 'caliyor' && np ? `${mmss(np.offsetMs)} / ${mmss(np.item.ms)}` : on ? PHASE[phase] : onAir(ch) ? PHASE.kapali : 'Şu an yayın yok'}</Mut></View>
+      <Mut>{r.failed ? 'Sunucuya ulaşılamadı. Tekrar deneniyor.' : phase === 'caliyor' && np ? `${mmss(np.offsetMs)} / ${mmss(np.item.ms)}` : on ? fazYazi(ch, phase) : onAir(ch) ? PHASE.kapali : 'Şu an yayın yok'}</Mut></View>
     <Row style={{ justifyContent: 'center' }} gap={26}>{ch.owner_id ? null : <IconBtn n="skip-back" s={27} label="Önceki kanal" onPress={() => radio.step(-1)} />}<PlayBtn id={ch.id} />{ch.owner_id ? null : <IconBtn n="skip-forward" s={27} label="Sonraki kanal" onPress={() => radio.step(1)} />}</Row>
     {next.length ? <Card style={{ gap: 4 }}><T w={700} s={13} k={c.goldL}>Sıradaki istekler</T>{next.map((x) => <T key={x.k} s={14} numberOfLines={1}>{x.title}, {x.by}</T>)}</Card> : null}
     <Row gap={8}><Btn small kind={ch.auto_category ? 'gold' : 'line'} icon="music-notes" title={ch.auto_category ? 'İlahini seç' : 'İlahi iste'} style={{ flex: 1 }} onPress={() => member('İlahi istemek için üye ol.', () => setSong(true))} />{ch.owner_id ? null : <Btn small kind="line" icon="hands-praying" title="Dua iste" style={{ flex: 1 }} onPress={() => member('Dua isteği göndermek için üye ol.', () => setDua(true))} />}</Row>

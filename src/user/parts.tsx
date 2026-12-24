@@ -11,6 +11,9 @@ import { useNav } from './nav';
 
 export const PHASE: Record<Phase, string> = { kapali: 'Dinlemek için dokun', baglaniyor: 'Bağlanıyor', caliyor: 'Çalıyor', ara: 'Yayına kısa bir ara verildi', yayin_yok: 'Şu an yayın yok, başlayınca kendiliğinden çalar', video: 'Video yayında' };
 export const titleOf = (ch: Channel | null) => nowPlaying(ch)?.item.title ?? (ch?.stream?.mode === 'mic' ? ch.stream.calan : null) ?? ch?.stream?.title ?? ch?.fallback_title ?? null;
+/** Canlı yayın açık ama yayıncı konuşmuyor, müzik de çalmıyor. Dinleyici uygulama bozuldu sanmasın. */
+export const sessizMi = (ch: Channel | null) => ch?.stream?.mode === 'mic' && ch.stream.status === 'live' && !ch.stream.mik_acik && !ch.stream.calan;
+export const fazYazi = (ch: Channel | null, p: Phase) => (p === 'caliyor' && sessizMi(ch) ? 'Yayın açık, yayıncı şu an konuşmuyor' : PHASE[p]);
 /** Üyelik gerektiren işlem: misafirse kayıt ekranına götürür. */
 export function useMember() { const { session } = useAuth(); const nav = useNav(); return (reason: string, fn: () => void) => { if (session) fn(); else nav.navigate('Giris', { reason }); }; }
 
@@ -24,8 +27,8 @@ export function CanliRadyolar() {
 export function RadioCard() {
   const r = useRadio(); const nav = useNav(); const ch = kartKanali(r); const live = onAir(ch); const bu = r.on && r.current === ch?.id;
   return <Card gold onPress={() => { if (ch && !r.on) radio.select(ch.id); nav.navigate('Radyo'); }}><Between><View style={{ flex: 1 }}><T w={700} s={17}>{ch?.name ?? 'Radyo'}</T><Mut>{r.failed ? 'Bağlantı kurulamadı' : ch ? `${ch.listeners} dinleyici` : 'Yükleniyor'}</Mut></View>{live ? <Live /> : null}</Between>
-    <Row style={{ marginTop: 8 }}><View style={{ flex: 1 }}><Wave on={bu && r.phase === 'caliyor'} /></View><PlayBtn size={48} id={ch?.id} /></Row>
-    <Mut style={{ marginTop: 6 }} numberOfLines={1}>{bu ? (r.phase === 'caliyor' ? titleOf(ch) ?? 'Çalıyor' : PHASE[r.phase]) : live ? titleOf(ch) : 'Şu an yayın yok'}</Mut></Card>;
+    <Row style={{ marginTop: 8 }}><View style={{ flex: 1 }}><Wave on={bu && r.phase === 'caliyor' && !sessizMi(ch)} /></View><PlayBtn size={48} id={ch?.id} /></Row>
+    <Mut style={{ marginTop: 6 }} numberOfLines={1}>{bu ? (r.phase === 'caliyor' && !sessizMi(ch) ? titleOf(ch) ?? 'Çalıyor' : fazYazi(ch, r.phase)) : live ? titleOf(ch) : 'Şu an yayın yok'}</Mut></Card>;
 }
 export function PlayBtn({ size = 66, id }: { size?: number; id?: string }) {
   const r = useRadio(); const on = r.on && (!id || r.current === id);

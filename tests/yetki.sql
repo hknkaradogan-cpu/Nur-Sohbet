@@ -77,7 +77,10 @@ select t.ok((select string_agg(x->>'title',',' order by n)='P4,P3' from public.r
 select public.stream_mode(:'s','mic'); select public.push_segment(:'s',g,4017,case when g<6 then 0 else 1 end) from generate_series(0,9) g;
 select public.radio_playlist('nur-fm') as pl \gset
 select t.ok(:'pl' like E'#EXTM3U%SEQUENCE:2\n#EXT-X-DISCONTINUITY-SEQUENCE:0%DISCONTINUITY\n#EXTINF:4.017%/9.aac\n','canlı liste');
-select public.stream_mode(:'s','music'); select t.ok(public.radio_playlist('nur-fm') is null and (select now()-queue_at < interval '2 seconds' from public.radio_streams where id=:'s'),'mikrofondan müziğe dönüş');
+reset role; update public.radio_segments set created_at=now()-interval '61 seconds' where stream_id=:'s'; select t.ok(public.radio_playlist('nur-fm') like E'#EXTM3U%SEQUENCE:0\n#EXT-X-ENDLIST\n','bir dakika ses gelmeyince oynatıcıya yayın bitti denir');
+update public.radio_segments set created_at=now() where stream_id=:'s' and seq=9; select t.ok(public.radio_playlist('nur-fm')=:'pl','ses yeniden gelince liste kaldığı yerden sürer'); set role authenticated;
+select public.stream_mode(:'s','music'); select t.ok(public.radio_playlist('nur-fm') like '%#EXT-X-ENDLIST%' and public.radio_playlist('nur-fm') not like '%EXTINF%' and (select now()-queue_at < interval '2 seconds' from public.radio_streams where id=:'s'),'mikrofondan müziğe dönüş');
+select t.ok(public.radio_playlist('boyle-kanal-yok') is null,'olmayan kanalın ses listesi yok');
 select public.radio_moderate(:m,'mute'); select public.radio_moderate(:m,'delete');
 select t.ok((select body='' and is_deleted from public.radio_messages where id=:m),'mesaj silindi');
 select public.song_request_set((select min(id) from public.radio_requests),'queued');
@@ -111,7 +114,8 @@ select t.su(:can); select t.ok(public.kanal_takip(:'kn'),'kanal takip edildi');
 select t.fails(format('select public.stream_start(%L,%L)',:'kn','Korsan'),'YETKI_YOK');
 select t.ok((select count(*)=0 from public.radio_tracks where id=:'et'),'başkasının dosyası görünmez');
 select t.su(:elif); select public.stream_start(:'kn','İlk yayın','Elif',null,'mic') as ks \gset
-select public.push_segment(:'ks',g,4017,0) from generate_series(0,3) g; select t.ok(public.radio_playlist((select slug from public.radio_channels where id=:'kn')) like '#EXTM3U%','üye mikrofonla yayında');
+select t.ok(public.radio_playlist((select slug from public.radio_channels where id=:'kn')) is null,'yayın yeni açıldı, ilk ses yolda: uygulama yeniden dener');
+select public.push_segment(:'ks',g,4017,0) from generate_series(0,3) g; select t.ok(public.radio_playlist((select slug from public.radio_channels where id=:'kn')) like '#EXTM3U%EXTINF%','üye mikrofonla yayında');
 select public.dj_play(:'ks',array[:'et'::uuid],true); select t.ok((select mode='music' from public.radio_streams where id=:'ks'),'üye kendi MP3 dosyasını çalar');
 select t.su(:can); select t.ok((select count(*)=1 and bool_and(data->>'kanal'=:'kn') from public.notifications where type='kanal'),'takipçiye yayın bildirimi kanalı açar');
 select t.fails(format('select public.stream_end(%L)',:'ks'),'YETKI_YOK'); select public.radio_send(:'kn','Hayırlı yayınlar') as km \gset
@@ -219,3 +223,8 @@ select count(*) tablo from pg_tables where schemaname='public';
 -- 1.5.0: ücretsiz hediye yalnızca listeden gönderilir
 select t.fails(format('select public.radio_send(%L,%L,%L)',:'nur','100 TL','hediye'),'radio_messages_kind_check'); select public.radio_send(:'nur','Gül 🌹','hediye') as hd \gset
 select t.ok((select kind='hediye' from public.radio_messages where id=:hd),'hediye sohbete düştü'); select public.radio_moderate(:hd,'delete'); select t.ok((select body='' and is_deleted from public.radio_messages where id=:hd),'hediye silinebiliyor');
+-- 1.5.1: yayının telefonda neden kesildiği kaydı
+set role authenticated; select t.su(:patron); select public.yayin_tani('dondu', 23000, 'Xiaomi Deneme', 35, false); select t.fails($$select public.yayin_tani('baska')$$,'yayin_tani_olay_check'); select t.fails($$select * from private.yayin_tani$$,'permission denied');
+select public.yayin_tani('dondu') from generate_series(1,60); reset role; select t.ok((select count(*)=40 and max(ms)=23000 from private.yayin_tani),'kesinti kaydı yazılır, bir günde en çok 40');
+update private.yayin_tani set created_at=now()-interval '31 days'; set role authenticated; select public.yayin_tani('coktu'); reset role; select t.ok((select count(*)=1 and max(olay)='coktu' from private.yayin_tani),'otuz günü geçen kesinti kayıtları silinir');
+set role anon; select t.su(''); select t.fails($$select public.yayin_tani('dondu')$$,'permission denied'); reset role;

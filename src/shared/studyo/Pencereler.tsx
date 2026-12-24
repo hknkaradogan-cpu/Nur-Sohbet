@@ -129,13 +129,13 @@ export function ProfilSheet({ open, onClose, detay }: P & { detay: () => void })
     <Mut>Yaptığın değişiklikler seçili profile kaydedilir.</Mut><Row gap={8}><Btn small kind="line" icon="sliders-horizontal" title="Ayrıntılı ayar" style={{ flex: 1 }} onPress={detay} />{degisti ? <Btn small kind="line" icon="arrow-clockwise" title="İlk hâline getir" style={{ flex: 1 }} onPress={M.profilSifirla} /> : null}</Row></Sheet>;
 }
 /** Telefonun yayını arkada durdurmaması için gereken izinler. */
-export function PilSheet({ open, onClose }: P) {
-  const [p, setP] = useState(() => M.pil()); const [ac, setAc] = useState(false); useEffect(() => { if (!open) return; setP(M.pil()); const x = AppState.addEventListener('change', (s) => { if (s === 'active') setP(M.pil()); }); return () => x.remove(); }, [open]);
+export function PilSheet({ open, onClose, yayin }: P & { /** Pencere yayına girmeden hemen önce açıldı. */ yayin?: boolean }) {
+  const [p, setP] = useState(() => M.pil()); const [ac, setAc] = useState(false); useEffect(() => { if (open) setAc(M.miAcildi()); }, [open]); useEffect(() => { if (!open) return; setP(M.pil()); const x = AppState.addEventListener('change', (s) => { if (s === 'active') setP(M.pil()); }); return () => x.remove(); }, [open]);
   const adim = ({ n, t, s, ok, b }: { n: number; t: string; s: string; ok: boolean; b: React.ReactNode }) => <View key={n} style={{ flexDirection: 'row', gap: 11 }}><View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: ok ? '#13984c' : c.gold, alignItems: 'center', justifyContent: 'center' }}>{ok ? <Icon n="check" s={16} k="#fff" /> : <T w={700} s={14} k={c.ink}>{String(n)}</T>}</View><View style={{ flex: 1, gap: 7 }}><T w={700}>{t}</T><Mut>{s}</Mut>{b}</View></View>;
   return <Sheet open={open} onClose={onClose} title="Yayın arkada kesilmesin"><T>Ekran kapanınca ya da başka uygulamaya geçince telefon pil için yayını durdurabilir. Bir kez izin vermen yeter.</T>
     {adim({ n: 1, t: p.serbest ? 'Arka plan izni verildi' : 'Arka planda çalışma izni', s: p.serbest ? 'Telefon bu uygulamayı pil için durdurmayacak.' : 'Açılan pencerede “İzin ver”e dokun.', ok: p.serbest, b: p.serbest ? null : <Btn small icon="lightning" title="İzin ver" onPress={M.pilIste} /> })}
-    {p.xiaomi ? adim({ n: 2, t: 'Pil ayarı: Kısıtlama yok', s: 'Xiaomi, Redmi ve Poco telefonlarda bu da gerekir. Açılan sayfada “Kısıtlama yok” seçeneğini seç.', ok: ac, b: <Btn small kind={ac ? 'line' : 'gold'} icon="gear-six" title="Pil ayarını aç" onPress={async () => { await M.pilSayfasi(); setAc(true); }} /> }) : null}
-    <Btn kind={p.serbest ? 'gold' : 'text'} title={p.serbest ? 'Tamam' : 'Şimdi değil'} onPress={onClose} /></Sheet>;
+    {p.xiaomi ? adim({ n: 2, t: 'Pil ayarı: Kısıtlama yok', s: 'Xiaomi, Redmi ve Poco telefonlarda bu da gerekir. Açılan sayfada “Kısıtlama yok” seçeneğini seç.', ok: ac, b: <Btn small kind={ac ? 'line' : 'gold'} icon="gear-six" title="Pil ayarını aç" onPress={async () => { await M.miAc(); setAc(true); }} /> }) : null}
+    <Btn kind={p.serbest ? 'gold' : yayin ? 'line' : 'text'} icon={yayin ? 'broadcast' : undefined} title={yayin ? 'Yayına gir' : p.serbest ? 'Tamam' : 'Şimdi değil'} onPress={onClose} /></Sheet>;
 }
 /** Kanalın önceki yayınları. */
 export function GecmisSheet({ open, onClose, kanal }: P & { kanal: string }) {
