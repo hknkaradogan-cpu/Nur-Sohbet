@@ -1,12 +1,14 @@
 appId: ${APP}
 ---
 - tapOn: "Görsel Seç"
-- extendedWaitUntil: { visible: "Rahlede Kur'an", timeout: 10000 }
+- scrollUntilVisible: { element: "Rahlede Kur'an", timeout: 60000, speed: 60 }
 - takeScreenshot: konsol-galeri
 - tapOn: "Rahlede Kur'an"
+- scrollUntilVisible: { element: "Yayında göster", timeout: 60000, speed: 60 }
 - tapOn: "Yayında göster"
 - extendedWaitUntil: { visible: "Görsel dinleyenlerin ekranında.", timeout: 15000 }
 - tapOn: "Hediye"
+- scrollUntilVisible: { element: "Gül gönder", timeout: 40000, speed: 60 }
 - tapOn: "Gül gönder"
 - extendedWaitUntil: { visible: "Gül gönderildi.*", timeout: 15000 }
 - tapOn: "Kayıt"

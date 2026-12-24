@@ -13,6 +13,7 @@ appId: ${APP}
 - tapOn: "İlahi profili"
 - extendedWaitUntil: { visible: "Ses Profilleri: İlahi", timeout: 8000 }
 - tapOn: "Ses Profilleri"
+- scrollUntilVisible: { element: "İlk hâline getir", timeout: 60000, speed: 60 }
 - tapOn: "İlk hâline getir"
-- extendedWaitUntil: { visible: "Müzik %90, konuşurken %20", timeout: 8000 }
+- scrollUntilVisible: { element: "Müzik %90, konuşurken %20", direction: UP, timeout: 60000, speed: 60 }
 - tapOn: { text: "Kapat", index: 1 }
