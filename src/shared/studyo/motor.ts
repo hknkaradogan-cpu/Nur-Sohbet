@@ -69,7 +69,8 @@ async function hazirlaIc(kanalId: string, kanalAd: string) {
     M.addListener('uygulama', (e: { acik: boolean; neden?: string }) => { set({ uygulama: false, ...(e.neden === 'sistem' ? { uyari: web ? 'Paylaşılan sekmenin sesi durdu.' : 'Uygulama sesi durdu: ekran kilitlenince ya da paylaşım kapatılınca Android bu sesi keser.' } : {}) }); void bildirDurum({}); }),
     // Başka uygulama ses çalınca yayındaki müzik durmaz; yalnızca bu telefonda duyulmaz. Bir yayında bir kez söylenir.
     M.addListener('odak', (e: { var: boolean }) => { if (!e.var && d.yayin && !odakSoylendi) { odakSoylendi = true; set({ uyari: 'Telefonda başka bir ses açıldı. Yayındaki müzik sürüyor, yalnızca bu telefonda duyulmuyor.' }); } }),
-    M.addListener('dondu', (e: { ms: number }) => { if (d.yayin) tani('dondu', e.ms); if (d.yayin) set({ kesildi: 'dondu', uyari: `${web ? 'Sayfa arkadayken yayın' : 'Telefon, uygulama arkadayken yayını'} ${e.ms > 90000 ? Math.round(e.ms / 60000) + ' dakika' : Math.round(e.ms / 1000) + ' saniye'} ${web ? 'durdu' : 'durdurdu'}.` }); }),
+    // Telefon ya da tarayıcı uygulamayı dondurup çözdüyse bağlantılar ölmüştür: beklemeden yenisiyle sürdürülür
+    M.addListener('dondu', (e: { ms: number }) => { const id = d.yayin; if (!id) return; tani('dondu', e.ms); hemen(); hatSay = 0; void hatBagla(id); set({ kesildi: 'dondu', uyari: `${web ? 'Sayfa arkadayken yayın' : 'Telefon, uygulama arkadayken yayını'} ${e.ms > 90000 ? Math.round(e.ms / 60000) + ' dakika' : Math.round(e.ms / 1000) + ' saniye'} ${web ? 'durdu' : 'durdurdu'}.` }); }),
     M.addListener('hat', (e: { durum: 'bagli' | 'koptu' | 'red' | 'baska' }) => { const id = d.yayin; if (!id) return; set({ hat: e.durum === 'bagli' }); if (e.durum === 'bagli') { hatSay = 0; return; } if (e.durum !== 'baska') void bekle(Math.min(12000, 400 * 2 ** Math.min(hatSay++, 5)) * (e.durum === 'red' ? 4 : 1)).then(() => hatBagla(id)); }),
     M.addListener('kumanda', (e: { ne: string }) => (e.ne === 'sonraki' ? ileri() : geri())),
     M.addListener('hata', (e: { nerede: string; mesaj?: string }) => { if (e.nerede === 'kodlayici' && d.yayin && onar < 3) { onar++; disc++; void bekle(1000).then(() => (d.yayin ? M!.yayinBasla(d.kalite * 1000, canliAyar.dilim) : undefined)).catch(() => {}); return; } set({ hata: e.nerede === 'servis' ? 'Yayın servisi açılamadı. Uygulamayı kapatıp yeniden dene.' : `Ses işlenemedi: ${e.mesaj ?? ''}` }); }),
@@ -93,6 +94,7 @@ const EN_COK = 24000; // bu kadar milisaniyeden fazla geride kalınırsa canlıy
 type Dilim = { yol: string; ms: number; disc: number; at: number; n?: number; yuk?: Promise<void> };
 let sirada: Dilim[] = [], nesil = 0, seq = 0, disc = 0, mesgul = -1, kopus = 0, onar = 0;
 let bekler: { son: number; f: () => void }[] = []; const uyandir = () => { if (!bekler.length) return; const n = Date.now(); const h = bekler.filter((b) => b.son <= n); bekler = bekler.filter((b) => b.son > n); h.forEach((b) => b.f()); };
+const hemen = () => { const h = bekler; bekler = []; h.forEach((b) => b.f()); };
 /** Ekran kapalıyken telefonun zamanlayıcıları durur; bekleme, mikserin ölçüm olaylarıyla da uyanır. */
 const bekle = (ms: number) => new Promise<void>((r) => { let b = false; const f = () => { if (!b) { b = true; r(); } }; bekler.push({ son: Date.now() + ms, f }); setTimeout(f, ms); });
 const sureli = <T,>(p: Promise<T>, ms: number) => Promise.race([p, bekle(ms).then((): T => { throw new Error('fetch: zaman aşımı'); })]);
