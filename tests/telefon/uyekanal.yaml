@@ -18,15 +18,18 @@ appId: com.nursohbet.app
 - extendedWaitUntil: { visible: "Yayın yap", timeout: 30000 }
 - takeScreenshot: kanalim
 - tapOn: "Yayın yap"
-- extendedWaitUntil: { visible: "Yayını başlat", timeout: 20000 }
+- extendedWaitUntil: { visible: "Ekranı dik yap", timeout: 20000 }
+- takeScreenshot: uye-konsol-yatay
+- tapOn: "Ekranı dik yap"
+- extendedWaitUntil: { visible: "Tam ekran konsol", timeout: 15000 }
 - takeScreenshot: uye-konsol
-- tapOn: "Yayını başlat"
+- tapOn: "Yayını Başlat"
 - tapOn: "Yayına gir"
-- extendedWaitUntil: { visible: "İyi", timeout: 60000 }
+- extendedWaitUntil: { visible: "Bağlantı Aktif", timeout: 60000 }
 - tapOn: "Konuş"
 - extendedWaitUntil: { visible: "Konuşmayı bitir", timeout: 15000 }
 - takeScreenshot: uye-konusuyor
-- tapOn: "Görsel"
+- tapOn: "Görsel Seç"
 - extendedWaitUntil: { visible: "Camiler", timeout: 10000 }
 - tapOn: "Camiler"
 - tapOn: "Gece camisi"

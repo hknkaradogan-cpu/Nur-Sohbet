@@ -1,6 +1,7 @@
 appId: com.nursohbet.studyo
 ---
-- tapOn: "Uygulama müziği"
+- tapOn: "Müzik seç ve listeyi aç"
+- tapOn: "Arşiv"
 - tapOn: "Telefondan ekle"
 - tapOn: "Dosyaları seç"
 - extendedWaitUntil: { visible: "Show roots", timeout: 20000 }

@@ -1,0 +1,5 @@
+appId: ${APP}
+---
+- extendedWaitUntil: { visible: "Bağlantı Koptu", timeout: 30000 }
+- assertVisible: "Konuş"
+- takeScreenshot: konsol-koptu

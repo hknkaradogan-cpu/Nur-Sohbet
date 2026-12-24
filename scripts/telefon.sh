@@ -3,31 +3,40 @@
 set -uo pipefail; export PATH="$PATH:$HOME/.maestro/bin"; mkdir -p kanit; F=0
 sql() { psql "$DB_URL" -Atc "$1"; }
 shot() { adb exec-out screencap -p > "kanit/$1.png"; }
-ak() { echo; echo "== $1"; maestro test -e PW="$TEST_PW" "tests/telefon/$1.yaml" || { F=1; echo "KALDI: $1"; shot "HATA-$1"; }; }
+ak() { echo; echo "== $1"; maestro test -e PW="$TEST_PW" -e APP="${APP:-}" -e MOD="${MOD:-}" -e N="${N:-}" "tests/telefon/$1.yaml" || { F=1; echo "KALDI: $1"; shot "HATA-$1"; }; }
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; sleep 45
 adb shell input keyevent KEYCODE_HOME; sleep 5
-KUL=1; YON=1; case "${TARAF:-}" in user) YON=;; admin|konsol) KUL=;; esac # TARAF=user, admin ya da konsol: yalnızca o bölüm
+KUL=1; YON=1; case "${TARAF:-}" in user|konsolu) YON=;; admin|konsol) KUL=;; esac # TARAF=user, admin: o uygulama; konsol, konsolu: ses mikseri yönetici ve kullanıcı uygulamasında
 [ -z "$KUL" ] || adb install -r user.apk || exit 1; [ -z "$YON" ] || adb install -r admin.apk || exit 1
-for p in com.nursohbet.app com.nursohbet.studyo; do adb shell pm grant $p android.permission.POST_NOTIFICATIONS; adb shell pm grant $p android.permission.RECORD_AUDIO; done
+for p in com.nursohbet.app com.nursohbet.studyo; do adb shell pm grant $p android.permission.POST_NOTIFICATIONS; adb shell pm grant $p android.permission.RECORD_AUDIO; adb shell dumpsys deviceidle whitelist +$p >/dev/null; done
 ffmpeg -y -loglevel error -f lavfi -i sine=frequency=500:duration=300 -af volume=8dB -b:a 64k Telefon_Ilahisi.mp3; adb push Telefon_Ilahisi.mp3 /sdcard/Download/ >/dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1; sleep 3
 adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; sleep 8; echo "tuş çubuğu: $(adb shell dumpsys window | tr -d "\r" | grep -m1 -oE "type=navigationBars frame=[^ ]*") kip $(adb shell settings get secure navigation_mode)" # üç tuşlu gezinme: alt boşluklar da sınansın
 adb logcat -c
 sql "insert into radio_tracks(title,artist,category,path,duration_ms,rights_confirmed,shared) select n||'. '||t,'Mişari Raşid el-Afâsî','kuran','https://cdn.mp3quran.net/audio/mishary-alafasy/r1/'||lpad(n::text,3,'0')||'.mp3',ms,true,true from (values (1,'Fâtiha',45000),(112,'İhlâs',21000)) v(n,t,ms) on conflict do nothing" >/dev/null
-olc() { node --experimental-strip-types scripts/e2e.ts olc "$1" || F=1; }
-if [ "${TARAF:-}" = konsol ]; then # yayın stüdyosunun sekiz denemesi: dinleyicinin duyduğu ses ölçülür
-ak yonetici; sleep 18; olc muzik; sleep 8; olc mik-kapali # bu derlemede mikrofon açılırsa hep konuşma duyar
-ak konus; sleep 18; olc konusurken; ak sus; sleep 20; olc konusma-bitti
-ak ortam; sleep 18; olc ortam; ak acil; sleep 18; olc acil
-ak profil; ak gorsel; adb shell content query --uri content://media/external/audio/media --projection _display_name:duration:relative_path:_size | grep -a "Nur Dini" || { echo "KALDI: kayıt dosyası"; F=1; }
-ak konus; adb shell svc wifi disable; adb shell svc data disable; ak koptu; adb shell svc wifi enable; adb shell svc data enable; ak geldi; sleep 20; olc baglanti-geldi
+if [[ "${TARAF:-}" == konsol* ]]; then # ses mikseri: iki uygulamada da aynı denemeler, dinleyicinin duyduğu ses ölçülür. Bu derlemede mikrofon 7 sn konuşma, 7 sn sessizlik duyar.
+adb install -r test.ses.apk && adb install -r test.yasak.apk || exit 1
+if [ "$TARAF" = konsol ]; then APP=com.nursohbet.studyo; ak yonetici; SLUG=nur-fm; else APP=com.nursohbet.app; ak k-uye; SLUG=$(sql "select slug from radio_channels where owner_id is not null"); fi; echo "kanal: $SLUG"
+olc() { node --experimental-strip-types scripts/e2e.ts olc "$1" "$SLUG" "${2:-500}" || F=1; }; one() { adb shell monkey -p $APP -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3; }; ses() { adb shell am start -n "$1/test.ses.Ses" >/dev/null; }
+ak k-devral; sleep 14; olc devral
+ak k-muzik; sleep 40; olc muzik; olc mik-kapali
+ak k-konus; sleep 46; olc akilli; ak k-sus; sleep 40; olc konusma-bitti
+MOD=Elle; ak k-mod; ak k-konus; sleep 42; olc elle; ak k-sus; MOD=Akıllı; ak k-mod
+ses test.ses; sleep 42; shot baska-uygulama; olc odak; adb shell am force-stop test.ses; one; ak k-odak
+ak k-uygulama; adb logcat -c; ses test.ses; sleep 42; olc uygulama 900; adb shell cmd media_session volume --stream 3 --set 1 >/dev/null; sleep 40; olc uygulama-kisik 900; adb shell cmd media_session volume --stream 3 --set 10 >/dev/null
+one; ak k-konus; sleep 46; olc uygulama-konus 900; ak k-sus; adb logcat -d -s nur-sinama | tail -3; adb logcat -d -s nur-sinama | grep -q DURDU && { F=1; echo "KALDI: çalan uygulama duraklatıldı"; }
+adb shell am force-stop test.ses; ses test.yasak; sleep 14; one; ak k-izinsiz; adb shell am force-stop test.yasak
+ak k-duzey; ak bitir; adb shell am force-stop $APP; sleep 2; ak k-ac; ak k-kaldi; ak k-muzik; ak k-basla; sleep 40; olc kalici; ak k-profil
+ak k-ortam; sleep 40; olc ortam; ak k-acil; sleep 40; olc acil
+ak k-gorsel; adb shell content query --uri content://media/external/audio/media --projection _display_name:duration:relative_path:_size | grep -a "Nur Dini" || { echo "KALDI: kayıt dosyası"; F=1; }
+ak k-konus; adb shell svc wifi disable; adb shell svc data disable; ak k-koptu; adb shell svc wifi enable; adb shell svc data enable; ak k-geldi; sleep 40; olc baglanti-geldi
 A=$(sql 'select coalesce(max(seq),0) from radio_segments'); adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_SLEEP; sleep 45; B=$(sql 'select coalesce(max(seq),0) from radio_segments'); echo "ekran kapalıyken yayın: $A -> $B"; [ $((B-A)) -ge 8 ] || { F=1; echo "KALDI: ekran kapalıyken yayın"; }
-adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell monkey -p com.nursohbet.studyo -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 4; ak bitir
-i=0; for e in "1080x1920 480" "1080x2400 440" "1440x3200 600" "1600x2560 320"; do i=$((i+1)); set -- $e; adb shell wm size $1; adb shell wm density $2; sleep 3; ak konsolac; shot "ekran-$i-dik"; adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3; shot "ekran-$i-yatay"; adb shell settings put system user_rotation 0; sleep 2; done; adb shell wm size reset; adb shell wm density reset
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; one; ak bitir
+i=0; for e in "1080x1920 480" "1080x2400 440" "1440x3200 600" "1600x2560 320"; do i=$((i+1)); set -- $e; adb shell wm size $1; adb shell wm density $2; sleep 3; ak k-ac; N=$i; ak k-ekran; done; adb shell wm size reset; adb shell wm density reset
 echo; node --experimental-strip-types scripts/e2e.ts olc-karar || F=1
-adb logcat -d | grep -E 'AndroidRuntime|ReactNativeJS|FATAL|ANR in|nur-|MediaCodec.*rror|AudioRecord' | tail -120 > kanit/logcat.txt; cp /tmp/olc.json kanit/ 2>/dev/null; cp ./*.png kanit/ 2>/dev/null; find "$HOME/.maestro/tests" -name '*.png' -exec cp {} kanit/ \; 2>/dev/null
+adb logcat -d | grep -E 'AndroidRuntime|ReactNativeJS|FATAL|ANR in|nur-|MediaCodec.*rror|AudioRecord|MediaProjection' | tail -160 > kanit/logcat.txt; cp /tmp/olc.json kanit/ 2>/dev/null; cp ./*.png kanit/ 2>/dev/null; find "$HOME/.maestro/tests" -name '*.png' -exec cp {} kanit/ \; 2>/dev/null
 echo "SONUC: $F"; exit $F; fi
 if [ -n "$YON" ]; then
-ak yonetici; shot 1-yonetici-yayin; sleep 12
+APP=com.nursohbet.studyo; ak yonetici; ak k-muzik; ak k-basla; shot 1-yonetici-yayin; sleep 12
 A=$(sql 'select coalesce(max(seq),0) from radio_segments'); adb shell input keyevent KEYCODE_HOME; sleep 40; B=$(sql 'select coalesce(max(seq),0) from radio_segments'); echo "arka planda mikrofon: $A -> $B"; [ $((B-A)) -ge 7 ] || { F=1; echo "KALDI: arka plan mikrofon"; }
 node --experimental-strip-types scripts/e2e.ts ses || F=1
 adb shell monkey -p com.nursohbet.studyo -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3

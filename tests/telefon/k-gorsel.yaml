@@ -1,24 +1,19 @@
-appId: com.nursohbet.studyo
+appId: ${APP}
 ---
-- tapOn: "Görsel"
+- tapOn: "Görsel Seç"
 - extendedWaitUntil: { visible: "Rahlede Kur'an", timeout: 10000 }
 - takeScreenshot: konsol-galeri
 - tapOn: "Rahlede Kur'an"
 - tapOn: "Yayında göster"
 - extendedWaitUntil: { visible: "Görsel dinleyenlerin ekranında.", timeout: 15000 }
-- tapOn: "Yatay tam ekran"
-- extendedWaitUntil: { visible: "Ekranı dik yap", timeout: 10000 }
-- takeScreenshot: konsol-yatay
-- tapOn: "Konuş"
-- extendedWaitUntil: { visible: "Konuşmayı bitir", timeout: 10000 }
-- takeScreenshot: konsol-yatay-konus
-- tapOn: "Konuşmayı bitir"
-- tapOn: "Kayıt paneli"
+- tapOn: "Hediye"
+- tapOn: "Gül gönder"
+- extendedWaitUntil: { visible: "Gül gönderildi.*", timeout: 15000 }
+- tapOn: "Kayıt"
 - tapOn: "Kaydı başlat"
 - extendedWaitUntil: { visible: "Kaydı durdur", timeout: 10000 }
 - extendedWaitUntil: { visible: "00:0[0-9]:([1-5][0-9]|0[4-9])", timeout: 15000 }
-- takeScreenshot: konsol-yatay-kayit
+- takeScreenshot: konsol-kayit
 - tapOn: "Kaydı durdur"
 - extendedWaitUntil: { visible: "Kayıt telefonuna kondu.*", timeout: 20000 }
-- tapOn: "Ekranı dik yap"
-- extendedWaitUntil: { visible: "Yatay tam ekran", timeout: 10000 }
+- tapOn: { text: "Kapat", index: 1 }

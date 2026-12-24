@@ -17,7 +17,7 @@ const VU = ({ v }: { v: number }) => <Row gap={3}>{Array.from({ length: 28 }, (_
 const Buyuk = ({ n, t, s, on }: { n: IconName; t: string; s: string; on: () => void }) => <Pressable accessibilityRole="button" accessibilityLabel={t} onPress={on} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: '#a9853f', backgroundColor: pressed ? '#223668' : '#17284f' })}><View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c.gold, alignItems: 'center', justifyContent: 'center' }}><Icon n={n} s={25} k={c.ink} /></View><View style={{ flex: 1 }}><T w={700} s={17}>{t}</T><Mut>{s}</Mut></View></Pressable>;
 type Istek = { id: number; author_name: string; body: string; created_at: string };
 
-type MasaP = { ch: Channel; ust?: React.ReactNode; back?: () => void; staff: boolean; arsivAc?: () => void; sag?: React.ReactNode };
+type MasaP = { ch: Channel; ust?: React.ReactNode; back?: () => void; staff: boolean; arsivAc?: () => void; sag?: React.ReactNode; profil?: () => void };
 /** Yayın masası. Telefonda yayın stüdyosu (ses mikseri), bilgisayarda sade masa açılır. */
 export const Masa = (p: MasaP) => (destek ? <Konsol {...p} /> : <SadeMasa {...p} />);
 /** Sade masa: dosyadan çal, hazır Kur'an, YouTube, istekler. */

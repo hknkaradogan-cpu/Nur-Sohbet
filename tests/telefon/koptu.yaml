@@ -1,5 +1,0 @@
-appId: com.nursohbet.studyo
----
-- extendedWaitUntil: { visible: "Koptu", timeout: 30000 }
-- assertVisible: "Mikrofon kapalı"
-- takeScreenshot: konsol-koptu

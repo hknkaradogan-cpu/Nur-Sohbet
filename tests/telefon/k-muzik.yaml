@@ -1,0 +1,16 @@
+appId: ${APP}
+---
+- tapOn: "Müzik seç ve listeyi aç"
+- tapOn: "Telefonum"
+- tapOn: "Dosyaları seç"
+- extendedWaitUntil: { visible: "Show roots", timeout: 20000 }
+- runFlow:
+    when: { notVisible: "Telefon_Ilahisi.*" }
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "Downloads"
+- extendedWaitUntil: { visible: "Telefon_Ilahisi.*", timeout: 20000 }
+- tapOn: "Telefon_Ilahisi.*"
+- extendedWaitUntil: { visible: "Telefon Ilahisi", timeout: 30000 }
+- extendedWaitUntil: { visible: "Müziği duraklat", timeout: 30000 }
+- takeScreenshot: konsol-caliyor

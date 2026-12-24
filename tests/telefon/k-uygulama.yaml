@@ -1,0 +1,13 @@
+appId: ${APP}
+---
+- tapOn: "Müzik seç ve listeyi aç"
+- tapOn: "Diğer uygulama"
+- extendedWaitUntil: { visible: "Sesi yayına al", timeout: 10000 }
+- takeScreenshot: konsol-uygulama-onay
+- tapOn: "Sesi yayına al"
+- extendedWaitUntil: { visible: "Start now|Start|Share screen|Start recording|Start casting", timeout: 15000 }
+- takeScreenshot: android-onay
+- tapOn: "Start now|Start|Share screen|Start recording|Start casting"
+- extendedWaitUntil: { visible: "Hazır\\. Şimdi müzik.*|Ses geliyor.*", timeout: 20000 }
+- takeScreenshot: konsol-uygulama
+- tapOn: { text: "Kapat", index: 1 }

@@ -12,9 +12,9 @@ appId: com.nursohbet.studyo
 - extendedWaitUntil: { visible: "Yayına başla", timeout: 20000 }
 - takeScreenshot: y-yenikanal2
 - tapOn: "Yayına başla"
-- extendedWaitUntil: { visible: "Yayını başlat", timeout: 30000 }
+- extendedWaitUntil: { visible: "Yayını Başlat", timeout: 30000 }
 - takeScreenshot: y-yenikanal-konsol
-- tapOn: "Yayını başlat"
+- tapOn: "Yayını Başlat"
 - extendedWaitUntil: { visible: "Yonetici Kanalim yayını", timeout: 10000 }
 - tapOn: "Yayına gir"
-- extendedWaitUntil: { visible: "İyi", timeout: 60000 }
+- extendedWaitUntil: { visible: "Bağlantı Aktif", timeout: 60000 }

@@ -1,3 +1,4 @@
+import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useSyncExternalStore } from 'react';
 import { ScrollView } from 'react-native';
 import { onAir, refresh, useRadio, type Channel } from '../shared/radio';
@@ -16,8 +17,8 @@ export function useKanal() {
 }
 export const KanalSec = ({ list, ch }: { list: Channel[]; ch: Channel | null }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>{list.map((x) => <Pill key={x.id} title={x.name} on={x.id === ch?.id} dot={onAir(x)} onPress={() => setKanal(x.id)} />)}</ScrollView>;
 export function YayinScreen() {
-  const { list, ch, loaded, failed } = useKanal();
+  const { list, ch, loaded, failed } = useKanal(); const nav = useNavigation<{ navigate: (n: string) => void }>();
   if (!loaded) return <Screen title="Yayın masası"><Loading /></Screen>;
   if (!ch) return <Screen title="Yayın masası"><Empty icon="broadcast" title={failed ? 'Sunucuya ulaşılamadı' : 'Yayın yetkin olan kanal yok'} sub={failed ? undefined : 'Baş yöneticiden sana kanal atamasını iste.'} /></Screen>;
-  return <Masa key={ch.id} ch={ch} staff sag={<Zil />} ust={<KanalSec list={list} ch={ch} />} />;
+  return <Masa key={ch.id} ch={ch} staff sag={<Zil />} ust={<KanalSec list={list} ch={ch} />} profil={() => nav.navigate('Yönetim')} />;
 }

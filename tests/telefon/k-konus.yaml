@@ -1,0 +1,4 @@
+appId: ${APP}
+---
+- tapOn: "Konuş"
+- extendedWaitUntil: { visible: "Konuşmayı bitir", timeout: 15000 }

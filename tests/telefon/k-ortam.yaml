@@ -1,0 +1,11 @@
+appId: ${APP}
+---
+- scrollUntilVisible: { element: "Ses Kontrol Paneli, ayrıntılı ayarlar" }
+- tapOn: "Ses Kontrol Paneli, ayrıntılı ayarlar"
+- scrollUntilVisible: { element: "Ortam sesi", timeout: 40000 }
+- tapOn: "Ortam sesi"
+- extendedWaitUntil: { visible: "Çevrendeki sesler.*", timeout: 10000 }
+- takeScreenshot: konsol-ortam-onay
+- tapOn: "ORTAMI A[ÇC]"
+- tapOn: { text: "Kapat", index: 1 }
+- extendedWaitUntil: { visible: "Yayına giden: .*Ortam.*", timeout: 15000 }

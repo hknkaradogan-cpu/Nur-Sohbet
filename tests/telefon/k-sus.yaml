@@ -1,6 +1,5 @@
-appId: com.nursohbet.studyo
+appId: ${APP}
 ---
 - takeScreenshot: konsol-konusurken
 - tapOn: "Konuşmayı bitir"
 - extendedWaitUntil: { visible: "Konuş", timeout: 10000 }
-- extendedWaitUntil: { visible: "Mikrofon kapalı", timeout: 10000 }

@@ -216,3 +216,6 @@ select jsonb_array_length(public.kanallar()) liste_suresi; select length(public.
 \timing off
 select t.ok((select count(*)=0 from pg_tables where schemaname='public' and not rowsecurity),'tüm tablolarda RLS açık');
 select count(*) tablo from pg_tables where schemaname='public';
+-- 1.5.0: ücretsiz hediye yalnızca listeden gönderilir
+select t.fails(format('select public.radio_send(%L,%L,%L)',:'nur','100 TL','hediye'),'radio_messages_kind_check'); select public.radio_send(:'nur','Gül 🌹','hediye') as hd \gset
+select t.ok((select kind='hediye' from public.radio_messages where id=:hd),'hediye sohbete düştü'); select public.radio_moderate(:hd,'delete'); select t.ok((select body='' and is_deleted from public.radio_messages where id=:hd),'hediye silinebiliyor');

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { db, q } from './api';
 export type Msg = { id: number; channel_id: string; user_id: string | null; author_name: string; kind: string; body: string; is_deleted: boolean; on_air: boolean; created_at: string };
-export const KIND: Record<string, string> = { mesaj: '', selam: 'Selam', soru: 'Soru', konu: 'Konu önerisi' };
+export const KIND: Record<string, string> = { mesaj: '', selam: 'Selam', soru: 'Soru', konu: 'Konu önerisi', hediye: 'Hediye' };
 /** channel: tek kanal; ekip için kanal listesi ya da '*' (bütün kanallar). */
 export function useChat(channel: string | string[] | null) {
   const all = channel === '*'; const many = Array.isArray(channel) || all; const key = Array.isArray(channel) ? channel.join(',') : channel;

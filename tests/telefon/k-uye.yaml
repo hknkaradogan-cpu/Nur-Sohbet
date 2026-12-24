@@ -1,0 +1,25 @@
+appId: com.nursohbet.app
+---
+- launchApp: { clearState: true, permissions: { all: allow } }
+- extendedWaitUntil: { visible: "Zaten üyeyim, giriş yap", timeout: 60000 }
+- tapOn: "Zaten üyeyim, giriş yap"
+- tapOn: "E-posta"
+- inputText: "ali@test.dev"
+- tapOn: "Şifre"
+- inputText: ${PW}
+- hideKeyboard
+- tapOn: "Giriş yap"
+- extendedWaitUntil: { visible: "Sohbet", timeout: 40000 }
+- tapOn: "Sohbet"
+- extendedWaitUntil: { visible: "Kanalımı kur", timeout: 40000 }
+- tapOn: "Kanalımı kur"
+- tapOn: "Kanal adı"
+- inputText: "Ali Gonul Kanali"
+- hideKeyboard
+- scrollUntilVisible: { element: "Kanalı kur" }
+- tapOn: "Kanalı kur"
+- extendedWaitUntil: { visible: "Yayın yap", timeout: 30000 }
+- tapOn: "Yayın yap"
+- extendedWaitUntil: { visible: "Yayını Başlat", timeout: 20000 }
+- extendedWaitUntil: { visible: "Ekranı dik yap", timeout: 15000 }
+- takeScreenshot: konsol-yatay-ilk

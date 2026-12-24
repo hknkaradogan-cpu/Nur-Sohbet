@@ -1,0 +1,9 @@
+appId: ${APP}
+---
+- tapOn: "Yayını Başlat"
+- extendedWaitUntil: { visible: "Yayına gir", timeout: 10000 }
+- takeScreenshot: konsol-basla
+- tapOn: "Yayına gir"
+- extendedWaitUntil: { visible: "Yayını Durdur", timeout: 60000 }
+- extendedWaitUntil: { visible: "Bağlantı Aktif", timeout: 40000 }
+- takeScreenshot: konsol-yayinda

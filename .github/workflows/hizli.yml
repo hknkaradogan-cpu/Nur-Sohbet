@@ -8,8 +8,8 @@ jobs:
   sunucu-ve-telefon:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    strategy: { fail-fast: false, matrix: { taraf: [user, admin, konsol] } }
-    env: { DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', TARAF: '${{ matrix.taraf }}', UYG: "${{ matrix.taraf == 'konsol' && 'admin' || matrix.taraf }}" }
+    strategy: { fail-fast: false, matrix: { taraf: [user, admin, konsol, konsolu] } }
+    env: { DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', TARAF: '${{ matrix.taraf }}', UYG: "${{ matrix.taraf == 'konsol' && 'admin' || matrix.taraf == 'konsolu' && 'user' || matrix.taraf }}" }
     steps:
       - uses: actions/checkout@v4
       - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/share/powershell /opt/hostedtoolcache/CodeQL; df -h / | tail -1
@@ -36,17 +36,19 @@ jobs:
         with: { path: '~/.gradle/caches', key: 'gradle-sinama-${{ hashFiles(''package-lock.json'') }}', restore-keys: 'gradle-' }
       - uses: actions/cache/restore@v4
         id: apk
-        with: { path: '*.apk', key: 'hizli-apk-${{ env.UYG }}${{ matrix.taraf == ''konsol'' && ''-mik'' || '''' }}-${{ hashFiles(''src/**'', ''modules/**'', ''assets/**'', ''package-lock.json'', ''app.config.ts'', ''scripts/yama.mjs'') }}' }
+        with: { path: '*.apk', key: 'hizli-apk-${{ env.UYG }}${{ startsWith(matrix.taraf, ''konsol'') && ''-mik2'' || '''' }}-${{ hashFiles(''src/**'', ''modules/**'', ''assets/**'', ''package-lock.json'', ''app.config.ts'', ''scripts/yama.mjs'') }}' }
       - name: Sınama APK'ları
         if: steps.apk.outputs.cache-hit != 'true'
         env: { TEST_BUILD: '1', EXPO_PUBLIC_SUPABASE_URL: 'http://10.0.2.2:54321' }
         run: |
-          export EXPO_PUBLIC_SUPABASE_KEY="$ANON_KEY"; [ "$TARAF" != konsol ] || node scripts/sinama-mik.mjs
+          export EXPO_PUBLIC_SUPABASE_KEY="$ANON_KEY"; [[ "$TARAF" != konsol* ]] || node scripts/sinama-mik.mjs
           for v in $UYG; do export APP_VARIANT=$v EXPO_PUBLIC_VARIANT=$v; npx expo prebuild --clean --platform android --no-install >/dev/null
             (cd android && ./gradlew assembleRelease --no-daemon -q -PreactNativeArchitectures=x86_64) && cp android/app/build/outputs/apk/release/app-release.apk $v.apk || exit 1; done; rm -rf android; df -h / | tail -1
       - uses: actions/cache/save@v4
         if: steps.apk.outputs.cache-hit != 'true'
         with: { path: '*.apk', key: '${{ steps.apk.outputs.cache-primary-key }}' }
+      - if: startsWith(matrix.taraf, 'konsol')
+        run: bash tests/ses-calan/yap.sh "$PWD"
       - run: curl -fsSL https://get.maestro.mobile.dev | bash >/dev/null && echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Telefon
         uses: reactivecircus/android-emulator-runner@v2

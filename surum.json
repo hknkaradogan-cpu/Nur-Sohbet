@@ -1,13 +1,13 @@
 {
   "user": {
-    "version": "1.4.0",
-    "code": 7,
+    "version": "1.5.0",
+    "code": 8,
     "min": 1,
-    "url": "https://hknkaradogan-cpu.github.io/Nur-Sohbet/indir/nur-sohbet-7.apk",
-    "notes": "Yayın stüdyosu geldi: müzik, mikrofon, uyarı, ortam ve efekt için ayrı ses kanalları, konuşunca kısılan müzik, görsel galerisi ve kayıt. Yeni adımız Nur Dini Sohbet."
+    "url": "",
+    "notes": "Yeni yayın konsolu: konuşunca kendiliğinden kısılan müzik, üç hazır ses profili, telefondaki müzik uygulamasını yayına alma. Başka uygulama açılınca yayındaki müzik artık durmuyor."
   },
   "admin": {
-    "version": "1.4.0",
-    "code": 7
+    "version": "1.5.0",
+    "code": 8
   }
 }

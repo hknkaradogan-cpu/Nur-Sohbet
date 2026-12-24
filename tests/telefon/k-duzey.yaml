@@ -1,0 +1,11 @@
+appId: ${APP}
+---
+- scrollUntilVisible: { element: "Müzik sesi" }
+- tapOn: { text: "Müzik sesi", point: "50%,50%" }
+- scrollUntilVisible: { element: "Ses Profilleri" }
+- tapOn: "Ses Profilleri"
+- extendedWaitUntil: { visible: "Müzik %50, konuşurken %20", timeout: 8000 }
+- assertVisible: "Müzik %80, konuşurken %15"
+- assertVisible: "Müzik %100, konuşurken %20"
+- takeScreenshot: konsol-profiller
+- tapOn: { text: "Kapat", index: 1 }

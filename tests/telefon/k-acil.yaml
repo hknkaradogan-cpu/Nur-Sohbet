@@ -1,0 +1,5 @@
+appId: ${APP}
+---
+- tapOn: "Acil sessiz"
+- extendedWaitUntil: { visible: "Yayına giden: Müzik", timeout: 8000 }
+- takeScreenshot: konsol-acil

@@ -225,7 +225,7 @@ object Motor {
     p.addListener(object : Player.Listener {
       override fun onEvents(player: Player, events: Player.Events) { yukleniyor = p.playWhenReady && p.playbackState == Player.STATE_BUFFERING }
       override fun onIsPlayingChanged(isPlaying: Boolean) { caliyor = isPlaying; bildir("parca", mapOf("durum" to if (isPlaying) "caliyor" else if (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING) "yukleniyor" else "durdu")); MikserServisi.tazele(ctx) }
-      override fun onPlaybackStateChanged(playbackState: Int) { if (playbackState == Player.STATE_ENDED) bildir("parca", mapOf("durum" to "bitti")) else if (playbackState == Player.STATE_BUFFERING) bildir("parca", mapOf("durum" to "yukleniyor")) }
+      override fun onPlaybackStateChanged(playbackState: Int) { if (playbackState == Player.STATE_ENDED) bildir("parca", mapOf("durum" to "bitti")) else if (playbackState == Player.STATE_BUFFERING && p.playWhenReady) bildir("parca", mapOf("durum" to "yukleniyor")) }
       override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) { while (p.currentMediaItemIndex > 0) p.removeMediaItem(0); bildir("parca", mapOf("durum" to "gecti", "kimlik" to mediaItem?.mediaId)) } }
       override fun onPlayerError(error: PlaybackException) { bildir("parca", mapOf("durum" to "hata", "mesaj" to (error.message ?: error.errorCodeName), "kimlik" to p.currentMediaItem?.mediaId)) }
     })

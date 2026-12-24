@@ -1,26 +1,26 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Application from 'expo-application';
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import * as IntentLauncher from 'expo-intent-launcher';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { AppState, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { db, hata, q, rpc } from '../api';
 import { useAuth } from '../auth';
 import { Avatar } from '../avatar';
 import { KIND, type Msg } from '../chat';
 import { fileUrl } from '../config';
+import type { IconName } from '../icons';
 import { trackTitle } from '../queue';
+import { guncellemeBak, myVersion } from '../update';
 import { useLoad } from '../useLoad';
 import { ago, Between, Btn, c, Empty, Field, H, Icon, IconBtn, Loading, mmss, Mut, Pill, Row, Sheet, T, Toggle, useToast } from '../ui';
 import type { Track } from '../yayin/Arsiv';
 import { GORSEL_KAT, GORSELLER, gorselKaynak, Resim } from './gorseller';
 import * as M from './motor';
-import { Cizgi, Surgu, useDurum, useOlcu } from './parcalar';
-import { EFEKTLER, type Kalite, type KayitKalite, type Parca, PROFILLER } from './tur';
+import { AlgiCubugu, Olcer, R, Surgu, useDurum, useOlcu } from './parcalar';
+import { EFEKTLER, type KanalAd, type Kalite, type KayitKalite, type Parca, PROFILLER, type ProfilAd, SURE, VARSAYILAN } from './tur';
 
 // ---- Parça yardımcıları ----------------------------------------------------
 export const parcadan = (t: Pick<Track, 'id' | 'title' | 'artist' | 'path' | 'duration_ms'>): Parca => ({ k: t.id, trackId: t.id, ad: t.title, alt: t.artist, uri: fileUrl('radio-library', t.path), ms: t.duration_ms });
@@ -55,19 +55,30 @@ export function FavoriSheet({ open, onClose, ekle }: P & { ekle: Ekle }) {
 }
 const Satir = ({ p, ekle }: { p: Parca; ekle: Ekle }) => { const toast = useToast(); return <Between style={{ borderBottomWidth: 1, borderColor: '#22325c', paddingBottom: 6, gap: 6 }}><Yildiz p={p} /><View style={{ flex: 1 }}><T w={600} numberOfLines={1}>{p.ad}</T>{p.alt ? <Mut numberOfLines={1}>{p.alt}</Mut> : null}</View><Btn small icon="play" title="Çal" onPress={async () => { await ekle([p], 'simdi'); }} /><IconBtn n="list-plus" label={`${p.ad}, sıraya ekle`} onPress={() => { void ekle([p], 'sona').then(() => toast('Sıraya eklendi.')); }} /></Between>; };
 
-/** Çalma listesi: sıradakiler, ilerleme, tekrar. */
-export function ListeSheet({ open, onClose, birak }: P & { birak: (ids: string[], tekrar: boolean) => Promise<void> }) {
+export type Kaynak = 'tel' | 'uyg' | 'arsiv' | 'kuran' | 'fav' | 'yt';
+const KAYNAK: { p: Kaynak; t: string; n: IconName }[] = [{ p: 'tel', t: 'Telefonum', n: 'folder' }, { p: 'uyg', t: 'Diğer uygulama', n: 'device-mobile' }, { p: 'arsiv', t: 'Arşiv', n: 'music-notes' }, { p: 'kuran', t: "Kur'an listesi", n: 'mosque' }, { p: 'fav', t: 'Favorilerim', n: 'star' }, { p: 'yt', t: 'YouTube', n: 'youtube-logo' }];
+/** Müzik: kaynak seçimi, çalan parça, sıradakiler. */
+export function MuzikSheet({ open, onClose, sec, oynat, birak }: P & { sec: (k: Kaynak) => void; oynat: () => void; birak: (ids: string[], tekrar: boolean) => Promise<void> }) {
   const d = useDurum(); const p = d.liste[d.sira]; const sunucu = d.liste.length > 0 && d.liste.every((x) => x.trackId);
-  return <Sheet open={open} onClose={onClose} title="Çalma listesi">{!d.liste.length ? <Empty icon="queue" title="Liste boş" sub="Ses kaynağından ilahi ya da sure seç." /> : <>
-    {p ? <View style={{ gap: 8 }}><T w={700} s={17}>{p.ad}</T>{p.alt ? <Mut>{p.alt}</Mut> : null}<Ilerleme /><Oynatici s={30} /></View> : null}
+  return <Sheet open={open} onClose={onClose} title="Müzik"><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>{KAYNAK.filter((x) => x.p !== 'uyg' || Platform.OS === 'android').map((x) => <Pressable key={x.p} accessibilityRole="button" accessibilityLabel={x.t} onPress={() => sec(x.p)} style={({ pressed }) => ({ width: '31%', height: 72, borderRadius: 13, borderWidth: 1, borderColor: '#4a74d6', backgroundColor: pressed ? '#1d3372' : '#11224f', alignItems: 'center', justifyContent: 'center', gap: 5 })}><Icon n={x.n} s={25} k={R.altin} /><T w={600} s={13} numberOfLines={1}>{x.t}</T></Pressable>)}</View>
+    {!d.liste.length ? <Mut>Çalmak istediğin müziği yukarıdan seç. Yayına girmeden önce de dinleyebilirsin.</Mut> : <>
+    {p ? <View style={{ gap: 8 }}><T w={700} s={17}>{p.ad}</T>{p.alt ? <Mut>{p.alt}</Mut> : null}<Ilerleme /><Oynatici s={30} oynat={oynat} /></View> : null}
     <Toggle title="Bitince baştan çal" value={d.tekrar} onChange={M.tekrarla} />
     {sunucu ? <Btn small kind="line" icon="moon" title="Telefon kapalıyken de çalsın" onPress={() => birak(d.liste.map((x) => x.trackId!), d.tekrar)} /> : null}
     <Between><H s={16}>Sıradakiler</H><Btn small kind="text" title="Listeyi temizle" onPress={M.listeTemizle} /></Between>
     {d.liste.slice(0, 200).map((x, i) => <Row key={x.k} gap={4} style={{ minHeight: 48, backgroundColor: i === d.sira ? '#1d2f5a' : 'transparent', borderRadius: 10, paddingLeft: 4 }}><Yildiz p={x} /><Pressable accessibilityRole="button" accessibilityLabel={`${x.ad} çal`} onPress={() => M.parcaCal(i)} style={{ flex: 1, paddingVertical: 6 }}><T w={i === d.sira ? 700 : 500} numberOfLines={1}>{x.ad}</T></Pressable>{x.ms ? <Mut>{mmss(x.ms)}</Mut> : null}<IconBtn n="x" s={16} k={c.mut} label={`${x.ad}, listeden çıkar`} onPress={() => M.listeCikar(x.k)} /></Row>)}</>}</Sheet>;
 }
+/** Telefondaki başka bir uygulamanın sesini yayına alma. */
+export function UygulamaSheet({ open, onClose, hazirla }: P & { hazirla: () => Promise<void> }) {
+  const d = useDurum(); const toast = useToast(); const u = useOlcu((o) => o.uyg); const var_ = M.uygulamaDestek();
+  return <Sheet open={open} onClose={onClose} title="Diğer uygulamanın sesi">{!var_ ? <Mut>Bu özellik için telefonda Android 10 ya da daha yenisi gerekir.</Mut> : d.uygulama ? <>
+      <Row><Icon n={u === 'geliyor' ? 'check-circle' : u === 'izinsiz' ? 'warning-circle' : 'music-notes'} s={26} k={u === 'geliyor' ? R.yesil : u === 'izinsiz' ? '#ff8f8f' : R.altin} /><T w={700} style={{ flex: 1 }}>{u === 'geliyor' ? 'Ses geliyor, yayına karışıyor.' : u === 'izinsiz' ? 'Çalan uygulama sesini paylaşmaya izin vermiyor. Dinleyici onu duymaz.' : 'Hazır. Şimdi müzik uygulamanda bir şey çal.'}</T></Row><Olcer o="m" h={16} n={22} />
+      <Mut>Düzeyini konsoldaki Müzik kaydırıcısından ayarla. Konuşunca bu ses de kısılır.</Mut>{!d.kulaklik ? <Mut>Kulaklık takılı değil: mikrofon açılınca telefonun hoparlörü kısılır, yayına giden müzik aynı kalır.</Mut> : null}<Btn kind="line" icon="stop" title="Uygulama sesini kapat" onPress={async () => { await M.uygulamaKapat(); onClose(); }} /></> :
+    <><T>Telefonunda çalan bir müzik uygulamasının sesini yayına karıştırır. O uygulama kapanmaz, müzik duraklamaz.</T><Btn icon="device-mobile" title="Sesi yayına al" onPress={async () => { await hazirla(); await M.uygulamaAc(); toast('Hazır. Müzik uygulamanda bir şey çal.'); }} /><Mut>Android her seferinde onay sorar. Ekranın görülmez ve kaydedilmez, yalnızca ses alınır.</Mut><Mut>Her uygulama sesini paylaşmaz. Paylaşmıyorsa burada yazar ve dinleyici o sesi duymaz. Ekran kilitlenince Android bu sesi kesebilir; uzun yayında müziği kendi listenden çal.</Mut></>}</Sheet>;
+}
 export function Ilerleme() { const kn = useOlcu((o) => Math.floor(o.konum / 1000)); const sr = useOlcu((o) => Math.floor(o.sure / 1000)); const [g, setG] = useState(1);
   return <View style={{ gap: 3 }}><Pressable accessibilityLabel="Parçada ilerle" onLayout={(e) => setG(e.nativeEvent.layout.width)} onPress={(e) => sr && M.git((e.nativeEvent.locationX / g) * sr * 1000)} style={{ height: 24, justifyContent: 'center' }}><View pointerEvents="none" style={{ height: 6, borderRadius: 3, backgroundColor: '#26365c' }}><View style={{ height: 6, borderRadius: 3, backgroundColor: c.gold, width: `${sr ? Math.min(100, (kn / sr) * 100) : 0}%` }} /></View></Pressable><Between><Mut s={12}>{mmss(kn * 1000)}</Mut><Mut s={12}>{sr ? mmss(sr * 1000) : ''}</Mut></Between></View>; }
-export function Oynatici({ s = 22 }: { s?: number }) { const d = useDurum(); return <Row gap={2} style={{ justifyContent: 'center' }}><IconBtn n="skip-back" s={s * 0.8} label="Önceki parça" disabled={!d.liste.length} onPress={M.geri} /><IconBtn n={d.caliyor ? 'pause' : 'play'} s={s} label={d.caliyor ? 'Müziği duraklat' : 'Müziği çal'} disabled={!d.liste.length} onPress={M.oynatDur} /><IconBtn n="skip-forward" s={s * 0.8} label="Sonraki parça" disabled={!d.liste.length} onPress={M.ileri} /></Row>; }
+export function Oynatici({ s = 22, oynat }: { s?: number; oynat: () => void }) { const d = useDurum(); return <Row gap={2} style={{ justifyContent: 'center' }}><IconBtn n="skip-back" s={s * 0.8} label="Önceki parça" disabled={!d.liste.length} onPress={M.geri} /><IconBtn n={d.caliyor ? 'pause' : 'play'} s={s} label={d.caliyor ? 'Müziği duraklat' : 'Müziği çal'} disabled={!d.liste.length} onPress={oynat} /><IconBtn n="skip-forward" s={s * 0.8} label="Sonraki parça" disabled={!d.liste.length} onPress={M.ileri} /></Row>; }
 
 // ---- Görsel galerisi -------------------------------------------------------
 export function GorselSheet({ open, onClose, canli }: P & { canli: boolean }) {
@@ -93,13 +104,42 @@ export function EfektSheet({ open, onClose, hazirla }: P & { hazirla: () => Prom
   return <Sheet open={open} onClose={onClose} title="Efektler"><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{EFEKTLER.map((x) => <Pressable key={x.ad} accessibilityRole="button" accessibilityLabel={x.t} onPress={() => cal(x.ad)} style={({ pressed }) => ({ width: '30.5%', height: 84, borderRadius: 14, borderWidth: 1, borderColor: '#e46bff88', backgroundColor: pressed ? '#33205e' : '#1b1746', alignItems: 'center', justifyContent: 'center', gap: 6 })}><Icon n={x.n} s={28} k="#e9a5ff" /><T w={600} s={14}>{x.t}</T></Pressable>)}</View>
     <Btn small kind="line" icon="stop" title="Efekti durdur" onPress={M.efektSus} /><Mut>Dokununca bir kez çalar. Ses düzeyini konsoldaki Efekt kanalından ayarla.</Mut></Sheet>;
 }
-export function AyarSheet({ open, onClose, birak }: P & { birak?: React.ReactNode }) {
-  const d = useDurum(); const a = d.ayar; const ad = PROFILLER.find((x) => x.ad === d.profil)!.t;
-  return <Sheet open={open} onClose={onClose} title="Ses ayarları"><Mut>{ad} profili için kaydedilir.</Mut>
-    <Toggle title="Konuşunca müziği kıs" sub="Konuşman bitince eski sesine yumuşakça döner." value={a.kis} onChange={(v) => M.ayarla({ kis: v })} />{a.kis ? <Surgu baslik="Konuşurken müzik" deger={a.kisSeviye} degis={(v) => M.ayarla({ kisSeviye: v })} /> : null}
-    <Toggle title="Gürültü azaltma" sub="Telefonun kendi süzgeci, destekliyorsa çalışır." value={a.gurultu} onChange={(v) => M.ayarla({ gurultu: v })} /><Toggle title="Yankı engelleme" sub="Hoparlörden çıkan ses mikrofona dönmesin." value={a.yankiEngel} onChange={(v) => M.ayarla({ yankiEngel: v })} />
-    <Toggle title="Sustuğumda arka sesi kes" sub="Mikrofon açıkken konuşmadığın anlarda çevre sesi kısılır." value={a.kapi} onChange={(v) => M.ayarla({ kapi: v })} /><Toggle title="Sesimi dengele" sub="Kısık konuşursan yükseltir." value={a.otoSes} onChange={(v) => M.ayarla({ otoSes: v })} />
-    <Surgu baslik="Cami yankısı" alt="Kur'an tilaveti ve kaside için." deger={a.yanki} enCok={60} degis={(v) => M.ayarla({ yanki: v })} /><Surgu baslik="Telefondaki ses" alt="Yalnızca senin duyduğun ses. Yayını etkilemez." deger={d.yerel} degis={M.yerelSes} />{Platform.OS === 'android' ? <Btn small kind="line" icon="lightning" title="Ekran kapanınca kesiliyorsa pil iznini aç" onPress={() => IntentLauncher.startActivityAsync('android.settings.APPLICATION_DETAILS_SETTINGS', { data: `package:${Application.applicationId}` }).then(() => {})} /> : null}{birak}<Btn small kind="text" title={`${ad} profilini ilk hâline getir`} onPress={M.profilSifirla} /></Sheet>;
+/** Bütün ses ayarları: müzik, konuşma algılama, mikrofon, diğer sesler. Seçili profile kaydedilir. */
+export function AyarSheet({ open, onClose, birak, ortam, pil }: P & { birak?: React.ReactNode; ortam: () => void; pil: () => void }) {
+  const d = useDurum(); const a = d.ayar; const pr = PROFILLER.find((x) => x.ad === d.profil)!; const k = (ad: KanalAd) => ({ deger: a.kanal[ad].ses, canli: (v: number) => M.sesCanli(ad, v), degis: (v: number) => M.kanalAyar(ad, { ses: v }) }); const ac = (ad: KanalAd) => ({ value: a.kanal[ad].acik, onChange: (v: boolean) => M.kanalAyar(ad, { acik: v }) });
+  return <Sheet open={open} onClose={onClose} title="Ses ayarları"><Mut>Değişiklikler {pr.t} profiline kaydedilir, sonraki yayında aynı gelir.</Mut>
+    <H s={16}>Müzik</H><Surgu baslik="Normal ses" renk="#2ea2ff" {...k('muzik')} /><Toggle title="Otomatik müzik kısma" sub="Müzik durmaz, yalnızca sesi iner. Susunca eski sesine döner." value={a.kis} onChange={(v) => M.ayarla({ kis: v })} />{a.kis ? <Surgu baslik="Konuşurken müzik" deger={a.kisSeviye} canli={M.kisCanli} degis={(v) => M.ayarla({ kisSeviye: v })} /> : null}
+    {a.kis ? <><H s={16}>Konuşma algılama</H><Row gap={8}><Pill title="Akıllı" on={a.akilli} onPress={() => M.ayarla({ akilli: true })} /><Pill title="Elle" on={!a.akilli} onPress={() => M.ayarla({ akilli: false })} /></Row><Mut>{a.akilli ? 'Mikrofonu açık bırak: konuşunca müzik kısılır, susunca geri gelir.' : 'KONUŞ ile mikrofon açık kaldıkça müzik kısık durur, kapatınca geri gelir.'}</Mut>
+      {a.akilli ? <><Surgu baslik="Hassasiyet" renk="#8f7bff" deger={a.hassas} canli={M.hassasCanli} degis={(v) => M.ayarla({ hassas: v })} /><AlgiCubugu /><Mut>Mikrofonu açıp konuş: çubuk sarı çizgiyi geçince yeşile döner, müzik kısılır. Geçmiyorsa hassasiyeti artır, kendiliğinden kısılıyorsa azalt.</Mut></> : null}
+      <Surgu baslik="Kısılma süresi" birim=" ms" adim={10} enAz={SURE.atak[0]} enCok={SURE.atak[1]} deger={a.atak} degis={(v) => M.ayarla({ atak: v })} />{a.akilli ? <Surgu baslik="Sustuktan sonra bekleme" birim=" ms" adim={50} enAz={SURE.bekle[0]} enCok={SURE.bekle[1]} deger={a.bekle} degis={(v) => M.ayarla({ bekle: v })} /> : null}<Surgu baslik="Geri gelme süresi" birim=" ms" adim={50} enAz={SURE.birak[0]} enCok={SURE.birak[1]} deger={a.birak} degis={(v) => M.ayarla({ birak: v })} /></> : null}
+    <H s={16}>Mikrofon</H><Surgu baslik="Mikrofon kazancı" alt="Yalnızca sesinin yüksekliği. Müzik kısmayı etkilemez." renk="#25cf3e" {...k('mikrofon')} /><Toggle title="Gürültü engelleme" sub="Telefonun kendi süzgeci, destekliyorsa çalışır." value={a.gurultu} onChange={(v) => M.ayarla({ gurultu: v })} /><Toggle title="Yankı önleme" sub="Hoparlörden çıkan ses mikrofona dönmesin." value={a.yankiEngel} onChange={(v) => M.ayarla({ yankiEngel: v })} />
+    <Toggle title="Sustuğumda arka sesi kes" sub="Mikrofon açıkken konuşmadığın anlarda çevre sesi kısılır." value={a.kapi} onChange={(v) => M.ayarla({ kapi: v })} /><Toggle title="Sesimi dengele" sub="Kısık konuşursan yükseltir." value={a.otoSes} onChange={(v) => M.ayarla({ otoSes: v })} /><Surgu baslik="Cami yankısı" alt="Kur'an tilaveti ve kaside okurken." deger={a.yanki} enCok={60} degis={(v) => M.ayarla({ yanki: v })} />
+    <H s={16}>Diğer sesler</H><Toggle title="Uyarı sesleri" sub="Yeni mesaj ve ilahi isteği sesi." {...ac('uyari')} />{a.kanal.uyari.acik ? <Surgu baslik="Uyarı" {...k('uyari')} /> : null}<Toggle title="Efektler" {...ac('efekt')} />{a.kanal.efekt.acik ? <Surgu baslik="Efekt" {...k('efekt')} /> : null}
+    <Toggle title="Ortam sesi" sub="Açıkken telefonun yakınındaki her ses yayına gider." value={a.kanal.ortam.acik} onChange={ortam} />{a.kanal.ortam.acik ? <Surgu baslik="Ortam" {...k('ortam')} /> : null}<Surgu baslik="Telefondaki ses" alt="Yalnızca senin duyduğun ses. Yayını etkilemez." deger={d.yerel} degis={M.yerelSes} />
+    {Platform.OS === 'android' ? <Btn small kind="line" icon="lightning" title="Yayın arkada kesiliyorsa" onPress={pil} /> : null}{birak}<Btn small kind="text" title={`${pr.t} profilini ilk hâline getir`} onPress={M.profilSifirla} /></Sheet>;
+}
+/** Üç hazır ses profili. Her biri yayıncının son ayarıyla açılır. */
+export function ProfilSheet({ open, onClose, detay }: P & { detay: () => void }) {
+  const d = useDurum(); const ozet = (ad: ProfilAd) => { const a = M.profilAyari(ad); return `Müzik %${a.kanal.muzik.ses}${a.kis ? `, konuşurken %${Math.min(a.kisSeviye, a.kanal.muzik.ses)}` : ', kısma kapalı'}`; }; const v = VARSAYILAN[d.profil], a = d.ayar; const degisti = v.kanal.muzik.ses !== a.kanal.muzik.ses || v.kisSeviye !== a.kisSeviye || v.kanal.mikrofon.ses !== a.kanal.mikrofon.ses || v.kis !== a.kis || v.hassas !== a.hassas || v.akilli !== a.akilli || v.atak !== a.atak || v.birak !== a.birak || v.bekle !== a.bekle;
+  return <Sheet open={open} onClose={onClose} title="Ses profilleri">{PROFILLER.map((x) => { const on = x.ad === d.profil; return <Pressable key={x.ad} accessibilityRole="button" accessibilityLabel={`${x.t} profili`} accessibilityState={{ selected: on }} onPress={() => { M.profilSec(x.ad); onClose(); }} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 13, padding: 13, borderRadius: 15, borderWidth: on ? 2 : 1, borderColor: on ? c.gold : '#33487f', backgroundColor: pressed ? '#1d2f5a' : on ? '#1b2c57' : '#122049' })}><View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: on ? c.gold : '#22356b', alignItems: 'center', justifyContent: 'center' }}><Icon n={x.n} s={24} k={on ? c.ink : R.altin} /></View><View style={{ flex: 1 }}><T w={700} s={17}>{x.t}</T><T w={600} k={c.goldL} s={14}>{ozet(x.ad)}</T><Mut>{x.s}</Mut></View>{on ? <Icon n="check-circle" s={22} k={R.yesil} /> : null}</Pressable>; })}
+    <Mut>Yaptığın değişiklikler seçili profile kaydedilir.</Mut><Row gap={8}><Btn small kind="line" icon="sliders-horizontal" title="Ayrıntılı ayar" style={{ flex: 1 }} onPress={detay} />{degisti ? <Btn small kind="line" icon="arrow-clockwise" title="İlk hâline getir" style={{ flex: 1 }} onPress={M.profilSifirla} /> : null}</Row></Sheet>;
+}
+/** Telefonun yayını arkada durdurmaması için gereken izinler. */
+export function PilSheet({ open, onClose }: P) {
+  const [p, setP] = useState(() => M.pil()); const [ac, setAc] = useState(false); useEffect(() => { if (!open) return; setP(M.pil()); const x = AppState.addEventListener('change', (s) => { if (s === 'active') setP(M.pil()); }); return () => x.remove(); }, [open]);
+  const Adim = ({ n, t, s, ok, b }: { n: number; t: string; s: string; ok: boolean; b: React.ReactNode }) => <View style={{ flexDirection: 'row', gap: 11 }}><View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: ok ? '#13984c' : c.gold, alignItems: 'center', justifyContent: 'center' }}>{ok ? <Icon n="check" s={16} k="#fff" /> : <T w={700} s={14} k={c.ink}>{String(n)}</T>}</View><View style={{ flex: 1, gap: 7 }}><T w={700}>{t}</T><Mut>{s}</Mut>{b}</View></View>;
+  return <Sheet open={open} onClose={onClose} title="Yayın arkada kesilmesin"><T>Ekran kapanınca ya da başka uygulamaya geçince telefon pil için yayını durdurabilir. Bir kez izin vermen yeter.</T>
+    <Adim n={1} t={p.serbest ? 'Arka plan izni verildi' : 'Arka planda çalışma izni'} s={p.serbest ? 'Telefon bu uygulamayı pil için durdurmayacak.' : 'Açılan pencerede “İzin ver”e dokun.'} ok={p.serbest} b={p.serbest ? null : <Btn small icon="lightning" title="İzin ver" onPress={M.pilIste} />} />
+    {p.xiaomi ? <Adim n={2} t="Pil ayarı: Kısıtlama yok" s="Xiaomi, Redmi ve Poco telefonlarda bu da gerekir. Açılan sayfada “Kısıtlama yok” seçeneğini seç." ok={ac} b={<Btn small kind={ac ? 'line' : 'gold'} icon="gear-six" title="Pil ayarını aç" onPress={async () => { await M.pilSayfasi(); setAc(true); }} />} /> : null}
+    <Btn kind={p.serbest ? 'gold' : 'text'} title={p.serbest ? 'Tamam' : 'Şimdi değil'} onPress={onClose} /></Sheet>;
+}
+/** Kanalın önceki yayınları. */
+export function GecmisSheet({ open, onClose, kanal }: P & { kanal: string }) {
+  const l = useLoad(async () => (open ? await q<{ id: string; title: string; started_at: string; ended_at: string | null; peak_listeners: number }[]>(db.from('radio_streams').select('id,title,started_at,ended_at,peak_listeners').eq('channel_id', kanal).eq('status', 'ended').eq('is_auto', false).order('started_at', { ascending: false }).limit(40)) : null), [open, kanal]);
+  return <Sheet open={open} onClose={onClose} title="Geçmiş yayınlar">{!l.data ? (l.error ? <Mut>{l.error}</Mut> : <Loading />) : !l.data.length ? <Empty icon="clock" title="Bu kanalda henüz yayın yapılmadı" /> : l.data.map((x) => <View key={x.id} style={{ borderBottomWidth: 1, borderColor: '#22325c', paddingBottom: 9 }}><T w={700} numberOfLines={1}>{x.title}</T><Mut>{new Date(x.started_at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}{x.ended_at ? `, ${Math.max(1, Math.round((Date.parse(x.ended_at) - Date.parse(x.started_at)) / 60000))} dakika` : ''}, en çok {x.peak_listeners} dinleyici</Mut></View>)}<Mut>Kaydettiğin yayınlar telefonunun Müzik klasöründe, “Nur Dini Sohbet” içinde durur.</Mut></Sheet>;
+}
+export function HakkindaSheet({ open, onClose }: P) {
+  const toast = useToast(); return <Sheet open={open} onClose={onClose} title="Hakkında"><T w={700} s={18}>Nur Dini Sohbet</T><Mut>Huzur, dua ve kardeşlik. Sürüm {myVersion()}</Mut><T>İlahi, Kur'an ve sohbet yayını yapmak için ses stüdyosu. Müzik ve mikrofon ayrı kanallarda işlenir, konuşunca müzik kendiliğinden kısılır, mikrofon kapalıyken yayına çevre sesi gitmez.</T><Btn kind="line" icon="download-simple" title="Güncellemeyi denetle" onPress={async () => { if (!(await guncellemeBak())) toast('En güncel sürümü kullanıyorsun.'); }} /></Sheet>;
 }
 const Sec = <X extends number>({ l, v, on }: { l: [X, string][]; v: X; on: (x: X) => void }) => <Row gap={7}>{l.map(([x, t]) => <Pill key={x} title={t} on={x === v} onPress={() => on(x)} />)}</Row>;
 /** Kayıt ve kalite. Yatay ekranda sağ panelde, dik ekranda pencerede açılır. */
@@ -110,7 +150,7 @@ export function KayitIci({ hazirla, k = 1 }: { hazirla: () => Promise<void>; k?:
 export function KayitSheet({ open, onClose, hazirla, canli }: P & { hazirla: () => Promise<void>; canli: boolean }) {
   const d = useDurum(); return <Sheet open={open} onClose={onClose} title="Kayıt ve kalite"><KayitIci hazirla={hazirla} /><Mut style={{ textAlign: 'center' }}>Yayına giden ses telefonunun Müzik klasörüne kaydedilir. Yayın kapalıyken de kayıt alabilirsin.</Mut><T w={700}>Kayıt kalitesi</T><Sec<KayitKalite> l={[[128, '128 kbps'], [192, '192 kbps'], [256, '256 kbps']]} v={d.kayitKalite} on={M.kayitKaliteSec} />
     <T w={700}>Yayın kalitesi</T><Sec<Kalite> l={[[48, '48 kbps'], [64, '64 kbps'], [96, '96 kbps']]} v={d.kalite} on={(x) => void M.kaliteSec(x)} /><Mut>Yüksek kalite daha çok internet harcar. 64 kbps konuşma ve ilahi için yeterlidir.</Mut>
-    <T w={700}>Yayına giden ses</T><Cizgi h={12} /><Between><Mut>Bağlantı</Mut><T w={600}>{!canli ? 'Yayın kapalı' : d.koptu ? 'Koptu, yeniden deneniyor' : d.bekleyen > 1 ? 'Zayıf' : 'İyi'}</T></Between><Between><Mut>Bekleyen parça</Mut><T w={600}>{d.bekleyen}</T></Between><Between><Mut>Dinleyiciye gecikme</Mut><T w={600}>{d.gecikme ? `yaklaşık ${Math.round(d.gecikme / 1000)} sn` : '-'}</T></Between></Sheet>;
+    <T w={700}>Yayına giden ses</T><Olcer o="c" n={26} h={13} /><Between><Mut>Bağlantı</Mut><T w={600}>{!canli ? 'Yayın kapalı' : d.koptu ? 'Koptu, yeniden deneniyor' : d.bekleyen > 1 ? 'Zayıf' : 'İyi'}</T></Between><Between><Mut>Bekleyen parça</Mut><T w={600}>{d.bekleyen}</T></Between><Between><Mut>Dinleyiciye gecikme</Mut><T w={600}>{d.gecikme ? `yaklaşık ${Math.round(d.gecikme / 1000)} sn` : '-'}</T></Between></Sheet>;
 }
 
 // ---- Sohbet, istekler, katılımcılar ----------------------------------------

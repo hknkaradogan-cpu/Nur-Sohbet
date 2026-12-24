@@ -1,0 +1,11 @@
+appId: ${APP}
+---
+- launchApp: { stopApp: true }
+- runFlow:
+    when: { true: "${APP == 'com.nursohbet.app'}" }
+    commands:
+      - extendedWaitUntil: { visible: "Sohbet", timeout: 60000 }
+      - tapOn: "Sohbet"
+      - extendedWaitUntil: { visible: "Yayın yap", timeout: 30000 }
+      - tapOn: "Yayın yap"
+- extendedWaitUntil: { visible: "Yayını Başlat", timeout: 60000 }

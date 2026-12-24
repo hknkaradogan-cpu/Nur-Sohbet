@@ -91,11 +91,12 @@ function apply(force = false) {
     out.meta(metaOf(c)); set({ phase: 'baglaniyor' });
   }
 }
+let hizli = 0, tekrar: ReturnType<typeof setTimeout> | undefined; // canlı yayın yeni başladıysa ses listesi bir iki saniye sonra dolar: beklemeden yeniden denenir
 out.listen((s) => {
-  if (s.error) { retry = true; if (st.on) set({ phase: 'baglaniyor' }); return; }
+  if (s.error) { retry = true; if (st.on) { set({ phase: 'baglaniyor' }); if (channelOf(st.current)?.stream?.mode === 'mic' && hizli < 8) { hizli++; clearTimeout(tekrar); tekrar = setTimeout(() => { if (st.on && st.phase === 'baglaniyor') { retry = false; key = ''; apply(); } }, 1200); } } return; }
   if (s.ended) { key = ''; apply(); return; }
   if (s.playing) {
-    waitingSince = 0;
+    waitingSince = 0; hizli = 0;
     if (!st.on) { set({ on: true }); out.resume(); void refresh(); }        // kilit ekranından devam ettirildi
     if (st.phase !== 'caliyor') { set({ phase: 'caliyor' }); if (Date.now() - lastPing > 5000) void ping(); }
   } else if (s.buffering) { if (!waitingSince) waitingSince = Date.now(); if (st.on && st.phase === 'caliyor') set({ phase: 'baglaniyor' }); }

@@ -1,0 +1,11 @@
+appId: ${APP}
+---
+- runFlow:
+    when: { visible: "Tam ekran konsol" }
+    commands:
+      - tapOn: "Tam ekran konsol"
+- extendedWaitUntil: { visible: "Ekranı dik yap", timeout: 15000 }
+- takeScreenshot: ekran-${N}-yatay
+- tapOn: "Ekranı dik yap"
+- extendedWaitUntil: { visible: "Tam ekran konsol", timeout: 15000 }
+- takeScreenshot: ekran-${N}-dik

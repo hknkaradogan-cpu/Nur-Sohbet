@@ -1,0 +1,4 @@
+appId: ${APP}
+---
+- extendedWaitUntil: { visible: "Bağlantı Aktif", timeout: 60000 }
+- assertVisible: "Konuş"

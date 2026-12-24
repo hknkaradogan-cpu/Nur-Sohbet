@@ -58,6 +58,6 @@ export function KanalScreen() {
 }
 export function MasaScreen() {
   const nav = useNav(); const { id } = useRoute<RouteProp<Routes, 'Masa'>>().params; const r = useRadio(); useEffect(() => { radio.select(id); void refresh(); }, [id]);
-  const ch = channelOf(id, r); return ch ? <Masa ch={ch} staff={false} back={nav.goBack} arsivAc={() => nav.navigate('Dosyalarim')} /> : <Screen title="Yayın masası" back={nav.goBack}><Loading /></Screen>;
+  const ch = channelOf(id, r); return ch ? <Masa ch={ch} staff={false} back={nav.goBack} arsivAc={() => nav.navigate('Dosyalarim')} profil={() => nav.navigate('Hesap')} /> : <Screen title="Yayın masası" back={nav.goBack}><Loading /></Screen>;
 }
 export const DosyalarimScreen = () => { const nav = useNav(); return <ArsivScreen back={nav.goBack} />; };

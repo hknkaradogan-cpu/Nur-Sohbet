@@ -1,0 +1,4 @@
+appId: ${APP}
+---
+- extendedWaitUntil: { visible: "Müziği duraklat", timeout: 20000 }
+- takeScreenshot: konsol-baska-ses

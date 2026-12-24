@@ -6,6 +6,7 @@
     "@expo-google-fonts/amiri-quran": "^0.4.1",
     "@expo-google-fonts/cinzel": "^0.4.2",
     "@expo-google-fonts/figtree": "^0.4.1",
+    "@expo-google-fonts/roboto-condensed": "^0.4.2",
     "@expo/metro-runtime": "~58.0.19",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "@react-navigation/bottom-tabs": "^7.24.0",

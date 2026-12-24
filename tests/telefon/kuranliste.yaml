@@ -1,5 +1,6 @@
 appId: com.nursohbet.studyo
 ---
+- tapOn: "Müzik seç ve listeyi aç"
 - tapOn: "Kur'an listesi"
 - extendedWaitUntil: { visible: "Telefon kapalıyken de çalsın", timeout: 30000 }
 - takeScreenshot: kuranliste

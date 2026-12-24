@@ -1,0 +1,17 @@
+appId: ${APP}
+---
+- tapOn: "Müzik seç ve listeyi aç"
+- tapOn: "Kur'an listesi"
+- extendedWaitUntil: { visible: "Baştan sona konsoldan çal", timeout: 30000 }
+- tapOn: "Baştan sona konsoldan çal"
+- extendedWaitUntil: { visible: "Müziği duraklat", timeout: 40000 }
+- tapOn: "Müzik seç ve listeyi aç"
+- scrollUntilVisible: { element: "Telefon kapalıyken de çalsın" }
+- takeScreenshot: konsol-muzik
+- tapOn: "Telefon kapalıyken de çalsın"
+- extendedWaitUntil: { visible: "Sunucudan çalıyor: .*", timeout: 30000 }
+- takeScreenshot: konsol-sunucudan
+- tapOn: "Konsola geç"
+- extendedWaitUntil: { visible: "Bağlantı Aktif", timeout: 60000 }
+- assertVisible: "Müziği duraklat"
+- takeScreenshot: konsol-devraldi
