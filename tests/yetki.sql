@@ -236,3 +236,14 @@ select t.ok(convert_from(public."radyo.m3u8"('nur-fm')::bytea,'UTF8') like E'#EX
 select t.ok(public.yayin_izni(:'gs') and public.radio_now()->'canli'->>'dilim'='1000' and public.radio_now()->'canli'->>'hat' is null,'yayıncı kendi yayını için hatta izinli, ayarlar sunucudan gelir');
 select t.su(:ali); select t.ok(not public.yayin_izni(:'gs'),'üye başkasının yayınına hattan ses veremez'); reset role;
 set role anon; select t.su(''); select t.fails(format('select public.yayin_izni(%L)',:'gs'),'permission denied'); reset role; set role authenticated; select t.su(:patron); select public.stream_end(:'gs'); select t.ok(not public.yayin_izni(:'gs'),'bitmiş yayın için izin yok'); reset role;
+-- Aynı yayını iki cihaz birden besleyemez: sonradan devralan sürer, eskisi durur
+set role authenticated; select t.su(:patron); select public.stream_start(:'nur','Tek cihaz','','','mic') as tc \gset
+select public.push_segment(:'tc',g,4000,0) from generate_series(5,30) g; select public.stream_mode(:'tc','mic'); select public.push_segment(:'tc',958,4000,0);
+select t.fails(format('select public.push_segment(%L,31,4000,0)',:'tc'),'YAYIN_BITTI'); select public.push_segment(:'tc',959,4000,0); select public.push_segment(:'tc',957,4000,0); reset role;
+select t.ok((select count(*)=3 and min(seq)=957 from public.radio_segments where stream_id=:'tc'),'yayını devralan cihaz sürer, eskisi durdurulur'); set role authenticated; select t.su(:patron); select public.stream_end(:'tc'); reset role;
+-- Numaralar birbirine yakınken de (bir saniyelik parçalar) yayını son devralan cihaz sürer
+create function t.cihaz(x text) returns void language sql as $$ select set_config('request.jwt.claims', case when x is null then '' else jsonb_build_object('session_id',x)::text end, false) $$; grant execute on function t.cihaz(text) to authenticated;
+set role authenticated; select t.su(:patron); select t.cihaz('bilgisayar'); select public.stream_start(:'nur','Cihaz','','','mic') as cz \gset
+select public.stream_mode(:'cz','mic'); select public.push_segment(:'cz',g,998,0) from generate_series(5,20) g; select t.cihaz('telefon'); select t.fails(format('select public.push_segment(%L,22,998,0)',:'cz'),'BASKA_CIHAZ');
+select public.stream_mode(:'cz','mic'); select public.push_segment(:'cz',g,998,0) from generate_series(24,26) g; select t.cihaz('bilgisayar'); select t.fails(format('select public.push_segment(%L,21,998,0)',:'cz'),'BASKA_CIHAZ'); select t.cihaz('telefon'); select public.push_segment(:'cz',27,998,0); reset role;
+select t.ok((select array_agg(seq order by seq)=array[24,25,26,27] from public.radio_segments where stream_id=:'cz'),'iki cihazdan yalnızca yayını devralan ses verir'); set role authenticated; select t.su(:patron); select public.stream_end(:'cz'); select t.cihaz(null); reset role;

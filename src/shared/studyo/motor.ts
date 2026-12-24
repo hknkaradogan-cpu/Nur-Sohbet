@@ -120,6 +120,7 @@ async function pompa(g: number) {
       if (n % 15 === 0 && n > 60) void db.storage.from('radio-live').remove(Array.from({ length: 15 }, (_, i) => `${id}/${n - 60 + i}.aac`)).catch(() => {});
     } catch (e) {
       const m = (e as Error)?.message ?? ''; if (g !== nesil) return;
+      if (/BASKA_CIHAZ/.test(m)) { set({ uyari: 'Yayını başka cihazına aldın, buradaki ses durdu.' }); void yayinKes(); return; }
       if (/YAYIN_BITTI|YETKI_YOK|HESAP_ENGELLI/.test(m)) { set({ hata: d.kesildi === 'dondu' ? (web ? 'Sayfa arkada durduğu için yayın sona erdi.' : 'Telefon uygulamayı arkada durdurduğu için yayın sona erdi.') : 'Yayın sunucuda sona ermiş.' }); void yayinKes(); return; }
       if (!kopus) kopus = Date.now(); set({ bekleyen: sirada.length });
       if (!d.koptu && Date.now() - kopus > 5000) { const acikti = d.konus; if (d.konus || d.ayar.kanal.ortam.acik) { M?.konus(false); if (d.ayar.kanal.ortam.acik) kanalAyar('ortam', { acik: false }); } set({ koptu: true, uyari: acikti ? 'İnternet koptu. Güvenlik için mikrofon kapatıldı.' : 'İnternet koptu. Bağlanınca yayın kendiliğinden sürer.' }); }
