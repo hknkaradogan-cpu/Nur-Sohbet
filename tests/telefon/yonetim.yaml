@@ -15,6 +15,7 @@ appId: com.nursohbet.studyo
 - tapOn: ".*Ali Gonul Kanali.*"
 - extendedWaitUntil: { visible: "Kanalı durdur", timeout: 20000 }
 - extendedWaitUntil: { visible: ".*Selam herkese.*", timeout: 20000 }
+- assertVisible: "Namaz Vakti uygulamasını (indir|aç)"
 - takeScreenshot: y-kanal
 - tapOn: "Geri"
 - tapOn: "Hepsi"

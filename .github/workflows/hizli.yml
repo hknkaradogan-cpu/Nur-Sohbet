@@ -1,9 +1,9 @@
 name: Hızlı sınama
 on:
-  push: { branches: [dene2], paths: ['src/**', 'supabase/**', 'tests/**', 'scripts/**', 'package.json', '.github/workflows/hizli.yml'] }
+  push: { branches: ['dene*'], paths: ['src/**', 'supabase/**', 'tests/**', 'scripts/**', 'package.json', '.github/workflows/hizli.yml'] }
   workflow_dispatch:
 permissions: { contents: write }
-concurrency: { group: hizli, cancel-in-progress: true }
+concurrency: { group: 'hizli-${{ github.ref_name }}', cancel-in-progress: true }
 jobs:
   sunucu-ve-telefon:
     runs-on: ubuntu-latest

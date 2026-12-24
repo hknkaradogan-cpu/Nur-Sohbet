@@ -1,6 +1,6 @@
 name: APK derle
 on:
-  push: { branches: [main, dene2], paths: ['src/**', 'assets/**', 'app.config.ts', 'index.ts', 'package.json', 'package-lock.json', '.github/workflows/derle.yml'] }
+  push: { branches: [main, 'dene*'], paths: ['src/**', 'assets/**', 'app.config.ts', 'index.ts', 'package.json', 'package-lock.json', '.github/workflows/derle.yml'] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: 'derle-${{ github.ref_name }}', cancel-in-progress: true }

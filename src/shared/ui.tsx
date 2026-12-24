@@ -17,8 +17,8 @@ export function T({ w = 400, s = 15, k = c.text, style, ...p }: TextProps & { w?
   return <RNText {...p} style={[{ fontFamily: W[w], fontSize: s, lineHeight: Math.round(s * 1.42), color: k }, style]} />;
 }
 export const Mut = (p: TextProps & { s?: number }) => <T k={c.mut} s={13} {...p} />;
-export const H = ({ children, s = 21, style }: { children: string; s?: number; style?: StyleProp<TextStyle> }) => (
-  <RNText accessibilityRole="header" accessibilityLabel={children} style={[{ fontFamily: 'Cinzel_700Bold', fontSize: s, lineHeight: Math.round(s * 1.3), color: c.gold }, style]}>{trUp(children)}</RNText>
+export const H = ({ children, s = 21, style, satir }: { children: string; s?: number; style?: StyleProp<TextStyle>; satir?: number }) => (
+  <RNText numberOfLines={satir} accessibilityRole="header" accessibilityLabel={children} style={[{ fontFamily: 'Cinzel_700Bold', fontSize: s, lineHeight: Math.round(s * 1.3), color: c.gold }, style]}>{trUp(children)}</RNText>
 );
 export const Ar = ({ children, s = 26, style }: { children: string; s?: number; style?: StyleProp<TextStyle> }) => (
   <RNText style={[{ fontFamily: 'AmiriQuran_400Regular', fontSize: s, lineHeight: Math.round(s * 2.35), paddingTop: Math.round(s * 0.06), paddingBottom: Math.round(s * 0.45), marginBottom: -Math.round(s * 0.18), color: c.text, writingDirection: 'rtl', textAlign: 'right' }, style]}>{children}</RNText>
@@ -81,7 +81,7 @@ function useAltBosluk() {
 export function Screen({ children, title, back, right, onRefresh, scroll = true, footer, pad = true }: { children: React.ReactNode; title?: string; back?: () => void; right?: React.ReactNode; onRefresh?: () => Promise<unknown>; scroll?: boolean; footer?: React.ReactNode; pad?: boolean }) {
   const i = useSafeAreaInsets(); const alt = useAltBosluk(); const [r, setR] = useState(false);
   const head = title || back ? <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: back ? 6 : 18 }}>
-    {back ? <IconBtn n="caret-left" label="Geri" onPress={back} /> : null}<View style={{ flex: 1 }}>{title ? <H>{title}</H> : null}</View>{right}</View> : null;
+    {back ? <IconBtn n="caret-left" label="Geri" onPress={back} /> : null}<View style={{ flex: 1 }}>{title ? <H s={title.length > 17 ? 16 : 21} satir={2}>{title}</H> : null}</View>{right}</View> : null;
   return <ImageBackground source={require('../../assets/bg.jpg')} resizeMode="cover" style={{ flex: 1, backgroundColor: c.bg }}>
     <KeyboardAvoidingView style={{ flex: 1, paddingTop: i.top, paddingBottom: alt }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={{ flex: 1, width: '100%', maxWidth: 760, alignSelf: 'center' }}>{head}

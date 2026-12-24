@@ -1,25 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import type { IconName } from '../shared/icons';
+import { NamazVaktiBar } from '../shared/Reklam';
 import { useTick } from '../shared/useLoad';
 import { Between, c, Card, Empty, Field, Icon, Mut, Pill, Row, Screen, T, trUp, useToast } from '../shared/ui';
 import type { VakitK } from './ezan/hesap';
 import { dilim, iller, trYer, turkiye, ulkeYerleri, ULKELER, type YerSecenek } from './ezan/yerler';
 import { useNav } from './nav';
 import { Note } from './parts';
-import { NamazVaktiReklam } from './Reklam';
 import { setPref, usePrefs } from './store';
 import { hicri, kalan, simdiki, sonraki, vakitler, yerelGun } from './vakit';
 
 const VSIM: Record<VakitK, IconName> = { fajr: 'moon', sunrise: 'sun-horizon', dhuhr: 'sun', asr: 'sun-dim', maghrib: 'sun-horizon', isha: 'moon-stars' };
-/** Günün vakitleri. Ezan sesi yoktur; ezan için Namaz Vakti uygulaması tanıtılır. */
+/** Günün vakitleri. Ezan sesi yoktur; ezan için alttaki Namaz Vakti çubuğu vardır. */
 export function NamazScreen() {
   const nav = useNav(); const p = usePrefs(); useTick(1000); const now = new Date(); const g = vakitler(p.yer, now); const s = sonraki(p.yer, now); const su = simdiki(p.yer, now);
-  return <Screen title="Namaz vakitleri" back={nav.goBack}>
+  return <Screen title="Namaz vakitleri" back={nav.goBack} footer={<NamazVaktiBar />}>
     <Card gold style={{ alignItems: 'center', gap: 3, paddingVertical: 18 }}><Pressable accessibilityRole="button" accessibilityLabel={`Yer ${p.yer.ad}, değiştir`} onPress={() => nav.navigate('Yer')}><Row gap={6}><Icon n="map-pin" s={18} k={c.gold} /><T w={700} s={17}>{p.yer.ad}</T><Icon n="caret-down" s={14} k={c.goldL} /></Row></Pressable><Mut>{[now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }), hicri()].filter(Boolean).join(' · ')}</Mut>
       <T s={15} style={{ marginTop: 10 }}>{s.ad} vaktine</T><T w={700} s={42} k={c.goldL} style={{ fontVariant: ['tabular-nums'], lineHeight: 50 }}>{kalan(s.at.getTime() - now.getTime())}</T></Card>
     <Card style={{ paddingVertical: 4, paddingHorizontal: 6 }}>{g.map((v, i) => <Row key={v.k} gap={12} style={{ minHeight: 50, paddingHorizontal: 9, borderRadius: 12, backgroundColor: v.k === su ? '#24386d' : 'transparent', borderTopWidth: i ? 1 : 0, borderColor: '#22325c' }}><Icon n={VSIM[v.k]} s={21} k={v.k === su ? c.gold : c.mut} /><T w={700} s={16} style={{ flex: 1 }}>{v.ad}</T><T w={700} s={19} k={v.k === s.k ? c.goldL : c.text}>{v.saat}</T></Row>)}</Card>
-    <NamazVaktiReklam />
     <Note>Vakitler telefonda, Diyanet yöntemiyle hesaplanır. Takvimden 1-2 dakika farklı olabilir.</Note></Screen>;
 }
 const duz = (x: string) => trUp(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/I/g, 'I');

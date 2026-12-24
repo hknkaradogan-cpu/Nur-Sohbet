@@ -2,15 +2,15 @@ appId: com.nursohbet.app
 ---
 - launchApp: { stopApp: false }
 - tapOn: "Ana Sayfa"
-- extendedWaitUntil: { visible: "Namaz Vakti", timeout: 20000 }
+- extendedWaitUntil: { visible: "Namaz Vakti uygulamasını indir", timeout: 20000 }
 - takeScreenshot: reklam
-- tapOn: "İndir"
+- tapOn: "Namaz Vakti uygulamasını indir"
 - extendedWaitUntil: { visible: "Install", timeout: 90000 }
 - takeScreenshot: reklam-kur
 - tapOn: "Install"
 - extendedWaitUntil: { visible: "Done", timeout: 90000 }
 - takeScreenshot: reklam-kuruldu
 - tapOn: "Done"
-- extendedWaitUntil: { visible: "Aç", timeout: 20000 }
+- extendedWaitUntil: { visible: "Namaz Vakti uygulamasını aç", timeout: 20000 }
 - takeScreenshot: reklam-ac
-- tapOn: "Aç"
+- tapOn: "Namaz Vakti uygulamasını aç"

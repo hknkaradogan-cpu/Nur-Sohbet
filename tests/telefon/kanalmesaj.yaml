@@ -7,6 +7,7 @@ appId: com.nursohbet.app
 - tapOn: "Geri"
 - tapOn: "Kanalıma gir"
 - extendedWaitUntil: { visible: "Sohbete katıl", timeout: 20000 }
+- assertVisible: "Namaz Vakti uygulamasını aç"
 - takeScreenshot: kanal-alt
 - tapOn: "Sohbete katıl"
 - inputText: "Selam herkese"

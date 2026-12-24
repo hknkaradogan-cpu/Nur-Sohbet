@@ -5,6 +5,7 @@ import { db, hata, rpc } from '../shared/api';
 import { Avatar } from '../shared/avatar';
 import { radio, refresh, useRadio } from '../shared/radio';
 import { sor } from '../shared/sor';
+import { NamazVaktiBar } from '../shared/Reklam';
 import { useLoad } from '../shared/useLoad';
 import { ago, Between, Btn, c, Card, Empty, Field, Live, Loading, Mut, Pill, Row, Screen, T, useToast } from '../shared/ui';
 import { Zil } from './Bildirimler';
@@ -62,5 +63,5 @@ function KanalDetay({ k, back, yenile }: { k: KL; back: () => void; yenile: () =
         <Btn small kind="line" icon="user" title="Sahibini aç" onPress={() => setUye(k.owner_id)} /></> : null}
       {k.owner_id || (me?.rank ?? 0) >= 4 ? <Btn small kind="line" icon="trash" title="Kanalı sil" onPress={() => sor('Kanal silinsin mi?', k.owner_id ? 'Kanal, sohbeti ve takipçileri silinir. Geri alınamaz. Sahibinin hesabı kalır.' : 'Kanal, sohbeti, istekleri ve yayın programı silinir. Geri alınamaz.', 'Sil', () => yap(() => rpc('staff_kanal_sil', { p_channel: k.id }), 'Kanal silindi.', true))} /> : null}</Row>
     <T w={700} k={c.goldL}>Sohbet</T></View>;
-  return <Screen title={k.name} back={back} scroll={false}><Mesajlar kanal={k.id} ust={ust} uyeAc={setUye} yaz={k.is_active} />{k.owner_id ? null : <KanalForm id={k.id} open={duz} onClose={() => setDuz(false)} done={yenile} />}</Screen>;
+  return <Screen title={k.name} back={back} scroll={false} footer={<NamazVaktiBar />}><Mesajlar kanal={k.id} ust={ust} uyeAc={setUye} yaz={k.is_active} />{k.owner_id ? null : <KanalForm id={k.id} open={duz} onClose={() => setDuz(false)} done={yenile} />}</Screen>;
 }

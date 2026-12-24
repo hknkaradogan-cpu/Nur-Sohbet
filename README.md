@@ -16,7 +16,7 @@ Kullanıcı paketinde yönetim ekranı ve kodu yoktur. Asıl koruma sunucudadır
 - **İstek radyosu:** İlahi Radyo, ortak arşivdeki ilahileri kendi kendine çalar; dinleyicinin seçtiği parça öne alınır.
 - **Kur'an Radyo ve Kur'an Dinle:** mp3quran.net'in açık API'sindeki yayın ve kayıtlar.
 - **Kur'an takibi:** Okunan ayet ok ve zeminle, okunan kelime parmak işaretiyle gösterilir; altında Türkçe meal vardır. Zamanlar `assets/takip`, üreten betik `scripts/takip-yaz.py`, ölçüm betikleri `veri` ve `veri2` dallarında.
-- **Namaz vakitleri:** Telefonda hesaplanır (Diyanet yöntemi), ses çalmaz. Ezan için geliştiricinin [Namaz Vakti](https://hknkaradogan-cpu.github.io/Ezanvakti/) uygulaması tanıtılır; kart son sürümü indirip kurulumu açar (`src/user/Reklam.tsx`).
+- **Namaz vakitleri:** Telefonda hesaplanır (Diyanet yöntemi), ses çalmaz. Ezan için geliştiricinin [Namaz Vakti](https://hknkaradogan-cpu.github.io/Ezanvakti/) uygulaması tanıtılır; alttaki ince çubuk son sürümü indirip kurulumu açar (`src/shared/Reklam.tsx`).
 - **Yöneticiye haber:** Yeni üye, yeni kanal ve üye yayını veritabanı tetikleyicisiyle ekibin bildirimlerine düşer. Uygulama açıkken anında, tamamen kapalıyken Android'in izin verdiği aralıkla (en az 15 dakika) gelir.
 - **YouTube:** Yalnızca YouTube'un gömülü oynatıcısıyla açılır, sesi ayrıştırılmaz.
 - **Dua istekleri:** “İsmimi gizle” seçilirse isim ekibe hiç gönderilmez. “Yayında okunabilir” izni yoksa sunucu “okundu” işlemini reddeder.
@@ -43,7 +43,7 @@ Belgelenen sınırlar değişebilir, güncel hâli için supabase.com/pricing sa
 Çalışan: üyelik, misafir, radyo, yayın masası, üye sohbet kanalları (sayı sınırı yok), istek radyosu, Kur'an Dinle ve kelime kelime takip, meal, yayın sohbeti, ilahi isteği, dua merkezi, Dua Duvarı, namaz vakitleri, Kur'an öğrenme, uygulama içi güncelleme, yönetim, yönetici bildirimleri.
 Tabloları hazır ama kilitli, henüz yapılmadı: sesli ve görüntülü odalar, sosyal paylaşım, özel mesaj, gruplar, kısa video, Nur Asistan, reklam ve premium, iOS paketi.
 
-Google Play'e konursa: mağaza dışından APK kuran bölümler (uygulama içi güncelleme ve Namaz Vakti kartı) Play politikasına uymaz; güncelleme mağazaya, kart mağaza sayfasına bağlanmalıdır.
+Google Play'e konursa: mağaza dışından APK kuran bölümler (uygulama içi güncelleme ve Namaz Vakti çubuğu) Play politikasına uymaz; güncelleme mağazaya, çubuk mağaza sayfasına bağlanmalıdır.
 
 ## Kaynaklar
 | Ne | Kaynak | Lisans / koşul |

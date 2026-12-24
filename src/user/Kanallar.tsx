@@ -8,6 +8,7 @@ import { Avatar, pickImage } from '../shared/avatar';
 import { channelOf, onAir, radio, refresh, setBakilan, useRadio } from '../shared/radio';
 import { sor } from '../shared/sor';
 import { enableNotifications } from '../shared/update';
+import { NamazVaktiBar } from '../shared/Reklam';
 import { useLoad } from '../shared/useLoad';
 import { Between, Btn, c, Card, Empty, Field, Icon, IconBtn, Live, Loading, Mut, Row, Screen, Sheet, T, useToast } from '../shared/ui';
 import { ArsivScreen } from '../shared/yayin/Arsiv';
@@ -51,7 +52,7 @@ export function KanalScreen() {
   const ch = channelOf(id, r); const takip = f ?? ch?.followed ?? false;
   if (!ch) return <Screen title="Kanal" back={nav.goBack}>{yok ? <Empty icon="chats-circle" title="Kanala ulaşılamadı" sub="Kapatılmış olabilir." /> : <Loading />}</Screen>;
   const benim = ch.owner_id === uid;
-  return <Dinle ch={ch} baslik={ch.name} back={nav.goBack} right={benim ? <Btn small icon="broadcast" title="Yayın yap" style={{ marginRight: 10 }} onPress={() => nav.navigate('Masa', { id })} /> : <Btn small kind={takip ? 'line' : 'gold'} title={takip ? 'Takipte' : 'Takip et'} style={{ marginRight: 10 }} onPress={() => member('Kanalı takip etmek için üye ol.', () => { rpc<boolean>('kanal_takip', { p_channel: id }).then((x) => { setF(x); toast(x ? 'Yayına başlayınca haberin olacak.' : 'Takipten çıktın.'); if (x) void enableNotifications(); }).catch((e) => toast(hata(e), true)); })} />}
+  return <Dinle ch={ch} baslik={ch.name} back={nav.goBack} alt={<NamazVaktiBar />} right={benim ? <Btn small icon="broadcast" title="Yayın yap" style={{ marginRight: 10 }} onPress={() => nav.navigate('Masa', { id })} /> : <Btn small kind={takip ? 'line' : 'gold'} title={takip ? 'Takipte' : 'Takip et'} style={{ marginRight: 10 }} onPress={() => member('Kanalı takip etmek için üye ol.', () => { rpc<boolean>('kanal_takip', { p_channel: id }).then((x) => { setF(x); toast(x ? 'Yayına başlayınca haberin olacak.' : 'Takipten çıktın.'); if (x) void enableNotifications(); }).catch((e) => toast(hata(e), true)); })} />}
     ust={<View style={{ gap: 4 }}><Between><Mut style={{ flex: 1 }}>{ch.owner_name}</Mut><Btn small kind="text" title={`Kod ${ch.code}, paylaş`} onPress={() => void paylas(ch.name, ch.code ?? '')} /></Between>{ch.description ? <T>{ch.description}</T> : null}{!onAir(ch) && benim ? <Card gold><Row><Icon n="broadcast" k={c.gold} /><T style={{ flex: 1 }}>Kanalın kapalı. “Yayın yap” ile başla.</T></Row></Card> : null}</View>} />;
 }
 export function MasaScreen() {

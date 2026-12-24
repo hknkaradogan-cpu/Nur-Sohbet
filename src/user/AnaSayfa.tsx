@@ -8,7 +8,6 @@ import { useLoad, useTick } from '../shared/useLoad';
 import { Ar, Between, c, Card, H, Icon, IconBtn, Mut, Row, Screen, T } from '../shared/ui';
 import { useNav } from './nav';
 import { CanliRadyolar, DuaForm, RadioCard, useMember } from './parts';
-import { NamazVaktiReklam } from './Reklam';
 import { usePrefs } from './store';
 import { hicri, kalan, sonraki, vakitler } from './vakit';
 
@@ -29,7 +28,7 @@ export function AnaSayfa() {
   const b = home.data?.value?.bolumler ?? ['vakit', 'radyo', 'kisayol', 'ayet', 'hadis', 'dua', 'duvar'];
   const gk = (k: string, t: string) => { const x = d.data && sec(d.data, k); return x ? <Card key={k} gold={k === 'ayet'}><T w={700} s={13} k={c.goldL}>{t}</T>{x.arabic ? <Ar s={23}>{x.arabic}</Ar> : null}<T style={{ marginTop: 6 }}>{x.body}</T><Mut style={{ marginTop: 6 }}>{x.source}</Mut></Card> : null; };
   const part: Record<string, () => React.ReactNode> = {
-    vakit: () => <React.Fragment key="v"><VakitKart onPress={() => nav.navigate('Namaz')} /><NamazVaktiReklam /></React.Fragment>, radyo: () => <React.Fragment key="r"><RadioCard /><CanliRadyolar /></React.Fragment>,
+    vakit: () => <VakitKart key="v" onPress={() => nav.navigate('Namaz')} />, radyo: () => <React.Fragment key="r"><RadioCard /><CanliRadyolar /></React.Fragment>,
     kisayol: () => <View key="k" style={{ gap: 12, marginVertical: 3 }}><Row gap={4} style={{ alignItems: 'flex-start' }}><Kisa n="headphones" t="Kur'an Dinle" on={() => nav.navigate("Kur'an")} /><Kisa n="graduation-cap" t="Kur'an Öğren" on={() => nav.navigate('Öğren')} /><Kisa n="chats-circle" t="Sohbet" on={() => nav.navigate('Sohbet')} /><Kisa n="hands-praying" t="Dua iste" on={() => member('Dua isteği göndermek için üye ol.', () => setDua(true))} /></Row>
       <Row gap={4} style={{ alignItems: 'flex-start' }}><Kisa n="book-open-text" t="Kur'an Oku" on={() => nav.navigate('Sureler')} /><Kisa n="star" t="Dua Duvarı" on={() => nav.navigate('Dualar')} /><Kisa n="mosque" t="Namaz" on={() => nav.navigate('Namaz')} /><Kisa n="repeat" t="Tesbih" on={() => nav.navigate('Tesbih')} /></Row></View>,
     ayet: () => gk('ayet', 'Günün ayeti'), hadis: () => gk('hadis', 'Günün hadisi'), dua: () => gk('dua', 'Günün duası'),
