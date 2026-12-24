@@ -23,6 +23,7 @@ import { AcilSessiz, AltCubuk, AltIzgara, type AltOge, Konus, MIKSER_U, MikserPa
 import { Kilit, Olcer, R, useDurum, Y } from './parcalar';
 import { AyarSheet, EfektSheet, FavoriSheet, GecmisSheet, GorselSheet, HakkindaSheet, KayitSheet, type Kaynak, MuzikSheet, parcadan, parcalar, PaylasSheet, PilSheet, ProfilSheet, SohbetSheet, TelefonSheet, UygulamaSheet } from './Pencereler';
 import { KANALLAR, type Parca } from './tur';
+import { vitrinAc } from './vitrin';
 
 type Istek = { id: number; author_name: string; body: string; created_at: string };
 type Pencere = Kaynak | 'muzik' | 'yukle' | 'gorsel' | 'efekt' | 'ayar' | 'profil' | 'kayit' | 'sohbet' | 'basla' | 'pil' | 'hediye' | 'paylas' | 'gecmis' | 'hakkinda' | 'cikis' | 'kanal' | null;
@@ -34,7 +35,7 @@ export function Konsol({ ch, ust, back, staff, arsivAc, sag, profil }: KonsolP) 
   const d = useDurum(); const toast = useToast(); const uid = useAuth().session?.user.id; const ic = useSafeAreaInsets(); const { width, height } = useWindowDimensions(); const yatay = width > height; const [boy, setBoy] = useState(0); const [w, setW] = useState<Pencere>(null); const [yt, setYt] = useState(''); const [ad, setAd] = useState(''); const [istek, setIstek] = useState<Istek | null>(null); const [is, setIs] = useState(false); const [surdur, setSurdur] = useState(true); const [kilit, setKilit] = useState(false);
   const s = ch.stream && !ch.stream.is_auto ? ch.stream : null; const canli = !!d.yayin && d.kanalId === ch.id; const giriyor = d.giriyor && d.kanalId === ch.id; const baska = (!!d.yayin || d.giriyor) && d.kanalId !== ch.id; const uzak = !canli && !giriyor && s && s.status !== 'ended' ? s : null; useTick(1000, canli || !!uzak);
   const kapat = () => setW(null); const calis = (f: () => Promise<unknown>) => { if (is) return; setIs(true); void f().catch((e) => toast(hata(e), true)).finally(() => setIs(false)); };
-  useEffect(M.ayarlariYukle, []);
+  useEffect(M.ayarlariYukle, []); useEffect(() => vitrinAc(ch.id), [ch.id]);
   // Kanal bilgisi, istekler, sohbet
   useEffect(() => { setMasa(ch.id); void refresh(); return () => setMasa(null); }, [ch.id]);
   const il = useLoad(() => q<Istek[]>(db.from('radio_requests').select('id,author_name,body,created_at').eq('channel_id', ch.id).eq('status', 'new').order('id', { ascending: false }).limit(30)), [ch.id]); const { reload } = il; const istekler = il.data ?? [];

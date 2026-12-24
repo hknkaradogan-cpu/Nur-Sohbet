@@ -17,6 +17,8 @@ export const durum = () => d; export const dinleDurum = (f: () => void) => { ds.
 /** Ses göstergeleri: saniyede yaklaşık 11 kez, gerçek ses verisiyle. */
 export const dinleOlcu = (f: (o: Olcu) => void) => { os.add(f); f(olcu); return () => { os.delete(f); }; };
 export const sonOlcu = () => olcu;
+/** Yayın sahnesi (Sahne.tsx): başka cihazdaki konsolun görünen hâlini bu sayfanın göstergelerine koyar, ses motoruna dokunmaz. */
+export const sahneye = (p: Partial<Durum> | null, o?: Partial<Olcu>) => { if (p) set(p); if (o) { olcu = { ...olcu, ...o }; os.forEach((f) => f(olcu)); } };
 
 // ---- Ayarlar ve profiller --------------------------------------------------
 let kayitli: Partial<Record<ProfilAd, Ayar>> = {}, yaz: ReturnType<typeof setTimeout> | undefined, okundu: Promise<void> | null = null;

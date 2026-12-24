@@ -64,8 +64,10 @@ export async function refresh() {
 }
 /** Katılımcı listesi: kişi isterse adı yayıncıya görünmez, misafir sayılır. */
 let gizli = false; export const gizliMi = () => gizli; export function setGizli(v: boolean) { gizli = v; void AsyncStorage.setItem('gizli-dinle', v ? '1' : '0').catch(() => {}); if (st.on) void ping(); }
+/** Yayın sahnesi sayfası dinleyici sayılmaz. */
+let sahne = false; export const sahneModu = () => { sahne = true; };
 async function ping(leave = false) {
-  if (!st.current) return; lastPing = Date.now();
+  if (!st.current || sahne) return; lastPing = Date.now();
   const id = st.current;
   const n = await rpc<number>('radio_ping_uye', { p_channel: id, p_session: session, p_leave: leave, p_gizli: gizli }).catch(() => null);
   if (n !== null) set({ channels: st.channels.map((c) => (c.id === id ? { ...c, listeners: n } : c)) });
