@@ -17,6 +17,8 @@ let masa: string | null = null; export const setMasa = (id: string | null) => { 
 export const resmi = (l: Channel[]) => l.filter((c) => !c.owner_id);
 /** Açık duran kanal ekranı: başka kanala kendiliğinden geçilmez. */
 let bakilan: string | null = null; export const setBakilan = (id: string | null) => { bakilan = id; };
+/** Sunucudan yönetilen canlı yayın ayarları: parça süresi (ms) ve canlı hattın adresi. Hat boşsa ses yalnızca eski yoldan gider. */
+export const canliAyar: { dilim: number; hat: string | null } = { dilim: 1000, hat: null };
 export type Phase = 'kapali' | 'baglaniyor' | 'caliyor' | 'ara' | 'yayin_yok' | 'video';
 type State = { channels: Channel[]; loaded: boolean; failed: boolean; current: string | null; on: boolean; phase: Phase; volume: number };
 
@@ -49,8 +51,8 @@ export async function refresh() {
   lastRefresh = Date.now();
   try {
     const t0 = Date.now();
-    const r = await rpc<{ now: number; channels: Channel[] }>('radio_now', { p_extra: masa && !resmi(st.channels).some((c) => c.id === masa) ? masa : st.current, p_full: masa });
-    offset = r.now - (t0 + Date.now()) / 2;
+    const r = await rpc<{ now: number; channels: Channel[]; canli?: { dilim?: number; hat?: string | null } | null }>('radio_now', { p_extra: masa && !resmi(st.channels).some((c) => c.id === masa) ? masa : st.current, p_full: masa });
+    offset = r.now - (t0 + Date.now()) / 2; if (r.canli) { canliAyar.dilim = Math.max(500, Math.min(6000, Number(r.canli.dilim) || 1000)); canliAyar.hat = typeof r.canli.hat === 'string' && /^wss?:\/\//.test(r.canli.hat) ? r.canli.hat.replace(/\/+$/, '') : null; }
     const open = st.current && st.on ? channelOf(st.current) : null; // dinlenen kanal kapandıysa söyle
     if (open?.owner_id && !r.channels.some((c) => c.id === open.id) && !masa) r.channels.push({ ...open, stream: null });
     const cur = channelOf(st.current, { ...st, channels: r.channels });
@@ -72,6 +74,12 @@ async function ping(leave = false) {
 }
 const metaOf = (c: Channel) => { const n = nowPlaying(c); return { title: n ? n.item.title : (c.stream?.mode === 'mic' ? c.stream.calan : null) ?? c.stream?.title ?? c.fallback_title ?? c.name, artist: n?.item.artist ? `${n.item.artist} · ${c.name}` : c.name }; };
 
+const hatAdresi = (yayin: string) => (canliAyar.hat ? `${canliAyar.hat}/d/${yayin}` : null);
+/** Canlı yayın eski yoldan geliyorsa ara sıra hatta sorulur: yayıncının sesi oradan geliyorsa düşük gecikmeye geçilir. */
+let yokla = 0; async function hatYokla() {
+  const s = channelOf(st.current)?.stream; const u = s?.mode === 'mic' ? hatAdresi(s.id) : null; if (!u || !out.yedekte() || st.phase !== 'caliyor' || Date.now() - yokla < 30000) return; yokla = Date.now();
+  try { const r = await fetch(u.replace(/^ws/, 'http')); if (r.ok && ((await r.json()) as { canli?: boolean }).canli && st.on && out.yedekte() && channelOf(st.current)?.stream?.id === s!.id) apply(true); } catch { /* hat kapalı */ }
+}
 function apply(force = false) {
   const c = channelOf(st.current);
   if (!st.on || !c) return;
@@ -81,7 +89,7 @@ function apply(force = false) {
   if (s.mode === 'youtube') { key = ''; out.pause(); set({ phase: 'video' }); return; }
   if (s.mode === 'mic') {
     const k = `mic:${s.id}`;
-    if (k !== key || force) { key = k; waitingSince = Date.now(); out.load(hlsUrl(c.slug), true, 0); out.meta(metaOf(c)); set({ phase: 'baglaniyor' }); }
+    if (k !== key || force) { key = k; waitingSince = Date.now(); out.canli(hatAdresi(s.id), hlsUrl(c.slug)); out.meta(metaOf(c)); set({ phase: 'baglaniyor' }); }
     return;
   }
   const n = cursor(s, serverNow() + 1200); // parça bitişindeki küçük süre farklarını tolere et
@@ -105,7 +113,7 @@ out.listen((s) => {
   else if (s.idle && st.on && st.phase === 'caliyor') { set({ on: false, phase: 'kapali' }); void ping(true); } // kilit ekranı / kulaklık duraklattı
 }, () => {
   if (!st.on) return;
-  if (Date.now() - lastPing > 30000) void ping();
+  if (Date.now() - lastPing > 30000) void ping(); void hatYokla();
   const stuck = waitingSince && Date.now() - waitingSince > 15000 && (st.phase === 'baglaniyor');
   if (retry || stuck) { retry = false; key = ''; void refresh(); }
   else if (Date.now() - lastRefresh > 20000) void refresh();
