@@ -87,8 +87,9 @@ let uyg: MediaStream | null = null, uygDugum: MediaStreamAudioSourceNode | null 
 async function uygulamaAc(): Promise<string | null> {
   if (!ctx || !dugum) return 'masa kapalı'; await uygulamaKapat(null); let s: MediaStream;
   try { s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', selfBrowserSurface: 'exclude' } as DisplayMediaStreamOptions); } catch (e) { return (e as Error).name === 'NotAllowedError' ? 'vazgeçildi' : (e as Error).message; }
-  const a = s.getAudioTracks()[0]; s.getVideoTracks().forEach((t) => t.stop()); if (!a) return 'pencerede “Sekme sesini de paylaş” seçilmedi'; // görüntü hiç kullanılmaz
-  uyg = new MediaStream([a]); uygDugum = ctx.createMediaStreamSource(uyg); uygDugum.connect(dugum, 0, 1); a.onended = () => void uygulamaKapat('sistem'); oynat(false); return null;
+  const a = s.getAudioTracks()[0]; if (!a) { s.getTracks().forEach((t) => t.stop()); return 'pencerede “Sekme sesini de paylaş” seçilmedi'; }
+  s.getVideoTracks().forEach((t) => { t.enabled = false; }); uyg = s; uygDugum = ctx.createMediaStreamSource(new MediaStream([a])); // görüntü hiç kullanılmaz, yalnızca açık tutulur: kapatılırsa tarayıcı paylaşımı bitirebilir
+  uygDugum.connect(dugum, 0, 1); a.onended = () => void uygulamaKapat('sistem'); oynat(false); return null;
 }
 async function uygulamaKapat(neden: string | null) { if (!uyg) return; uygDugum?.disconnect(); uygDugum = null; uyg.getTracks().forEach((t) => { t.onended = null; t.stop(); }); uyg = null; bildir('uygulama', { acik: false, neden }); }
 
