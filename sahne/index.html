@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Nur Dini Sohbet · Canlı yayın sahnesi</title>
+<script>
+// Yayın konsolunun aynısı uygulamanın içinde çizilir (src/shared/studyo/Sahne.tsx). &sade yazılırsa aşağıdaki yalın sayfa kalır.
+{ const q = new URLSearchParams(location.search); if (!q.has('sade')) { q.set('sahne', q.get('kanal') ?? ''); q.delete('kanal'); location.replace('../?' + q); } }
+</script>
 <!-- TikTok, YouTube, Instagram gibi canlı yayın programlarının "Bağlantı / Tarayıcı" kaynağı için tam ekran sayfa. Giriş istemez, yalnızca herkese açık bilgiyi okur.
-     Adres seçenekleri: ?kanal=<kanal> hangi kanal (yoksa yayında olan yönetici kanalı) · &sohbet=0 sohbeti gizler · &ses=0 sesi kapatır -->
+     Adres seçenekleri: ?kanal=<kanal> hangi kanal (yoksa yayında olan yönetici kanalı) · &sohbet=0 sohbeti gizler · &ses=0 sesi kapatır · &dik ya da &yatay biçimi zorlar -->
 <style>
 @font-face{font-family:Figtree;font-weight:500;src:url(yazi/figtree-500.ttf)}
 @font-face{font-family:Figtree;font-weight:700;src:url(yazi/figtree-700.ttf)}
@@ -86,7 +90,7 @@ const kimlik = /^[0-9a-f-]{36}$/.test(istek ?? '') ? istek : null;
 const DIK = { f1: [6, -30], f2: [838, -30], baslik: [170, 190, 740, 216], rozet: [0, 426, 1080, 66], cerceve: [40, 516, 1000, 563], calan: [40, 1101, 1000, 116], sohbet: [40, 1237, 1000, 366], davet: [170, 1622, 740, 100], 'alt-cami': [0, 1500, 1080, 420] };
 const YATAY = { f1: [10, -60], f2: [1674, -60], baslik: [600, 14, 720, 210], rozet: [60, 238, 1180, 66], cerceve: [90, 326, 1120, 630], calan: [1240, 326, 620, 116], sohbet: [1240, 462, 620, 494], davet: [600, 972, 720, 94], 'alt-cami': [0, 700, 1920, 380] };
 function yerles() {
-  const w = innerWidth, h = innerHeight, dik = w < h, W = dik ? 1080 : 1920, H = dik ? 1920 : 1080, o = Math.min(w / W, h / H); let y = dik ? DIK : YATAY;
+  const w = innerWidth, h = innerHeight, dik = q.has('dik') || (!q.has('yatay') && w < h), W = dik ? 1080 : 1920, H = dik ? 1920 : 1080, o = Math.min(w / W, h / H); let y = dik ? DIK : YATAY;
   if (!sohbetVar) y = { ...y, ...(dik ? { cerceve: [40, 560, 1000, 563], calan: [40, 1160, 1000, 116] } : { rozet: [370, 230, 1180, 66], cerceve: [470, 312, 980, 551], calan: [470, 878, 980, 96] }) };
   for (const [i, [x, t, g, b]] of Object.entries(y)) Object.assign($(i).style, { left: x + 'px', top: t + 'px', ...(g ? { width: g + 'px', height: b + 'px' } : {}) });
   $('sohbet').style.display = sohbetVar ? '' : 'none'; Object.assign($('s').style, { width: W + 'px', height: H + 'px', transform: `translate(${(w - W * o) / 2}px,${(h - H * o) / 2}px) scale(${o})` });
@@ -132,7 +136,7 @@ function ucur(x) { const e = document.createElement('span'), c = $('cerceve'); e
 // ---- Ses: kanalda ne çalıyorsa o. Uygulamadaki dinleyiciyle aynı kaynaklar.
 const ses = new Audio(); let hls = null, anahtar = '', bekleme = 0; ses.preload = 'auto';
 const birak = () => { hls?.destroy(); hls = null; ses.pause(); ses.removeAttribute('src'); };
-const oynat = () => ses.play().then(() => { $('izin').style.display = 'none'; }).catch((e) => { if (e.name === 'NotAllowedError') $('izin').style.display = 'flex'; });
+const oynat = () => ses.play().then(() => { $('izin').style.display = 'none'; }).catch((e) => { if (e.name !== 'NotAllowedError') return; $('izin').style.display = 'flex'; setTimeout(() => { $('izin').style.opacity = 0; }, 15000); }); // yayın programında yazı ekranda kalmasın
 function cal() {
   if (!sesVar) return; const s = ch?.stream; let k = '', kur = null;
   if (!yayinda(ch)) k = '';
