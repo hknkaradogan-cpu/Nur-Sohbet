@@ -1,4 +1,4 @@
-import { AudioModule, createAudioPlayer, requestNotificationPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync, type AudioPlayer, type AudioRecorder } from 'expo-audio';
+import { AudioModule, createAudioPlayer, getRecordingPermissionsAsync, requestNotificationPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync, type AudioPlayer, type AudioRecorder } from 'expo-audio';
 import { File, type FileHandle } from 'expo-file-system';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { AdtsSegmenter, type Segment } from '../adts';
@@ -55,7 +55,7 @@ async function sweep(keep: string) {
     const { data: f } = await db.storage.from('radio-live').list(d.name, { limit: 1000 }); if (f?.length) await db.storage.from('radio-live').remove(f.map((x) => `${d.name}/${x.name}`)); }
 }
 async function begin(id: string) {
-  if (!(await requestRecordingPermissionsAsync()).granted) throw new Error('mikrofon-izni');
+  if (!(await requestRecordingPermissionsAsync()).granted && !(await getRecordingPermissionsAsync()).granted) throw new Error('mikrofon-izni');
   await requestNotificationPermissionsAsync().catch(() => {});
   kilit.yayinda = true; radio.stop();
   await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true, shouldPlayInBackground: true, allowsBackgroundRecording: true, interruptionMode: 'mixWithOthers', shouldRouteThroughEarpiece: false });
@@ -75,7 +75,11 @@ export const caster: Caster = {
   supported: true, state: () => st, subscribe: (f) => { subs.add(f); return () => { subs.delete(f); }; },
   async start(id) {
     if (st.on) return;
-    try { await begin(id); } catch (e) { kilit.yayinda = false; throw e; }
+    for (let k = 0; ; k++) try { await begin(id); return; } catch (e) {
+      kilit.yayinda = false; gen++; clearInterval(timer); try { await rec?.stop(); } catch { /* hiç başlamamış */ } try { saat?.remove(); } catch { /* hiç açılmamış */ } rec = null; saat = null; file = null; fh = null; set({ on: false, level: 0 });
+      if (k || /mikrofon-izni|YETKI_YOK|YAYIN_BITTI|HESAP_ENGELLI/.test((e as Error)?.message ?? '')) throw e;
+      await new Promise((r) => setTimeout(r, 900)); // ses donanımı o an meşgul olabilir, bir kez daha dene
+    }
   },
   async stop() {
     if (!st.on) return; clearInterval(timer); set({ on: false, level: 0 }); gen++; kilit.yayinda = false;

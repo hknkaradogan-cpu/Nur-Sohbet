@@ -18,18 +18,18 @@ export async function kanallariKur() {
   await Notifications.setNotificationChannelAsync('default', { name: 'Nur Sohbet', importance: Notifications.AndroidImportance.DEFAULT });
   await Notifications.setNotificationChannelAsync('haber', { name: 'Haberler', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 150, 250] });
 }
-/** Yeni haberi mesaj gibi telefonun üstünden düşürür. Aynı haber iki kez gösterilmez. */
-export async function goster(rows: Bil[]) {
+/** Yeni haberi mesaj gibi telefonun üstünden düşürür. Aynı haber iki kez gösterilmez; uygulama açılırken bekleyen eski haberler ekranı kapatmaz, zildeki sayı yeter. */
+export async function goster(rows: Bil[], acikken = false) {
   if (Platform.OS === 'web' || !rows.length) return;
   const son = await AsyncStorage.getItem('son-bildirim'); const enYeni = Math.max(...rows.map((r) => r.id));
   if (son === null) { await AsyncStorage.setItem('son-bildirim', String(enYeni)); return; } // ilk açılışta eski haberler tek tek düşmesin
   const yeni = rows.filter((r) => r.id > Number(son) && !r.read_at).sort((a, b) => a.id - b.id); if (!yeni.length) return;
   await AsyncStorage.setItem('son-bildirim', String(enYeni)); const kapali = await sessizler();
-  for (const n of yeni.filter((x) => !kapali.includes(x.type)).slice(-5)) await Notifications.scheduleNotificationAsync({ content: { title: n.title, body: n.body ?? '', data: { bid: n.id, ...(n.data ?? {}) } }, trigger: Platform.OS === 'android' ? { channelId: 'haber' } : null });
+  for (const n of yeni.filter((x) => !kapali.includes(x.type) && (!acikken || Date.now() - Date.parse(x.created_at) < 90000)).slice(-5)) await Notifications.scheduleNotificationAsync({ content: { title: n.title, body: n.body ?? '', data: { bid: n.id, ...(n.data ?? {}) } }, trigger: Platform.OS === 'android' ? { channelId: 'haber' } : null });
 }
 export const yeniHaberler = async () => q<Bil[]>(db.from('notifications').select('id,type,title,body,data,read_at,created_at').is('read_at', null).order('id', { ascending: false }).limit(20));
 export async function bildirimYukle() {
-  try { const list = await q<Bil[]>(db.from('notifications').select('id,type,title,body,data,read_at,created_at').order('id', { ascending: false }).limit(100)); set({ list, yeni: list.filter((x) => !x.read_at).length, loaded: true, error: false }); await goster(list); }
+  try { const list = await q<Bil[]>(db.from('notifications').select('id,type,title,body,data,read_at,created_at').order('id', { ascending: false }).limit(100)); set({ list, yeni: list.filter((x) => !x.read_at).length, loaded: true, error: false }); await goster(list, AppState.currentState === 'active'); }
   catch { set({ error: true, loaded: true }); }
 }
 /** Oturum açıkken haberleri anında alır. Döndürdüğü işlev dinlemeyi kapatır. */

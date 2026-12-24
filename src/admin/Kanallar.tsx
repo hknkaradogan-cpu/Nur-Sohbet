@@ -46,10 +46,10 @@ export function KanallarScreen() {
     <KanalForm id={null} open={yeni} onClose={() => setYeni(false)} done={async (id) => { setF('hepsi'); setS(''); setAc(id); }} /></Screen>;
 }
 function KanalDetay({ k, back, yenile }: { k: KL; back: () => void; yenile: () => Promise<unknown> }) {
-  const r = useRadio(); const toast = useToast(); const nav = useNavigation<{ navigate: (n: string) => void }>(); const [uye, setUye] = useState<string | null>(null); const [duz, setDuz] = useState(false); const { me } = useMe(); const dinliyor = r.on && r.current === k.id;
+  const r = useRadio(); const toast = useToast(); const nav = useNavigation<{ navigate: (n: string) => void }>(); const [uye, setUye] = useState<string | null>(null); const [duz, setDuz] = useState(false); const { me, reload } = useMe(); const dinliyor = r.on && r.current === k.id;
   useEffect(() => () => { if (radio.on()) radio.stop(); }, []);
   if (uye) return <UyeDetay id={uye} back={() => { setUye(null); void yenile(); }} />;
-  const yap = (f: () => Promise<unknown>, m: string, cik?: boolean) => { void f().then(async () => { toast(m); if (cik) back(); await yenile(); await refresh(); }).catch((e) => toast(hata(e), true)); };
+  const yap = (f: () => Promise<unknown>, m: string, cik?: boolean) => { void f().then(async () => { toast(m); if (cik) back(); await yenile(); await Promise.all([refresh(), cik ? reload() : null]); }).catch((e) => toast(hata(e), true)); };
   const calar = k.is_active && (!!k.stream_id || k.yedek);
   const ust = <View style={{ gap: 11, paddingBottom: 12 }}>
     <Card gold={canli(k)} style={{ gap: 8 }}><Between><View style={{ flex: 1 }}><T w={700} s={17}>{durum(k)}</T><Mut>{[canli(k) ? k.title : null, `${k.listeners} dinleyici`, canli(k) && k.started_at ? `${ago(k.started_at)} süredir` : null].filter(Boolean).join(' · ')}</Mut></View>{canli(k) ? <Live /> : null}</Between>{k.description ? <T>{k.description}</T> : null}{k.owner_id ? <Mut>Sahibi {k.owner_name} · kod {k.code}</Mut> : null}

@@ -1,0 +1,57 @@
+name: Hızlı sınama
+on:
+  push: { branches: [dene2], paths: ['src/**', 'supabase/**', 'tests/**', 'scripts/**', 'package.json', '.github/workflows/hizli.yml'] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: hizli, cancel-in-progress: true }
+jobs:
+  sunucu-ve-telefon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { taraf: [user, admin] } }
+    env: { DB_URL: 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', TARAF: '${{ matrix.taraf }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/share/powershell /opt/hostedtoolcache/CodeQL; df -h / | tail -1
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - run: npm ci
+      - name: ffmpeg
+        run: npm i --no-save ffmpeg-static && sudo ln -sf "$(node -p "require('ffmpeg-static')")" /usr/local/bin/ffmpeg && ffmpeg -version | head -1 && psql --version
+      - name: Yerel Supabase
+        run: |
+          echo 'PUBLIC_URL=http://10.0.2.2:54321' > supabase/functions/.env
+          supabase start -x studio,imgproxy,logflare,vector,postgres-meta,supavisor
+          supabase status -o env > /tmp/s; . /tmp/s
+          echo "API_URL=$API_URL" >> $GITHUB_ENV; echo "ANON_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> $GITHUB_ENV
+          PW="Nur$(openssl rand -hex 8)"; echo "::add-mask::$PW"; echo "TEST_PW=$PW" >> $GITHUB_ENV
+          psql "$DB_URL" -c "insert into private.admin_bootstrap values ('patron@test.dev')"
+      - run: node --experimental-strip-types scripts/e2e.ts sunucu
+      - uses: actions/cache@v4
+        with: { path: '~/.gradle/caches', key: 'gradle-sinama-${{ hashFiles(''package-lock.json'') }}', restore-keys: 'gradle-' }
+      - uses: actions/cache/restore@v4
+        id: apk
+        with: { path: '*.apk', key: 'hizli-apk-${{ matrix.taraf }}-${{ hashFiles(''src/**'', ''assets/**'', ''package-lock.json'', ''app.config.ts'') }}' }
+      - name: Sınama APK'ları
+        if: steps.apk.outputs.cache-hit != 'true'
+        env: { TEST_BUILD: '1', EXPO_PUBLIC_SUPABASE_URL: 'http://10.0.2.2:54321' }
+        run: |
+          export EXPO_PUBLIC_SUPABASE_KEY="$ANON_KEY"
+          for v in $TARAF; do export APP_VARIANT=$v EXPO_PUBLIC_VARIANT=$v; npx expo prebuild --clean --platform android --no-install >/dev/null
+            (cd android && ./gradlew assembleRelease --no-daemon -q -PreactNativeArchitectures=x86_64) && cp android/app/build/outputs/apk/release/app-release.apk $v.apk || exit 1; done; rm -rf android; df -h / | tail -1
+      - uses: actions/cache/save@v4
+        if: steps.apk.outputs.cache-hit != 'true'
+        with: { path: '*.apk', key: '${{ steps.apk.outputs.cache-primary-key }}' }
+      - run: curl -fsSL https://get.maestro.mobile.dev | bash >/dev/null && echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Telefon
+        uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, ram-size: 3072M, disable-animations: false, emulator-options: '-no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim', script: 'bash -c "set -o pipefail; bash scripts/telefon.sh 2>&1 | tee telefon.log"' }
+      - if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          supabase status >/dev/null 2>&1; docker logs supabase_edge_runtime_nur-sohbet > kanit/fonksiyon.log 2>&1 || true
+          mkdir -p kanit; cp telefon.log kanit/ 2>/dev/null; zip -qr kanit.zip kanit; gh release create "hizli-${{ github.run_number }}-${{ matrix.taraf }}" kanit.zip --draft --title "Hızlı ${{ github.run_number }} ${{ matrix.taraf }}" --notes "Sınama kanıtları" || true
