@@ -25,7 +25,8 @@ jobs:
       - name: Yerel Supabase
         run: |
           echo 'PUBLIC_URL=http://10.0.2.2:54321' > supabase/functions/.env
-          supabase start -x studio,imgproxy,logflare,vector,postgres-meta,supavisor
+          sudo sysctl -qw net.ipv4.ip_local_reserved_ports=54320-54330 # rastgele bağlantılar bu kapıları kapmasın
+          for i in 1 2 3; do supabase start -x studio,imgproxy,logflare,vector,postgres-meta,supavisor && break; supabase stop --no-backup || true; sleep 8; done
           supabase status -o env > /tmp/s; . /tmp/s
           echo "API_URL=$API_URL" >> $GITHUB_ENV; echo "ANON_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> $GITHUB_ENV
           PW="Nur$(openssl rand -hex 8)"; echo "::add-mask::$PW"; echo "TEST_PW=$PW" >> $GITHUB_ENV
